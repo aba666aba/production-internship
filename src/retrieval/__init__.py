@@ -1,1 +1,92 @@
-"""模块一 · 混合检索与重排序（Backend 负责）。"""
+"""模块一 · 混合检索与重排序层的对外导出入口。
+
+用法::
+
+    from src.retrieval import build_index, build_retriever
+
+    # 建索引
+    indexer, stats = build_index(["data/raw"], strategy="recursive", chunk_size=512)
+    print(stats.summary())
+
+    # 检索（三档对比配置）
+    retriever = build_retriever(preset="hybrid_rerank", store_directory="data/vectorstore")
+    retriever.load("data/vectorstore")
+    result = retriever.retrieve("这篇论文用了什么数据集？")
+"""
+
+from src.retrieval.bm25 import BM25Index, build_bm25_index
+from src.retrieval.embeddings import (
+    CachedEmbedder,
+    Embedder,
+    HashEmbedder,
+    OllamaEmbedder,
+    OpenAICompatEmbedder,
+    SentenceTransformerEmbedder,
+    get_embedder,
+    ollama_available,
+    sentence_transformers_available,
+)
+from src.retrieval.hybrid import (
+    PRESETS,
+    HybridRetriever,
+    RetrievalConfig,
+    build_retriever,
+)
+from src.retrieval.indexer import IndexStats, Indexer, build_index, content_hash
+from src.retrieval.metrics import (
+    RetrievalMetrics,
+    compare_metrics,
+    evaluate_queries,
+    hit_at_k,
+    ndcg_at_k,
+    precision_at_k,
+    recall_at_k,
+    reciprocal_rank,
+)
+from src.retrieval.reranker import (
+    BaseReranker,
+    LexicalReranker,
+    NoopReranker,
+    SentenceTransformerReranker,
+    build_reranker,
+)
+from src.retrieval.rrf import (
+    RRF_K_DEFAULT,
+    dedupe_hits,
+    format_contributions,
+    reciprocal_rank_fusion,
+    weighted_score_fusion,
+)
+from src.retrieval.vector_store import (
+    BaseVectorStore,
+    ChromaVectorStore,
+    FaissVectorStore,
+    NumpyVectorStore,
+    StoreStats,
+    build_vector_store,
+    normalize_vectors,
+)
+
+__all__ = [
+    # 检索管道
+    "HybridRetriever", "RetrievalConfig", "build_retriever", "PRESETS",
+    # 索引
+    "Indexer", "IndexStats", "build_index", "content_hash",
+    # 向量库
+    "BaseVectorStore", "NumpyVectorStore", "FaissVectorStore", "ChromaVectorStore",
+    "build_vector_store", "normalize_vectors", "StoreStats",
+    # Embedding
+    "Embedder", "HashEmbedder", "SentenceTransformerEmbedder", "OllamaEmbedder",
+    "OpenAICompatEmbedder", "CachedEmbedder", "get_embedder",
+    "ollama_available", "sentence_transformers_available",
+    # BM25 / RRF
+    "BM25Index", "build_bm25_index",
+    "reciprocal_rank_fusion", "weighted_score_fusion", "dedupe_hits",
+    "format_contributions", "RRF_K_DEFAULT",
+    # 重排
+    "BaseReranker", "NoopReranker", "SentenceTransformerReranker", "LexicalReranker",
+    "build_reranker",
+    # 指标
+    "RetrievalMetrics", "evaluate_queries", "compare_metrics",
+    "hit_at_k", "reciprocal_rank", "recall_at_k", "precision_at_k", "ndcg_at_k",
+]

@@ -37,42 +37,52 @@ production-internship/
 │   ├── 用户使用手册.md          #   交付物 5：安装部署、界面说明、常见问题
 │   └── 演示PPT/                 #   交付物 4：演示文稿
 │
+├── scripts/                     # 可执行脚本
+│   └── verify_backend.py        #   后端离线端到端验证（10 个环节）
+│
 ├── src/                         # 完整代码仓库（交付物 1）
 │   ├── config.py                #   全局配置（模型路径、检索参数、阈值）
-│   ├── ingestion/               # 模块一 · 文档加载与切分
-│   │   ├── loaders/             #   5.1.1 多格式加载器（PDF / Word / TXT）
+│   ├── models.py                #   跨模块统一数据结构
+│   ├── text_utils.py            #   中英混排分词与文本归一化
+│   ├── ingestion/               # 模块一 · 文档加载与切分        ✅ 已实现
+│   │   ├── loaders/             #   5.1.1 多格式加载器 + PDF 后端对比
 │   │   ├── splitters/           #   5.1.2 分块策略（固定 / 递归 / 语义）
 │   │   └── indexer.py           #   5.1.3 向量化存储与增量索引
-│   ├── retrieval/               # 模块一 · 检索（Backend 负责）
-│   │   ├── vector_store.py      #   Chroma / FAISS 封装
-│   │   ├── bm25.py              #   5.1.4 BM25 关键词检索
-│   │   ├── rrf.py               #   5.1.4 RRF 倒数排名融合
-│   │   └── reranker.py          #   5.1.4 bge-reranker 精排
-│   ├── generation/              # 模块二 · RAG 生成（Backend 负责）
-│   │   ├── prompts/             #   5.2.1 Prompt 模板
-│   │   ├── rag_chain.py         #   生成流水线
-│   │   ├── streaming.py         #   5.2.2 流式输出
-│   │   ├── citation.py          #   5.2.1 引用溯源
-│   │   └── cache.py             #   5.2.3 语义缓存与降级策略
-│   ├── agent/                   # 模块三 · Agent 决策（Agent Dev 负责）
+│   ├── retrieval/               # 模块一 · 检索                  ✅ 已实现
+│   │   ├── embeddings.py        #   5.1.3 Embedding 适配层（4 后端自动降级）
+│   │   ├── vector_store.py      #   5.1.3 FAISS / numpy / Chroma
+│   │   ├── indexer.py           #   5.1.3 索引器（增量更新）
+│   │   ├── bm25.py              #   5.1.4 手写 BM25（含倒排表）
+│   │   ├── rrf.py               #   5.1.4 手写 RRF 融合
+│   │   ├── reranker.py          #   5.1.4 交叉编码器 / 启发式重排
+│   │   ├── hybrid.py            #   5.1.4 混合检索管道（三档预设）
+│   │   └── metrics.py           #   5.5.2 Hit@k / MRR / NDCG 等指标
+│   ├── generation/              # 模块二 · RAG 生成              ✅ 已实现
+│   │   ├── prompts/             #   5.2.1 Prompt 模板与上下文拼接
+│   │   ├── llm_client.py        #   5.2.2 LLM 客户端（支持流式）
+│   │   ├── citation.py          #   5.2.1 引用溯源与校验
+│   │   ├── cache.py             #   5.2.3 语义缓存
+│   │   ├── logging_utils.py     #   5.2.4 请求日志与质量自评
+│   │   └── rag_chain.py         #   5.2.1–5.2.4 RAG 主链路与三级降级
+│   ├── agent/                   # 模块三 · Agent 决策            🚧 待开发
 │   │   ├── react_loop.py        #   5.3.1 ReAct 核心循环（手写）
 │   │   ├── router.py            #   5.3.3 工具选择路由
 │   │   ├── executor.py          #   5.3.3 并行调用与错误恢复
 │   │   └── memory.py            #   5.3.4 会话隔离 / 窗口 / 摘要压缩
-│   ├── tools/                   # 模块三 · 工具集（7 个工具）
+│   ├── tools/                   # 模块三 · 工具集（7 个工具）    🚧 待开发
 │   │   ├── base.py              #   工具基类与注册表
-│   │   ├── kb_search.py         #   知识库检索工具
+│   │   ├── kb_search.py         #   知识库检索工具（已有 RAG 链路可封装）
 │   │   ├── paper_meta.py        #   论文元信息提取工具
 │   │   ├── paper_compare.py     #   论文对比工具
 │   │   ├── keyword_extract.py   #   关键词提取工具
 │   │   ├── summarizer.py        #   摘要生成工具
 │   │   ├── current_time.py      #   当前时间工具
 │   │   └── web_search.py        #   联网搜索工具（可选）
-│   ├── observability/           # 模块四 · 可观测性
+│   ├── observability/           # 模块四 · 可观测性              🚧 待开发（后端已有部分能力）
 │   │   ├── tracer.py            #   5.4.2 推理轨迹记录
 │   │   ├── metrics.py           #   Token / 延迟 / 命中率统计
 │   │   └── health.py            #   健康检查接口
-│   └── frontend/                # 模块四 · 前端（Frontend 负责）
+│   └── frontend/                # 模块四 · 前端                  🚧 待开发
 │       ├── app.py               #   Streamlit 入口
 │       ├── components/          #   文档管理面板 / 对话窗口 / 轨迹树
 │       └── assets/              #   样式与静态资源
@@ -80,18 +90,21 @@ production-internship/
 ├── data/                        # 数据目录（不入库，见 .gitignore）
 │   ├── raw/                     #   原始论文 PDF
 │   ├── processed/               #   切分后的文本块
-│   └── vectorstore/             #   向量库持久化文件
+│   ├── vectorstore/             #   向量库持久化文件
+│   ├── cache/                   #   语义缓存（运行产物）
+│   └── logs/                    #   请求日志（运行产物）
 │
 ├── eval/                        # 模块五 · 评测（QA 负责）
 │   ├── dataset/                 #   5.5.1 50+ 问答对评测集
-│   ├── scripts/                 #   5.5.2 指标计算脚本
-│   ├── results/                 #   评测结果与图表
+│   ├── scripts/                 #   eval_retrieval.py / eval_rag.py
+│   ├── results/                 #   评测结果与图表（自动生成）
 │   └── bad_cases/               #   5.5.3 Bad Case 分类与根因分析
 │
-├── tests/                       # 单元测试与端到端测试
-│   ├── unit/
-│   └── e2e/                     #   5.4.4 端到端联调测试
+├── tests/                       # 测试（111 项，全部通过）
+│   ├── unit/                    #   检索 / 切分 / 向量库 / 引用 / 缓存 / Prompt
+│   └── e2e/                     #   5.4.4 端到端联调与边缘场景
 │
+├── pytest.ini                   # pytest 配置（临时目录指向工作区）
 └── deploy/                      # 交付物 1：Docker 一键部署
     ├── Dockerfile
     ├── docker-compose.yml
@@ -111,13 +124,53 @@ production-internship/
 
 | 序号 | 交付物 | 对应位置 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | `src/`、`deploy/`、`requirements.txt` | 🚧 骨架已建 |
-| 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🚧 待填写 |
-| 3 | 技术设计文档 | `docs/技术设计文档.md` | 🚧 待填写 |
+| 1 | 完整代码仓库 | `src/`（后端已完成）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 后端（模块一、二）已实现并有 111 项测试通过；Agent 层与前端待开发 |
+| 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 评测框架与脚本已就绪，真实数据待测（需 10-20 篇论文 + 50+ 问答对） |
+| 3 | 技术设计文档 | `docs/技术设计文档.md` | 🟡 后端部分已填写，前端与 Agent 待补 |
 | 4 | 演示 PPT | `docs/演示PPT/` | 🚧 待制作 |
-| 5 | 用户使用手册 | `docs/用户使用手册.md` | 🚧 待填写 |
+| 5 | 用户使用手册 | `docs/用户使用手册.md` | 🟡 安装部署与 FAQ 已就绪，界面说明待补截图 |
 
-## 五、快速开始
+## 五、当前进度
+
+后端工程师负责的**模块一（检索层）+ 模块二（生成层）已完成**，可在无模型、无网络的离线环境下完整运行。
+
+```bash
+# 1. 运行测试（111 项）
+python -m pytest tests/
+
+# 2. 离线端到端验证（10 个环节）
+python scripts/verify_backend.py
+
+# 3. 检索对比实验（分块策略表 + 检索三档表）
+python -m eval.scripts.eval_retrieval
+
+# 4. RAG 端到端评测
+python -m eval.scripts.eval_rag --llm extractive
+```
+
+### 已实现的能力
+
+| 层 | 能力 |
+| --- | --- |
+| 文档加载 | PDF 三后端对比（pymupdf / pdfplumber / pypdf）、Word、TXT/Markdown、批量导入带进度与重试 |
+| 分块 | 固定大小 / 递归字符 / 语义切分三策略，公式与表格原子保护，页码溯源 |
+| 向量化 | 四种 Embedding 后端自动降级（sentence-transformers → Ollama → 云端 → 离线哈希） |
+| 向量库 | FAISS（默认）/ numpy / Chroma 三后端同接口，支持增量更新与持久化 |
+| 检索 | 手写 BM25（含倒排表）+ 手写 RRF 融合 + 交叉编码器/启发式重排，三档预设可对比 |
+| 生成 | 四段式 Prompt、`[n]` 引用溯源、流式输出、语义缓存、三级降级、JSONL 请求日志 |
+| 评测 | Hit@k / MRR / Recall / Precision / NDCG、引用准确性筛查、忠实度粗筛、人工评分表导出 |
+
+### 离线可运行的原因
+
+重型依赖（sentence-transformers、chromadb、pymupdf、pdfplumber）全部惰性导入，缺失时自动降级：
+
+- 无语义模型 → 离线哈希 Embedding（`is_semantic=False`，只做词形匹配，**不冒充语义检索**）
+- 无交叉编码器 → 启发式 `LexicalReranker`
+- 无本地大模型 → `ExtractiveGenerator`（严格只用给定资料、如实标注引用，作为对照基线）
+
+这三项降级在指标与报告中均被显式标注，绝不把降级结果当作最终数据。
+
+## 六、快速开始
 
 ```bash
 # 1. 克隆仓库

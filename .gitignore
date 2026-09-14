@@ -45,7 +45,12 @@ data/vectorstore/*
 eval/results/*.json
 eval/results/*.csv
 eval/results/*.png
+eval/results/*.md
+eval/_work/
 !eval/**/README.md
+.pytest_tmp/
+data/cache/
+data/logs/
 .streamlit/secrets.toml
 
 # ---- Python ----

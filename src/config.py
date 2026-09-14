@@ -1,11 +1,25 @@
 """全局配置。
 
-所有可调参数集中在此，禁止在业务代码中硬编码模型名与路径。
-实际取值优先从环境变量（.env）读取，缺省时使用此处默认值。
+所有可调参数集中在此，实际取值优先从环境变量（``.env``）读取，缺省时使用默认值。
+
+本模块同时提供各层配置对象的**转换函数**，避免参数散落在多个类里：
+- ``RetrievalConfig.to_dict()``  / ``RetrievalConfig.from_settings()``
+- ``RagConfig.to_dict()``        / ``RagConfig.from_settings()``
+
+用法::
+
+    from src.config import settings
+    from src.retrieval import RetrievalConfig
+
+    config = settings.retrieval_config()      # 已按 settings 填充
 """
 
-from dataclasses import dataclass, field
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field, fields
 from pathlib import Path
+from typing import Any, Dict
 
 # ---- 路径 ----
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -13,7 +27,36 @@ DATA_DIR = BASE_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 VECTORSTORE_DIR = DATA_DIR / "vectorstore"
+CACHE_DIR = DATA_DIR / "cache"
+LOG_DIR = DATA_DIR / "logs"
 EVAL_DIR = BASE_DIR / "eval"
+
+
+def _env(name: str, default: str) -> str:
+    return os.environ.get(name, default)
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    try:
+        return int(raw) if raw is not None else default
+    except ValueError:
+        return default
+
+
+def _env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    try:
+        return float(raw) if raw is not None else default
+    except ValueError:
+        return default
 
 
 @dataclass
@@ -22,18 +65,38 @@ class ModelConfig:
 
     llm_model: str = "qwen2.5:7b"
     embedding_model: str = "bge-large-zh"      # 对比选择：bge-large-zh / m3e-base
-    reranker_model: str = "bge-reranker-base"  # v2 可选
+    reranker_model: str = "BAAI/bge-reranker-base"
     ollama_base_url: str = "http://localhost:11434"
     # 降级备用：云端 OpenAI 兼容接口（如阿里云 DashScope）
+    # ⚠️ 开启后问题与检索到的文献片段会离开本机，涉密文档请保持关闭
     use_remote_fallback: bool = False
     remote_base_url: str = ""
     remote_api_key: str = ""
+    remote_model: str = "qwen-plus"
 
-    # 生成参数（对应 5.2.1 实验）
+    # 生成参数（对应 5.2.1 对比实验）
     temperature: float = 0.1
     top_p: float = 0.9
     top_k: int = 40
     max_tokens: int = 2048
+
+    @classmethod
+    def from_env(cls) -> "ModelConfig":
+        defaults = cls()
+        return cls(
+            llm_model=_env("LLM_MODEL", defaults.llm_model),
+            embedding_model=_env("EMBEDDING_MODEL", defaults.embedding_model),
+            reranker_model=_env("RERANKER_MODEL", defaults.reranker_model),
+            ollama_base_url=_env("OLLAMA_BASE_URL", defaults.ollama_base_url),
+            use_remote_fallback=_env_bool("USE_REMOTE_FALLBACK", False),
+            remote_base_url=_env("REMOTE_BASE_URL", ""),
+            remote_api_key=_env("REMOTE_API_KEY", ""),
+            remote_model=_env("REMOTE_MODEL", defaults.remote_model),
+            temperature=_env_float("TEMPERATURE", defaults.temperature),
+            top_p=_env_float("TOP_P", defaults.top_p),
+            top_k=_env_int("TOP_K_GEN", defaults.top_k),
+            max_tokens=_env_int("MAX_TOKENS", defaults.max_tokens),
+        )
 
 
 @dataclass
@@ -42,7 +105,22 @@ class ChunkConfig:
 
     strategy: str = "recursive"  # fixed | recursive | semantic
     chunk_size: int = 512        # 对比：256 / 512 / 1024
-    chunk_overlap: int = 50
+    chunk_overlap: int = 50      # 旧名 chunk_overlap（保留兼容）
+    overlap: int = 50            # 与 chunk_overlap 同义，供切分器直接使用
+    semantic_split_uses_embedder: bool = False
+
+    @classmethod
+    def from_env(cls) -> "ChunkConfig":
+        defaults = cls()
+        size = _env_int("CHUNK_SIZE", defaults.chunk_size)
+        overlap = _env_int("CHUNK_OVERLAP", defaults.chunk_overlap)
+        return cls(
+            strategy=_env("CHUNK_STRATEGY", defaults.strategy),
+            chunk_size=size,
+            chunk_overlap=overlap,
+            overlap=overlap,
+            semantic_split_uses_embedder=_env_bool("SEMANTIC_SPLIT_EMBEDDER", False),
+        )
 
 
 @dataclass
@@ -54,7 +132,27 @@ class RetrievalConfig:
     use_bm25: bool = True        # 是否启用 BM25 混合检索
     use_reranker: bool = True    # 是否启用重排序
     rrf_k: int = 60              # RRF 平滑常数
-    min_score: float = 0.3       # 低于该分数触发"相关性低"降级提示
+    bm25_k1: float = 1.5
+    bm25_b: float = 0.75
+    bm25_weight: float = 1.0
+    vector_weight: float = 1.0
+    min_score: float = 0.0       # 低于该分数直接丢弃（0 表示不过滤）
+    preset: str = "hybrid_rerank"
+
+    @classmethod
+    def from_env(cls) -> "RetrievalConfig":
+        defaults = cls()
+        return cls(
+            top_k=_env_int("TOP_K", defaults.top_k),
+            top_n=_env_int("TOP_N", defaults.top_n),
+            use_bm25=_env_bool("USE_BM25", defaults.use_bm25),
+            use_reranker=_env_bool("USE_RERANKER", defaults.use_reranker),
+            rrf_k=_env_int("RRF_K", defaults.rrf_k),
+            bm25_weight=_env_float("BM25_WEIGHT", defaults.bm25_weight),
+            vector_weight=_env_float("VECTOR_WEIGHT", defaults.vector_weight),
+            min_score=_env_float("MIN_SCORE", defaults.min_score),
+            preset=_env("RETRIEVAL_PRESET", defaults.preset),
+        )
 
 
 @dataclass
@@ -83,6 +181,19 @@ class CacheConfig:
     enabled: bool = True
     similarity_threshold: float = 0.92
     max_entries: int = 1000
+    ttl_seconds: float = 0.0     # 0 表示不过期
+    path: Path = CACHE_DIR / "semantic_cache.json"
+
+
+@dataclass
+class RagConfigGlobal:
+    """RAG 生成层配置（与 ``src.generation.RagConfig`` 字段一致）。"""
+
+    max_context_tokens: int = 3000
+    max_chunks: int = 5
+    context_order: str = "relevance"
+    validate_citations: bool = True
+    retry_with_fallback: bool = True
 
 
 @dataclass
@@ -93,6 +204,87 @@ class Settings:
     agent: AgentConfig = field(default_factory=AgentConfig)
     memory: MemoryConfig = field(default_factory=MemoryConfig)
     cache: CacheConfig = field(default_factory=CacheConfig)
+    rag: RagConfigGlobal = field(default_factory=RagConfigGlobal)
+    vector_store_backend: str = "auto"     # auto | faiss | numpy | chroma
+    vector_store_dir: Path = VECTORSTORE_DIR
+    log_path: Path = LOG_DIR / "rag_requests.jsonl"
+    log_enabled: bool = True
+
+    # ------------------------------------------------------------------ #
+    # 转换：供各层直接使用，避免参数定义重复
+    # ------------------------------------------------------------------ #
+    def retrieval_config(self) -> Any:
+        """构造 ``src.retrieval.RetrievalConfig``。"""
+        from src.retrieval.hybrid import RetrievalConfig as RuntimeRetrievalConfig
+
+        return RuntimeRetrievalConfig(
+            top_k=self.retrieval.top_k,
+            top_n=self.retrieval.top_n,
+            use_bm25=self.retrieval.use_bm25,
+            use_reranker=self.retrieval.use_reranker,
+            rrf_k=self.retrieval.rrf_k,
+            bm25_k1=self.retrieval.bm25_k1,
+            bm25_b=self.retrieval.bm25_b,
+            bm25_weight=self.retrieval.bm25_weight,
+            vector_weight=self.retrieval.vector_weight,
+            min_score=self.retrieval.min_score,
+        )
+
+    def rag_config(self) -> Any:
+        """构造 ``src.generation.RagConfig``。"""
+        from src.generation.rag_chain import RagConfig as RuntimeRagConfig
+
+        return RuntimeRagConfig(
+            max_context_tokens=self.rag.max_context_tokens,
+            max_chunks=self.rag.max_chunks,
+            context_order=self.rag.context_order,
+            temperature=self.model.temperature,
+            max_tokens=self.model.max_tokens,
+            use_cache=self.cache.enabled,
+            cache_threshold=self.cache.similarity_threshold,
+            validate_citations=self.rag.validate_citations,
+            retry_with_fallback=self.rag.retry_with_fallback,
+        )
+
+    def to_dict(self) -> Dict[str, Any]:
+        """导出全部配置（供前端"配置参数说明"面板与实验记录使用）。"""
+        from dataclasses import asdict
+
+        payload = asdict(self)
+        payload["vector_store_dir"] = str(self.vector_store_dir)
+        payload["log_path"] = str(self.log_path)
+        payload["cache"]["path"] = str(self.cache.path)
+        return payload
 
 
-settings = Settings()
+def load_settings() -> Settings:
+    """从环境变量装载配置（缺省值来自各 dataclass 默认值）。"""
+    defaults = Settings()
+    return Settings(
+        model=ModelConfig.from_env(),
+        chunk=ChunkConfig.from_env(),
+        retrieval=RetrievalConfig.from_env(),
+        agent=defaults.agent,
+        memory=defaults.memory,
+        cache=CacheConfig(
+            enabled=_env_bool("CACHE_ENABLED", defaults.cache.enabled),
+            similarity_threshold=_env_float("CACHE_THRESHOLD",
+                                            defaults.cache.similarity_threshold),
+            max_entries=_env_int("CACHE_MAX_ENTRIES", defaults.cache.max_entries),
+            ttl_seconds=_env_float("CACHE_TTL", defaults.cache.ttl_seconds),
+            path=Path(_env("CACHE_PATH", str(defaults.cache.path))),
+        ),
+        rag=RagConfigGlobal(
+            max_context_tokens=_env_int("MAX_CONTEXT_TOKENS",
+                                        defaults.rag.max_context_tokens),
+            max_chunks=_env_int("MAX_CONTEXT_CHUNKS", defaults.rag.max_chunks),
+            context_order=_env("CONTEXT_ORDER", defaults.rag.context_order),
+        ),
+        vector_store_backend=_env("VECTOR_STORE_BACKEND", defaults.vector_store_backend),
+        vector_store_dir=Path(_env("VECTOR_STORE_DIR", str(defaults.vector_store_dir))),
+        log_path=Path(_env("LOG_PATH", str(defaults.log_path))),
+        log_enabled=_env_bool("LOG_ENABLED", True),
+    )
+
+
+settings = load_settings()

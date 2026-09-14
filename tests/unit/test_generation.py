@@ -1,0 +1,367 @@
+"""单元测试：向量库、Embedding、引用溯源、语义缓存、Prompt 与 RAG 降级链路。"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from src.generation.cache import SemanticCache, calibrated_threshold
+from src.generation.citation import (
+    build_citations,
+    parse_citation_indices,
+    resolve_citations,
+    strip_citation_markers,
+    validate_citations,
+)
+from src.generation.llm_client import ExtractiveGenerator, NoopClient, build_llm_client
+from src.generation.prompts import build_context, build_degraded_prompt, build_qa_prompt
+from src.models import Chunk, RetrievedChunk
+from src.retrieval.embeddings import CachedEmbedder, HashEmbedder, get_embedder
+from src.retrieval.vector_store import NumpyVectorStore, build_vector_store, normalize_vectors
+
+
+def _hit(cid: str, text: str, page: int = 1, score: float = 1.0,
+         source: str = "paperA.pdf") -> RetrievedChunk:
+    return RetrievedChunk(
+        chunk=Chunk(chunk_id=cid, text=text, doc_id="d1", source=source, page=page),
+        score=score, rank=1, origin="vector",
+    )
+
+
+class TestEmbeddings:
+    def test_hash_embedder_is_deterministic(self) -> None:
+        embedder = HashEmbedder(dimension=256)
+        first = embedder.encode_one("注意力机制")
+        second = embedder.encode_one("注意力机制")
+        assert np.allclose(first, second)
+
+    def test_vectors_are_normalized(self) -> None:
+        embedder = HashEmbedder(dimension=256)
+        vectors = embedder.encode(["文本一", "文本二"])
+        norms = np.linalg.norm(vectors, axis=1)
+        assert np.allclose(norms, 1.0, atol=1e-5)
+
+    def test_identical_text_similarity_is_one(self) -> None:
+        embedder = HashEmbedder(dimension=512)
+        assert embedder.similarity("扩散模型", "扩散模型") == pytest.approx(1.0, abs=1e-5)
+
+    def test_shared_terms_increase_similarity(self) -> None:
+        embedder = HashEmbedder(dimension=512)
+        related = embedder.similarity("图像分类的准确率", "图像分类方法的准确率对比")
+        unrelated = embedder.similarity("图像分类的准确率", "合同法违约责任条款")
+        assert related > unrelated
+
+    def test_empty_text_yields_zero_vector(self) -> None:
+        embedder = HashEmbedder(dimension=64)
+        vector = embedder.encode_one("")
+        assert np.allclose(vector, 0.0)
+
+    def test_auto_selection_returns_usable_embedder(self) -> None:
+        embedder = get_embedder("bge-large-zh")
+        assert embedder.dimension > 0
+        assert embedder.encode_one("测试").shape[0] == embedder.dimension
+
+    def test_cached_embedder_hits_cache(self) -> None:
+        cached = CachedEmbedder(HashEmbedder(dimension=128))
+        cached.encode(["同一段文本"])
+        cached.encode(["同一段文本"])
+        assert cached.stats["hits"] == 1
+        assert cached.stats["hit_rate"] == pytest.approx(0.5)
+
+    def test_calibrated_threshold_lowers_for_hash_embedder(self) -> None:
+        assert calibrated_threshold(HashEmbedder()) == 0.72
+        assert calibrated_threshold(HashEmbedder(), 0.5) == 0.5
+
+        class SemanticEmbedder(HashEmbedder):
+            is_semantic = True
+
+        assert calibrated_threshold(SemanticEmbedder(), 0.92) == 0.92
+
+
+class TestVectorStore:
+    @pytest.fixture()
+    def store_and_chunks(self):
+        store = NumpyVectorStore()
+        embedder = HashEmbedder(dimension=128)
+        chunks = [
+            Chunk(chunk_id=f"c{i}", text=text, doc_id="d1" if i < 3 else "d2",
+                  source="s.pdf", page=i, index=i)
+            for i, text in enumerate([
+                "图像分类的注意力机制",
+                "正则化缓解过拟合",
+                "扩散模型的去噪过程",
+                "自监督对比学习",
+            ])
+        ]
+        store.add(chunks, embedder.encode([c.text for c in chunks]))
+        return store, chunks, embedder
+
+    def test_add_and_size(self, store_and_chunks) -> None:
+        store, chunks, _ = store_and_chunks
+        assert store.size == len(chunks)
+        assert store.dimension == 128
+
+    def test_duplicate_add_is_skipped(self, store_and_chunks) -> None:
+        store, chunks, embedder = store_and_chunks
+        assert store.add(chunks, embedder.encode([c.text for c in chunks])) == 0
+
+    def test_search_returns_best_match_first(self, store_and_chunks) -> None:
+        store, _, embedder = store_and_chunks
+        hits = store.search(embedder.encode_one("过拟合 正则化"), top_k=2)
+        assert hits
+        assert "过拟合" in hits[0].chunk.text
+        assert hits[0].rank == 1
+
+    def test_search_on_empty_store(self) -> None:
+        store = NumpyVectorStore()
+        assert store.search(np.zeros(8, dtype="float32"), top_k=3) == []
+
+    def test_dimension_mismatch_raises(self, store_and_chunks) -> None:
+        store, _, _ = store_and_chunks
+        with pytest.raises(ValueError, match="维度不一致"):
+            store.add([Chunk(chunk_id="x", text="t")], np.zeros((1, 64), dtype="float32"))
+
+    def test_vector_count_mismatch_raises(self) -> None:
+        store = NumpyVectorStore()
+        with pytest.raises(ValueError, match="不匹配"):
+            store.add([Chunk(chunk_id="a", text="t")], np.zeros((2, 8), dtype="float32"))
+
+    def test_persistence_roundtrip(self, store_and_chunks, tmp_path) -> None:
+        store, chunks, embedder = store_and_chunks
+        store.save(tmp_path)
+        reloaded = build_vector_store("numpy")
+        reloaded.load(tmp_path)
+        assert reloaded.size == len(chunks)
+        assert reloaded.dimension == store.dimension
+        before = store.search(embedder.encode_one("对比学习"), top_k=1)[0].chunk.chunk_id
+        after = reloaded.search(embedder.encode_one("对比学习"), top_k=1)[0].chunk.chunk_id
+        assert before == after
+
+    def test_delete_document(self, store_and_chunks) -> None:
+        store, _, _ = store_and_chunks
+        assert store.delete_document("d2") == 1
+        assert all(c.doc_id != "d2" for c in store.all_chunks())
+        assert store.size == 3
+
+    def test_faiss_backend_matches_numpy(self, store_and_chunks) -> None:
+        """FAISS 后端与 numpy 参考实现的结果应一致。"""
+        store, chunks, embedder = store_and_chunks
+        faiss_store = build_vector_store("faiss")
+        faiss_store.add(chunks, embedder.encode([c.text for c in chunks]))
+
+        query = embedder.encode_one("扩散模型 去噪")
+        numpy_ids = [h.chunk.chunk_id for h in store.search(query, top_k=3)]
+        faiss_ids = [h.chunk.chunk_id for h in faiss_store.search(query, top_k=3)]
+        assert numpy_ids == faiss_ids
+
+    def test_faiss_incremental_add_keeps_index_consistent(self, store_and_chunks) -> None:
+        """增量新增后 FAISS 的 ID 映射不能错位（曾出现过该 bug）。"""
+        faiss_store = build_vector_store("faiss")
+        embedder = HashEmbedder(dimension=128)
+        first = [Chunk(chunk_id="a", text="图像分类")]
+        second = [Chunk(chunk_id="b", text="扩散模型生成")]
+
+        faiss_store.add(first, embedder.encode([c.text for c in first]))
+        faiss_store.add(second, embedder.encode([c.text for c in second]))
+
+        assert faiss_store.size == 2
+        hit = faiss_store.search(embedder.encode_one("扩散模型生成"), top_k=1)[0]
+        assert hit.chunk.chunk_id == "b"
+
+    def test_normalize_vectors(self) -> None:
+        vectors = normalize_vectors(np.array([[3.0, 4.0]], dtype="float32"))
+        assert np.allclose(np.linalg.norm(vectors), 1.0)
+
+
+class TestCitations:
+    def test_parse_single_and_groups(self) -> None:
+        assert parse_citation_indices("结论一[1]，结论二[2][3]") == [1, 2, 3]
+        assert parse_citation_indices("合并写法[1,2]与范围[4-6]") == [1, 2, 4, 5, 6]
+
+    def test_parse_deduplicates_and_orders(self) -> None:
+        assert parse_citation_indices("[3] 然后 [1] 再 [3]") == [3, 1]
+
+    def test_parse_ignores_non_numeric_brackets(self) -> None:
+        assert parse_citation_indices("见表[表1]与公式") == []
+
+    def test_build_citations_maps_page_and_source(self) -> None:
+        citations = build_citations([
+            _hit("c1", "注意力机制很好", page=3, source="papers/A.pdf"),
+            _hit("c2", "正则化策略", page=7, source="papers/B.pdf"),
+        ])
+        assert [c.index for c in citations] == [1, 2]
+        assert citations[0].label() == "A.pdf 第 3 页"
+        assert citations[1].page == 7
+
+    def test_label_without_page(self) -> None:
+        assert build_citations([_hit("c1", "text", page=0, source="a/b/note.md")])[0].label() \
+            == "note.md"
+
+    def test_resolve_marks_invalid_indices(self) -> None:
+        citations = build_citations([_hit("c1", "注意力机制在图像分类中效果显著")])
+        report = resolve_citations("结论[1]，另一个结论[9]", citations)
+        assert report.invalid_indices == [9]
+        assert 1 in report.cited_indices
+
+    def test_resolve_reports_uncited(self) -> None:
+        citations = build_citations([_hit("c1", "甲"), _hit("c2", "乙")])
+        report = resolve_citations("只用了第一条[1]", citations)
+        assert report.uncited == [2]
+
+    def test_resolve_coverage_counts(self) -> None:
+        citations = build_citations([_hit("c1", "注意力机制在图像分类任务上表现良好")])
+        report = resolve_citations(
+            "第一个结论有引用标注[1]。第二个结论没有标注引用。", citations
+        )
+        assert report.total_cited_sentences >= 1
+        assert 0 < report.citation_coverage <= 1.0
+
+    def test_validate_flags_mismatched_citation(self) -> None:
+        citations = build_citations([_hit("c1", "图像分类的注意力机制与准确率提升")])
+        suspicious = validate_citations(
+            "合同法中违约责任条款的规定十分明确[1]", citations, similarity_threshold=0.2
+        )
+        assert suspicious
+        assert suspicious[0]["reason"].startswith("引用内容")
+
+    def test_strip_citation_markers(self) -> None:
+        assert strip_citation_markers("结论[1][2]如下") == "结论如下"
+
+
+class TestPrompts:
+    def test_qa_prompt_contains_all_four_parts(self) -> None:
+        prompt = build_qa_prompt("用了什么数据集？", [_hit("c1", "在 ImageNet 上评估", page=2)])
+        assert "【资料】" in prompt.user
+        assert "【用户问题】" in prompt.user
+        assert "【输出格式要求】" in prompt.user
+        assert prompt.system.strip()
+        assert "ImageNet" in prompt.user
+        assert "第 2 页" in prompt.user
+
+    def test_context_truncates_by_token_budget(self) -> None:
+        hits = [_hit(f"c{i}", "很长的内容。" * 200) for i in range(5)]
+        context = build_context(hits, max_tokens=200)
+        assert context.tokens <= 200
+        assert context.dropped > 0 or context.truncated
+
+    def test_context_respects_max_chunks(self) -> None:
+        hits = [_hit(f"c{i}", f"第 {i} 条内容") for i in range(6)]
+        context = build_context(hits, max_tokens=5000, max_chunks=3)
+        assert len(context.used_hits) == 3
+
+    def test_context_strips_markdown_noise(self) -> None:
+        context = build_context([_hit("c1", "## Results\n| a | b |\n实际结论如下。")])
+        assert "## Results" not in context.text
+        assert "| a | b |" not in context.text
+        assert "实际结论如下" in context.text
+
+    def test_degraded_prompt_marks_degradation(self) -> None:
+        prompt = build_degraded_prompt("量子计算的应用？")
+        assert prompt.degraded is True
+        assert "未找到相关文档" in prompt.user
+        assert "量子计算的应用？" in prompt.user
+
+    def test_prompt_to_messages(self) -> None:
+        messages = build_qa_prompt("问题", [_hit("c1", "资料")]).to_messages()
+        assert [m["role"] for m in messages] == ["system", "user"]
+
+    def test_prompt_dict_reports_context_stats(self) -> None:
+        payload = build_qa_prompt("问题", [_hit("c1", "资料")]).to_dict()
+        assert payload["context_chunks"] == 1
+        assert payload["estimated_tokens"] > 0
+
+
+class TestSemanticCache:
+    @pytest.fixture()
+    def cache(self, tmp_path) -> SemanticCache:
+        return SemanticCache(HashEmbedder(dimension=512), threshold=0.8,
+                             path=tmp_path / "cache.json")
+
+    def test_hit_on_identical_question(self, cache: SemanticCache) -> None:
+        cache.put("这篇论文用了什么数据集？", "在 ImageNet 上评估。")
+        entry = cache.get("这篇论文用了什么数据集？")
+        assert entry is not None
+        assert entry.answer.startswith("在 ImageNet")
+
+    def test_miss_on_unrelated_question(self, cache: SemanticCache) -> None:
+        cache.put("这篇论文用了什么数据集？", "在 ImageNet 上评估。")
+        assert cache.get("合同法违约责任如何认定？") is None
+
+    def test_empty_answer_not_cached(self, cache: SemanticCache) -> None:
+        cache.put("问题", "   ")
+        assert cache.stats["entries"] == 0
+
+    def test_lru_eviction(self, tmp_path) -> None:
+        cache = SemanticCache(HashEmbedder(dimension=128), threshold=0.8, capacity=2,
+                              path=tmp_path / "c.json")
+        cache.put("问题一", "答案一")
+        cache.put("问题二", "答案二")
+        cache.put("问题三", "答案三")
+        assert cache.stats["entries"] == 2
+
+    def test_index_fingerprint_invalidation(self, tmp_path) -> None:
+        cache = SemanticCache(HashEmbedder(dimension=128), threshold=0.8,
+                              index_fingerprint="old", path=tmp_path / "c.json")
+        cache.put("问题", "答案")
+        cache.index_fingerprint = "new"
+        cache.invalidate(index_fingerprint="new")
+        assert cache.get("问题") is None
+
+    def test_persistence_roundtrip(self, tmp_path) -> None:
+        path = tmp_path / "c.json"
+        cache = SemanticCache(HashEmbedder(dimension=256), threshold=0.8, path=path)
+        cache.put("扩散模型的采样速度如何？", "需要约 1000 步去噪。")
+
+        reloaded = SemanticCache(HashEmbedder(dimension=256), threshold=0.8, path=path)
+        entry = reloaded.get("扩散模型的采样速度如何？")
+        assert entry is not None
+        assert "1000 步" in entry.answer
+
+    def test_stats_track_hit_rate(self, cache: SemanticCache) -> None:
+        cache.put("问题", "答案")
+        cache.get("问题")
+        cache.get("完全不相关的问题甲乙丙")
+        stats = cache.stats
+        assert stats["hits"] == 1
+        assert stats["misses"] == 1
+        assert stats["hit_rate"] == pytest.approx(0.5)
+
+
+class TestLLMClients:
+    def test_extractive_generator_uses_only_given_context(self) -> None:
+        prompt = build_qa_prompt("这篇论文用了什么数据集？", [
+            _hit("c1", "本文在 ImageNet 数据集上达到 85.2% 的 Top-1 准确率。", page=1),
+        ])
+        output = ExtractiveGenerator().generate(prompt.to_messages())
+        assert "ImageNet" in output.text
+        assert "[1]" in output.text
+
+    def test_extractive_generator_handles_no_context(self) -> None:
+        prompt = build_degraded_prompt("量子计算的应用？")
+        output = ExtractiveGenerator().generate(prompt.to_messages())
+        assert "未找到相关文档" in output.text
+
+    def test_extractive_generator_excludes_prompt_boilerplate(self) -> None:
+        """不得把 Prompt 自身的说明文字（输出格式要求）当成答案内容。"""
+        prompt = build_qa_prompt("数据集是什么？", [_hit("c1", "本文在 ImageNet 上评估。")])
+        output = ExtractiveGenerator().generate(prompt.to_messages())
+        assert "输出格式要求" not in output.text
+        assert "不要以" not in output.text
+
+    def test_noop_client_raises(self) -> None:
+        from src.generation.llm_client import LLMError
+
+        with pytest.raises(LLMError):
+            NoopClient().generate([{"role": "user", "content": "hi"}])
+
+    def test_factory_falls_back_to_extractive_offline(self) -> None:
+        client = build_llm_client("extractive")
+        assert isinstance(client, ExtractiveGenerator)
+
+    def test_stream_yields_multiple_chunks(self) -> None:
+        prompt = build_qa_prompt("数据集？", [_hit("c1", "本文在 ImageNet 上评估准确率。")])
+        iterator, state = ExtractiveGenerator().stream(prompt.to_messages())
+        pieces = list(iterator)
+        assert len(pieces) >= 1
+        assert "".join(pieces) == state.text
+        assert state.finish_reason == "stop"
