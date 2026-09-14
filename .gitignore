@@ -33,6 +33,21 @@ yarn-error.log*
 !.env.example
 *.local
 
+# ---- 项目数据（文献、切分产物、向量库）----
+# 数据与向量库不入库，避免私有/涉密文献外泄；保留目录说明文件
+data/raw/*
+data/processed/*
+data/vectorstore/*
+!data/*/README.md
+!data/README.md
+
+# ---- 评测与运行产物 ----
+eval/results/*.json
+eval/results/*.csv
+eval/results/*.png
+!eval/**/README.md
+.streamlit/secrets.toml
+
 # ---- Python ----
 __pycache__/
 *.py[cod]

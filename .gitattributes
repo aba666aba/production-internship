@@ -1,0 +1,47 @@
+# 统一换行符，避免跨平台（Windows / Linux）协作时产生无意义的差异
+* text=auto eol=lf
+
+# 文档与配置
+*.md   text eol=lf
+*.txt  text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.env* text eol=lf
+
+# 代码
+*.py   text eol=lf
+*.sh   text eol=lf
+Dockerfile text eol=lf
+
+# Windows 专用脚本保留 CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# 二进制文件不做换行符转换
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.pptx binary
+*.docx binary
+*.xlsx binary
+*.zip  binary
+*.gz   binary
+*.parquet binary
+*.faiss binary
+*.index binary
+*.bin  binary
+*.pkl  binary
+
+# 语言统计：文档不计入代码行数
+*.md   linguist-documentation
+docs/** linguist-documentation
+
+# Git 合并策略：评测结果文件按行合并
+eval/results/*.csv merge=union
