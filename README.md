@@ -113,12 +113,15 @@ production-internship/
 
 ## 三、小组角色与模块对应
 
-| 角色 | 代号 | 核心职责 | 主目录 |
-| --- | --- | --- | --- |
-| 后端开发工程师 | `Backend` | RAG 检索层 + 生成层 + 向量数据库 | `src/ingestion`、`src/retrieval`、`src/generation` |
-| Agent 开发工程师 | `Agent Dev` | Agent 决策层 + 工具集 + 记忆管理 | `src/agent`、`src/tools` |
-| 前端开发工程师 | `Frontend` | Web 界面 + 可视化 + 系统集成联调 | `src/frontend`、`src/observability` |
-| 测试与质量保证工程师 | `QA` | 评测集 + 性能评估 + Bad Case 分析 + 文档 | `eval/`、`tests/`、`docs/` |
+| 角色 | 姓名 | 代号 | 核心职责 | 主目录 |
+| --- | --- | --- | --- | --- |
+| 后端开发工程师 | **李俊贤** | `Backend` | RAG 检索层 + 生成层 + 向量数据库 | `src/ingestion`、`src/retrieval`、`src/generation` |
+| Agent 开发工程师 | 待分配 | `Agent Dev` | Agent 决策层 + 工具集 + 记忆管理 | `src/agent`、`src/tools` |
+| 前端开发工程师 | 待分配 | `Frontend` | Web 界面 + 可视化 + 系统集成联调 | `src/frontend`、`src/observability` |
+| 测试与质量保证工程师 | 待分配 | `QA` | 评测集 + 性能评估 + Bad Case 分析 + 文档 | `eval/`、`tests/`、`docs/` |
+
+> 后端部分（模块一、模块二）由李俊贤负责，已实现并通过 111 项测试；
+> 其余角色的负责人待小组确认后填写，可参照本表格式补充。
 
 ## 四、交付物与目录对照
 
