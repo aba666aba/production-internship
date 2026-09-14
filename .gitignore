@@ -1,0 +1,79 @@
+# ---- 通用 / General ----
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+~$*
+.idea/
+.vscode/
+*.swp
+
+# ---- Node.js ----
+node_modules/
+dist/
+build/
+out/
+.next/
+.nuxt/
+coverage/
+.pnpm-store/
+.pnpm-debug.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.eslintcache
+
+# ---- 环境变量 / Env files ----
+.env
+.env.*
+!.env.example
+*.local
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+
+# ---- Java / Maven / Gradle ----
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.gradle/
+release/
+*.class
+*.jar
+*.war
+!gradle/wrapper/gradle-wrapper.jar
+hs_err_pid*
+
+# ---- C / C++ ----
+*.o
+*.obj
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.out
+cmake-build-*/
+
+# ---- 文档 / Office 临时文件 ----
+~$*.doc*
+~$*.xls*
+~$*.ppt*
+*.docx#
+*.xlsx#
+*.pptx#
