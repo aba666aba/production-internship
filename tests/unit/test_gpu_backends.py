@@ -64,36 +64,57 @@ class TestModelAvailability:
 
 
 class TestNoSilentDownload:
-    """默认路径不得触发模型下载（否则一次普通调用会卡在数 GB 下载上）。"""
+    """默认路径不得触发模型下载（否则一次普通调用会卡在数 GB 下载上）。
 
-    def test_get_embedder_does_not_download_by_default(self, monkeypatch) -> None:
+    注意：``get_embedder`` 的标准降级链是 **本地语义模型 → Ollama → 离线哈希**。
+    因此"降级到哈希"的用例必须同时隔离 Ollama —— 开发机上 Ollama 服务可能在
+    运行，此时返回 OllamaEmbedder 是**正确行为**，不是缺陷。
+    """
+
+    @pytest.fixture()
+    def no_backends(self, empty_hf_cache, monkeypatch):
+        """隔离 Ollama，模拟"既无本地模型、也无 Ollama"的环境。"""
+        import src.retrieval.embeddings as embeddings
+
+        monkeypatch.setattr(embeddings, "ollama_available", lambda *a, **k: False)
+        return empty_hf_cache
+
+    def test_get_embedder_does_not_download_by_default(self, no_backends) -> None:
         from src.retrieval import get_embedder
 
-        monkeypatch.delenv("HF_HUB_CACHE", raising=False)
-        monkeypatch.setenv("HF_HOME", os.path.join(os.sep, "nonexistent-hf-home"))
         embedder = get_embedder("definitely/not-a-real-model-xyz")
         assert isinstance(embedder, HashEmbedder), "缺模型时应降级为哈希 Embedding"
 
-    def test_get_embedder_raises_when_fallback_disabled(self, monkeypatch) -> None:
+    def test_get_embedder_raises_when_fallback_disabled(self, no_backends) -> None:
         from src.retrieval import get_embedder
 
-        monkeypatch.setenv("HF_HOME", os.path.join(os.sep, "nonexistent-hf-home"))
         with pytest.raises(RuntimeError, match="无可用 Embedding 后端"):
             get_embedder("definitely/not-a-real-model-xyz", allow_hash_fallback=False)
 
-    def test_build_reranker_falls_back_to_lexical(self, monkeypatch) -> None:
+    def test_build_reranker_falls_back_to_lexical(self, empty_hf_cache) -> None:
         from src.retrieval import build_reranker
 
-        monkeypatch.setenv("HF_HOME", os.path.join(os.sep, "nonexistent-hf-home"))
         reranker = build_reranker("definitely/not-a-real-model-xyz")
         assert reranker.name == "lexical"
 
-    def test_build_reranker_raises_when_cross_encoder_required(self, monkeypatch) -> None:
+    def test_build_reranker_raises_when_cross_encoder_required(self, empty_hf_cache) -> None:
         from src.retrieval import build_reranker
 
-        monkeypatch.setenv("HF_HOME", os.path.join(os.sep, "nonexistent-hf-home"))
         with pytest.raises(RuntimeError, match="交叉编码器"):
             build_reranker("definitely/not-a-real-model-xyz", prefer="cross")
+
+    def test_cached_model_is_used_when_available(self) -> None:
+        """反向用例：本地确有真实模型时应使用它而非降级。
+
+        否则"降级判断写反"这类缺陷不会被发现。
+        """
+        if not model_available_locally("BAAI/bge-small-zh-v1.5"):
+            pytest.skip("本机未缓存 BAAI/bge-small-zh-v1.5")
+        from src.retrieval import get_embedder
+
+        embedder = get_embedder("BAAI/bge-small-zh-v1.5")
+        assert embedder.is_semantic is True
+        assert embedder.dimension == 512
 
 
 @pytest.mark.skipif(

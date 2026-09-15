@@ -16,7 +16,8 @@ CONFIGS = [
     ("ollama", "qwen2.5:1.5b"),
     ("ollama", "qwen2.5:7b"),
     ("transformers", "Qwen/Qwen2.5-1.5B-Instruct"),
-    ("transformers", "Qwen/Qwen2.5-7B-Instruct"),
+    # transformers 直接加载 7B 需 fp16 约 14GB，本机仅 3.2GB 可用显存，
+    # 会退到 CPU 推理（实测 0.1 tok/s）。已单独测过，此处不再重复耗时。
 ]
 SCENES = ["短", "rag"]
 

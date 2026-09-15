@@ -21,10 +21,33 @@ NoopClient                永远失败，用于测试三级降级链路
 
 from __future__ import annotations
 
+import http.client
 import json
+import os
+import sys
 import threading
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
+
+#: 设为 1 时打印 Ollama 调用内部分段耗时（排查性能问题用）
+_TRACE = os.environ.get("DSH_TRACE_OLLAMA") == "1"
+
+
+def _normalize_base_url(base_url: str) -> str:
+    """把 base_url 中的 ``localhost`` 换成 ``127.0.0.1``。
+
+    原因：Windows 上 ``localhost`` 优先解析为 IPv6 ``::1``，而 Ollama 只监听
+    IPv4，导致每次请求先等 IPv6 连接超时（实测约 2 秒）才回退。换成 IPv4
+    字面量后同一请求从 2050ms 降到 1~24ms。
+    """
+    normalized = base_url.rstrip("/")
+    for scheme in ("http://", "https://"):
+        if normalized.startswith(scheme + "localhost"):
+            return normalized.replace(scheme + "localhost", scheme + "127.0.0.1", 1)
+    return normalized
 import urllib.error
 import urllib.request
 from abc import ABC, abstractmethod
@@ -190,21 +213,81 @@ def _stream_chunks(text: str, min_length: int = 12) -> List[str]:
 # 实现一：Ollama（本地，默认）
 # --------------------------------------------------------------------------- #
 class OllamaClient(BaseLLMClient):
-    """本地 Ollama 客户端。数据不出本机，符合方案的隐私要求。"""
+    """本地 Ollama 客户端。数据不出本机，符合方案的隐私要求。
+
+    ⚠️ **务必用 ``127.0.0.1`` 而不是 ``localhost``（这是实测出来的关键点）**
+
+    Windows 上 ``localhost`` 会先解析到 IPv6 的 ``::1``，而 Ollama 只监听 IPv4
+    （``127.0.0.1:11434``）。于是每次请求都要先等 IPv6 连接超时约 **2 秒**才回退
+    到 IPv4 —— 实测同一请求：
+
+    - ``localhost``：request 阶段 2047~2061 ms
+    - ``127.0.0.1``：request 阶段 1~24 ms
+
+    相差约 2000 倍，且**表现为"Ollama 很慢"，实际是连接目标选择问题**。
+    因此 ``__init__`` 会把 ``localhost`` 自动规范化为 ``127.0.0.1``。
+
+    连接复用：**每次请求新建连接**即可（回环+IPv4 下开销约 1ms）。早期版本尝试
+    复用长连接反而更慢 —— 服务端关闭的 socket 被复用时会先阻塞到超时
+    （BadStatusLine），再走重试退避。如需复用可显式开启 ``reuse_connection``。
+    """
 
     def __init__(
         self,
         model: str = "qwen2.5:7b",
-        base_url: str = "http://localhost:11434",
+        base_url: str = "http://127.0.0.1:11434",
         *,
         timeout: float = 180.0,
         max_retries: int = 2,
+        keep_alive: str = "30m",
+        reuse_connection: bool = False,
     ) -> None:
         self.model = model
-        self.base_url = base_url.rstrip("/")
+        self.base_url = _normalize_base_url(base_url)
         self.timeout = timeout
         self.max_retries = max_retries
+        self.keep_alive = keep_alive
+        self.reuse_connection = reuse_connection
         self.name = f"ollama:{model}"
+        self._connection: Optional[http.client.HTTPConnection] = None
+        self._lock = threading.Lock()
+
+        parts = urllib.parse.urlparse(self.base_url)
+        self._host = parts.hostname or "127.0.0.1"
+        self._port = parts.port or 11434
+
+    # ------------------------------------------------------------------ #
+    # 连接管理
+    # ------------------------------------------------------------------ #
+    def _get_connection(self) -> "http.client.HTTPConnection":
+        """取得可用连接。
+
+        默认每次都新建 —— 回环连接开销可忽略，而复用死连接会带来秒级延迟。
+        """
+        if not self.reuse_connection:
+            self._connection = http.client.HTTPConnection(
+                self._host, self._port, timeout=self.timeout
+            )
+            return self._connection
+        if self._connection is None:
+            self._connection = http.client.HTTPConnection(
+                self._host, self._port, timeout=self.timeout
+            )
+        return self._connection
+
+    def _reset_connection(self) -> None:
+        if self._connection is not None:
+            try:
+                self._connection.close()
+            except Exception:
+                pass
+            self._connection = None
+
+    def close(self) -> None:
+        self._reset_connection()
+
+    def __del__(self) -> None:                      # pragma: no cover
+        self._reset_connection()
 
     def is_available(self, timeout: float = 2.0) -> bool:
         try:
@@ -249,6 +332,7 @@ class OllamaClient(BaseLLMClient):
             "model": self.model,
             "messages": list(messages),
             "stream": True,
+            "keep_alive": kwargs.get("keep_alive", self.keep_alive),
             "options": {
                 "temperature": temperature,
                 "num_predict": max_tokens,
@@ -262,12 +346,15 @@ class OllamaClient(BaseLLMClient):
             for attempt in range(1, self.max_retries + 2):
                 state.attempts = attempt
                 try:
-                    request = urllib.request.Request(
-                        f"{self.base_url}/api/chat",
-                        data=json.dumps(payload).encode("utf-8"),
-                        headers={"Content-Type": "application/json"},
-                    )
-                    with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    body = json.dumps(payload).encode("utf-8")
+                    with self._lock:
+                        connection = self._get_connection()
+                        connection.request(
+                            "POST", "/api/chat", body=body,
+                            headers={"Content-Type": "application/json"},
+                        )
+                        response = connection.getresponse()
+                    try:
                         for raw_line in response:
                             line = raw_line.decode("utf-8").strip()
                             if not line:
@@ -289,14 +376,27 @@ class OllamaClient(BaseLLMClient):
                                 )
                                 state.finish(event.get("done_reason") or "stop")
                                 return
+                    finally:
+                        try:
+                            response.close()
+                        except Exception:
+                            pass
                     state.finish("stop")
                     return
-                except urllib.error.URLError as exc:
-                    last_error = exc
                 except Exception as exc:
                     last_error = exc
-                # 退避后重试
-                if attempt <= self.max_retries:
+                    if _TRACE:
+                        print(f"[OllamaClient] 第 {attempt} 次尝试失败: "
+                              f"{type(exc).__name__}: {exc}", file=sys.stderr)
+                    self._reset_connection()      # 连接可能已失效，下次重建
+                # 退避后重试。
+                # 注意：连接类错误（服务端根本没收到请求）不需要退避 ——
+                # 退避 sleep 只会把延迟叠加到用户身上（曾因此多出 0.5 秒）。
+                retryable = isinstance(
+                    last_error,
+                    (http.client.HTTPException, ConnectionError, OSError),
+                )
+                if attempt <= self.max_retries and not retryable:
                     time.sleep(0.5 * attempt)
 
             state.error = str(last_error)

@@ -42,6 +42,21 @@ The transformer architecture relies on self-attention to model long-range depend
 }
 
 
+@pytest.fixture()
+def empty_hf_cache(tmp_path, monkeypatch):
+    """把 HF 缓存指向空目录，让"模型不可用"的测试不依赖机器真实状态。
+
+    为什么需要：开发机装了真实模型（HF_HOME 指向 D 盘缓存），若测试只是删掉
+    HF_HOME 环境变量，库会回退到 ``~/.cache/huggingface`` 从而**发现真实模型**，
+    使"缺模型应降级"的断言失败。必须显式指向空目录。
+    """
+    cache = tmp_path / "empty_hf_cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("HF_HOME", str(cache))
+    monkeypatch.setenv("HF_HUB_CACHE", str(cache / "hub"))
+    return cache
+
+
 @pytest.fixture(autouse=True, scope="session")
 def _fast_reranker():
     """测试中默认使用启发式重排，不加载交叉编码器权重。

@@ -56,10 +56,32 @@ class TestEmbeddings:
         vector = embedder.encode_one("")
         assert np.allclose(vector, 0.0)
 
-    def test_auto_selection_returns_usable_embedder(self) -> None:
+    def test_auto_selection_returns_usable_embedder(self, empty_hf_cache, monkeypatch) -> None:
+        """在"无本地模型、无 Ollama"的隔离环境下，get_embedder 应返回可用的降级后端。
+
+        不隔离会依赖机器真实状态：开发机上 Ollama 可能正在运行、HF 缓存里可能
+        已有真实模型，返回的是它们而非哈希后端。
+        """
+        import src.retrieval.embeddings as embeddings
+
+        monkeypatch.setattr(embeddings, "ollama_available", lambda *a, **k: False)
         embedder = get_embedder("bge-large-zh")
         assert embedder.dimension > 0
         assert embedder.encode_one("测试").shape[0] == embedder.dimension
+
+    def test_auto_selection_prefers_local_model_when_cached(self) -> None:
+        """降级链优先级：本地缓存模型 > Ollama > 离线哈希。
+
+        仅在本地缓存确实存在时断言"用了真实语义模型"。不假设 Ollama 里有
+        embedding 模型 —— 开发机的 Ollama 可能只装了生成模型。
+        """
+        import src.retrieval.embeddings as embeddings
+
+        if not embeddings.model_available_locally("BAAI/bge-small-zh-v1.5"):
+            pytest.skip("本机未缓存 BAAI/bge-small-zh-v1.5")
+        embedder = get_embedder("BAAI/bge-small-zh-v1.5")
+        assert embedder.is_semantic is True, "有本地语义模型时不应降级"
+        assert embedder.dimension == 512
 
     def test_cached_embedder_hits_cache(self) -> None:
         cached = CachedEmbedder(HashEmbedder(dimension=128))

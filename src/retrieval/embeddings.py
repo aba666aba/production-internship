@@ -513,25 +513,38 @@ def ensure_hf_mirror(*, probe: bool = True, timeout: float = 2.0) -> Optional[st
 
 
 def ollama_available(
-    base_url: str = "http://localhost:11434",
+    base_url: str = "http://127.0.0.1:11434",
     timeout: float = 0.5,
     *,
     use_cache: bool = True,
 ) -> bool:
     """探测 Ollama 服务是否就绪。
 
-    结果按 base_url 缓存 —— 该探测是 HTTP 请求，若每次构造 Embedding 都探测，
-    批量评测会被拖慢数秒到数十秒（实测把测试套件从 6s 拖到 48s）。
+    两个要点：
+    1. 结果按 base_url 缓存 —— 该探测是 HTTP 请求，若每次构造 Embedding 都探测，
+       批量评测会被拖慢数秒到数十秒（实测把测试套件从 6s 拖到 48s）。
+    2. **用 ``127.0.0.1`` 而非 ``localhost``** —— Windows 上 ``localhost`` 先解析
+       到 IPv6 ``::1``，而 Ollama 只监听 IPv4，会让每个请求先等约 2 秒超时
+       （实测 2050ms → 1~24ms）。
     """
+    base_url = _normalize_localhost(base_url)
     if use_cache and base_url in _OLLAMA_STATE:
         return _OLLAMA_STATE[base_url]
     try:
-        with urllib.request.urlopen(f"{base_url.rstrip('/')}/api/tags", timeout=timeout):
+        with urllib.request.urlopen(f"{base_url}/api/tags", timeout=timeout):
             available = True
     except Exception:
         available = False
     _OLLAMA_STATE[base_url] = available
     return available
+
+
+def _normalize_localhost(url: str) -> str:
+    """把 URL 中的 ``localhost`` 替换为 ``127.0.0.1``，避开 Windows 的 IPv6 超时。"""
+    for scheme in ("http://", "https://"):
+        if url.startswith(scheme + "localhost"):
+            return url.replace(scheme + "localhost", scheme + "127.0.0.1", 1)
+    return url
 
 
 def sentence_transformers_available() -> bool:

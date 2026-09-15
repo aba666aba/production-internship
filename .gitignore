@@ -42,12 +42,18 @@ data/vectorstore/*
 !data/README.md
 
 # ---- 评测与运行产物 ----
+# 评测脚本生成的报告与数据（体积较大且可复现），但保留目录说明文件。
+# 注意：不要用 eval/results/*.md 这种粗暴规则 —— 会连 README.md 一起忽略。
 eval/results/*.json
 eval/results/*.csv
 eval/results/*.png
-eval/results/*.md
+eval/results/*_comparison.md
+eval/results/*_evaluation.md
+eval/results/manual_scoring_*.csv
 eval/_work/
 !eval/**/README.md
+# 例外：模型路径对比的原始数据体积小，且与性能结论直接相关，保留入库
+!eval/results/llm_path_comparison.json
 .pytest_tmp/
 data/cache/
 data/logs/
