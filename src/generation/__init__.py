@@ -30,6 +30,7 @@ from src.generation.llm_client import (
     NoopClient,
     OllamaClient,
     OpenAICompatClient,
+    TransformersLLMClient,
     build_llm_client,
 )
 from src.generation.logging_utils import (
@@ -69,8 +70,9 @@ __all__ = [
     "parse_citation_indices", "strip_citation_markers", "citation_footnote",
     "CitationReport",
     # LLM
-    "BaseLLMClient", "OllamaClient", "OpenAICompatClient", "ExtractiveGenerator",
-    "NoopClient", "build_llm_client", "GenerationOutput", "GenerationState", "LLMError",
+    "BaseLLMClient", "OllamaClient", "OpenAICompatClient", "TransformersLLMClient",
+    "ExtractiveGenerator", "NoopClient", "build_llm_client",
+    "GenerationOutput", "GenerationState", "LLMError",
     # 缓存
     "SemanticCache", "CacheEntry", "index_fingerprint",
     # 日志

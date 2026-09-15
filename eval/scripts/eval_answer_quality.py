@@ -234,9 +234,12 @@ def export_manual_scoring(records: Sequence[Dict[str, Any]], path: Path) -> None
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="答案质量评测（需要真实 LLM）")
     parser.add_argument("--llm", default="auto",
-                        choices=["auto", "ollama", "remote", "extractive"])
-    parser.add_argument("--model", default="qwen2.5:7b", help="生成模型")
-    parser.add_argument("--judge-model", default="", help="裁判模型（默认与生成模型相同）")
+                        choices=["auto", "ollama", "local", "remote", "extractive"],
+                        help="生成后端；local = transformers 直接在本地生成")
+    parser.add_argument("--model", default="qwen2.5:7b", help="Ollama 模型名")
+    parser.add_argument("--local-model", default="Qwen/Qwen2.5-1.5B-Instruct",
+                        help="transformers 本地模型（provider=local 时使用）")
+    parser.add_argument("--judge-model", default="", help="裁判模型（默认同生成模型）")
     parser.add_argument("--embedder", default="BAAI/bge-large-zh-v1.5")
     parser.add_argument("--preset", default="hybrid_rerank",
                         choices=["vector_only", "hybrid", "hybrid_rerank"])
@@ -255,17 +258,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     # ---- 后端检查 ----
     print(f"\nOllama 服务：{'可用' if ollama_available() else '不可用'}")
-    llm = build_llm_client(args.llm, model=args.model)
+    llm = build_llm_client(args.llm, model=args.model, local_model=args.local_model)
     print(f"生成后端：{llm.name}（可用={llm.is_available()}）")
-    if args.llm == "auto" and not llm.is_available():
-        print("\n⚠ Ollama 不可用，已降级为离线抽取式生成器。")
-        print("  该生成器只能摘录原文，不具备归纳与推理能力。")
-        print("  此时本脚本产出的是**基线**，不能代表接入 LLM 后的效果。")
-        print("  安装并启动 Ollama 后重跑：ollama pull qwen2.5:7b")
+    if hasattr(llm, "describe"):
+        print(f"  后端详情：{llm.describe()}")
+    if llm.name == "extractive-offline":
+        print("\n⚠ 未找到可用的生成模型，已降级为离线抽取式生成器。")
+        print("  该生成器只能摘录原文，不具备归纳与推理能力，产出的是**基线**。")
+        print("  用法：python -m scripts.fetch_via_mirror 拉取本地 Qwen2.5 模型，")
+        print("        然后加 --llm local 重跑。")
 
     judge_client = llm
-    if args.judge_model and args.judge_model != args.model:
-        judge_client = build_llm_client("ollama", model=args.judge_model)
+    if args.judge_model:
+        judge_client = build_llm_client(
+            "ollama", model=args.judge_model, local_model=args.local_model
+        )
         print(f"裁判模型：{judge_client.name}")
 
     if not llm.is_available():

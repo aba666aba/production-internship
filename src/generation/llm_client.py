@@ -3,14 +3,14 @@
 对应方案"实现流式输出（SSE / Streamlit 打字机效果）"与"模型 API 调用失败时，
 返回友好的错误提示与重试建议"。
 
-提供四种客户端，按环境自动选择：
+提供五种客户端，按环境自动选择：
 
 =========================  =================================================
 客户端                      说明
-=========================  OllamaClient                本地 Ollama 服务，支持逐 token 流式（默认）
-OpenAICompatClient        云端 OpenAI 兼容接口（如 DashScope），支持流式
-ExtractiveGenerator       纯离线抽取式生成器，**零依赖、无模型**，用于端到端跑通
-                             与单元测试（见类文档中的能力边界说明）
+=========================  OllamaClient                本地 Ollama 服务，逐 token 流式
+TransformersLLMClient     torch + transformers 直接本地生成（**无需额外服务**）
+OpenAICompatClient        云端 OpenAI 兼容接口（如 DashScope），可选降级
+ExtractiveGenerator       纯离线抽取式生成器，零依赖、无模型，用于跑通链路与测试
 NoopClient                永远失败，用于测试三级降级链路
 =========================  =================================================
 
@@ -22,7 +22,9 @@ NoopClient                永远失败，用于测试三级降级链路
 from __future__ import annotations
 
 import json
+import threading
 import time
+from pathlib import Path
 import urllib.error
 import urllib.request
 from abc import ABC, abstractmethod
@@ -311,7 +313,234 @@ class OllamaClient(BaseLLMClient):
 
 
 # --------------------------------------------------------------------------- #
-# 实现二：OpenAI 兼容接口（云端降级备用）
+# 实现二·推荐：torch + transformers 原生本地生成
+# --------------------------------------------------------------------------- #
+class TransformersLLMClient(BaseLLMClient):
+    """直接用 ``torch`` + ``transformers`` 在本地生成，**不依赖 Ollama 服务**。
+
+    方案原文要求"全链路本地化部署 … 无需依赖任何云端 API"。Ollama 只是实现
+    该目标的一种运行时；本类用本机已装的 torch(CUDA) + transformers 直接加载
+    Qwen2.5 等开源模型，**同样满足"离线、私有数据不出本地、零 API 成本"**，
+    且不引入额外服务进程。支持真正的逐 token 流式输出。
+
+    显存受限时的自动降级顺序（4GB 显存场景很常见）：
+    1. GPU + 4bit 量化（需 bitsandbytes）
+    2. GPU + fp16
+    3. GPU + ``device_map="auto"``（accelerate 自动分层，部分层放内存）
+    4. CPU + fp32
+    """
+
+    def __init__(
+        self,
+        model_name: str = "Qwen/Qwen2.5-1.5B-Instruct",
+        *,
+        device: Optional[str] = None,
+        max_new_tokens: int = 1024,
+        temperature: float = 0.1,
+        top_p: float = 0.9,
+        load_in_4bit: bool = False,
+        local_files_only: bool = True,
+        trust_remote_code: bool = False,
+    ) -> None:
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        self.model_name = model_name
+        self._torch = torch
+        self._max_new_tokens = max_new_tokens
+        self._temperature = temperature
+        self._top_p = top_p
+        self._lock = threading.Lock()
+
+        load_kwargs: Dict[str, Any] = {
+            "trust_remote_code": trust_remote_code,
+            "local_files_only": local_files_only,
+        }
+        self._tokenizer = AutoTokenizer.from_pretrained(model_name, **load_kwargs)
+        self._model, self._device, self._precision = self._load_model(
+            AutoModelForCausalLM, model_name, device, load_in_4bit, load_kwargs
+        )
+        self.name = f"transformers:{Path(model_name).name}"
+
+    def _load_model(self, model_cls: Any, model_name: str, device: Optional[str],
+                    load_in_4bit: bool, load_kwargs: Dict[str, Any]):
+        """按"能跑起来"优先的顺序尝试加载，记录实际使用的设备与精度。
+
+        4GB 显存场景的实测教训：``device_map="auto"`` 会把超出显存的部分层落到
+        内存，速度掉到 **0.5 tok/s**；而选出能**完全装进显存**的模型
+        （Qwen2.5-1.5B fp16 约 2.87GB）可达 **18-22 tok/s**，相差约 37 倍。
+        因此这里优先整模型上 GPU（不指定 device_map），放不下才退到分层加载。
+        """
+        import torch
+
+        from src.retrieval.embeddings import resolve_device
+
+        target = device or resolve_device()
+        dtype = torch.float16 if target.startswith("cuda") else torch.float32
+        attempts: List[Tuple[str, str, Dict[str, Any]]] = []
+
+        if load_in_4bit:
+            attempts.append(("4bit", target, {
+                "quantization_config": self._bnb_config(),
+                "device_map": "auto",
+            }))
+        if target.startswith("cuda"):
+            attempts.append(("fp16", target, {"dtype": dtype}))
+            attempts.append(("auto", target, {              # 放不下才分层
+                "dtype": dtype, "device_map": "auto", "low_cpu_mem_usage": True,
+            }))
+        attempts.append(("fp32", "cpu", {"dtype": torch.float32,
+                                         "low_cpu_mem_usage": True}))
+
+        last_error: Optional[Exception] = None
+        for label, dev, extra in attempts:
+            try:
+                model = model_cls.from_pretrained(model_name, **{**load_kwargs, **extra})
+                model.eval()
+                if label not in ("auto", "4bit"):
+                    model.to(dev)
+                    actual = dev
+                else:
+                    actual = str(next(model.parameters()).device)
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+                return model, actual, label
+            except Exception as exc:                      # 显存不足 / 缺依赖
+                last_error = exc
+                continue
+        raise LLMError(
+            f"无法加载本地模型 {model_name}：{last_error}",
+            suggestion="可换更小的模型（如 Qwen2.5-1.5B-Instruct）或改用 CPU 推理",
+            retryable=False,
+        )
+
+    @staticmethod
+    def _bnb_config() -> Any:
+        from transformers import BitsAndBytesConfig
+
+        return BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_compute_dtype="float16",
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+        )
+
+    def is_available(self) -> bool:
+        return True
+
+    def describe(self) -> Dict[str, Any]:
+        info = super().describe()
+        info.update({
+            "backend": "transformers",
+            "device": self._device,
+            "precision": self._precision,
+        })
+        return info
+
+    def _build_inputs(self, messages: Sequence[Dict[str, str]]) -> Dict[str, Any]:
+        """套用模型自带的对话模板（Qwen 等指令模型必须走 chat template）。"""
+        prompt = self._tokenizer.apply_chat_template(
+            list(messages), tokenize=False, add_generation_prompt=True
+        )
+        return self._tokenizer(prompt, return_tensors="pt")
+
+    def _gen_kwargs(self, max_tokens: int, temperature: float) -> Dict[str, Any]:
+        kwargs: Dict[str, Any] = {
+            "max_new_tokens": min(max_tokens, self._max_new_tokens),
+            "do_sample": temperature > 0,
+            "pad_token_id": self._tokenizer.pad_token_id
+            or self._tokenizer.eos_token_id,
+        }
+        if temperature > 0:
+            kwargs["temperature"] = max(temperature, 1e-5)
+            kwargs["top_p"] = self._top_p
+        return kwargs
+
+    def generate(self, messages, *, temperature=0.1, max_tokens=2048, **kwargs):
+        torch = self._torch
+        inputs = self._build_inputs(messages)
+        inputs = {k: v.to(self._device) for k, v in inputs.items()}
+        prompt_tokens = int(inputs["input_ids"].shape[-1])
+
+        started = time.perf_counter()
+        with self._lock, torch.inference_mode():
+            output = self._model.generate(
+                **inputs, **self._gen_kwargs(max_tokens, temperature)
+            )
+        generated = output[0][prompt_tokens:]
+        text = self._tokenizer.decode(generated, skip_special_tokens=True)
+
+        return GenerationOutput(
+            text=text,
+            model=self.name,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=int(generated.shape[-1]),
+            latency_ms=(time.perf_counter() - started) * 1000,
+            finish_reason="stop",
+        )
+
+    def stream(self, messages, *, temperature=0.1, max_tokens=2048, **kwargs):
+        from transformers import TextIteratorStreamer
+
+        state = GenerationState(model=self.name)
+        inputs = self._build_inputs(messages)
+        inputs = {k: v.to(self._device) for k, v in inputs.items()}
+        state.prompt_tokens = int(inputs["input_ids"].shape[-1])
+
+        streamer = TextIteratorStreamer(
+            self._tokenizer, skip_prompt=True, skip_special_tokens=True
+        )
+        errors: List[Exception] = []
+
+        def worker() -> None:
+            try:
+                with self._torch.inference_mode():
+                    self._model.generate(
+                        **inputs,
+                        **self._gen_kwargs(max_tokens, temperature),
+                        streamer=streamer,
+                    )
+            except Exception as exc:
+                errors.append(exc)
+                streamer.end()
+
+        def iterator() -> Iterator[str]:
+            thread = threading.Thread(target=worker, daemon=True)
+            thread.start()
+            try:
+                for piece in streamer:
+                    if piece:
+                        state.append(piece)
+                        yield piece
+            except Exception as exc:
+                errors.append(exc)
+            thread.join(timeout=2.0)
+
+            if errors:
+                state.error = str(errors[0])
+                state.finish("error")
+                return
+            state.completion_tokens = state.completion_tokens or estimate_tokens(state.text)
+            state.finish("stop")
+
+        return iterator(), state
+
+    def unload(self) -> None:
+        """释放显存与内存（评测中切换模型时调用）。"""
+        import gc
+
+        try:
+            self._model.to("cpu")
+        except Exception:
+            pass
+        del self._model
+        gc.collect()
+        if self._torch.cuda.is_available():
+            self._torch.cuda.empty_cache()
+
+
+# --------------------------------------------------------------------------- #
+# 实现三：OpenAI 兼容接口（云端降级备用）
 # --------------------------------------------------------------------------- #
 class OpenAICompatClient(BaseLLMClient):
     """调用 OpenAI 兼容的 ``/v1/chat/completions``（如阿里云 DashScope）。
@@ -572,13 +801,23 @@ def build_llm_client(
     base_url: str = "http://localhost:11434",
     api_key: str = "",
     remote_model: str = "qwen-plus",
+    local_model: str = "Qwen/Qwen2.5-1.5B-Instruct",
     **kwargs: Any,
 ) -> BaseLLMClient:
     """按可用性选择客户端。
 
     Args:
-        provider: ``auto`` / ``ollama`` / ``remote`` / ``extractive`` / ``noop``。
-            ``auto`` 依次尝试 Ollama → 云端（若配置了 Key）→ 离线抽取式。
+        provider: ``auto`` / ``ollama`` / ``local``（transformers 本地生成）
+            / ``remote`` / ``extractive`` / ``noop``。
+        model: Ollama 模型名（provider=ollama 或 auto 时使用）。
+        local_model: transformers 直接加载的模型名或本地路径。默认
+            ``Qwen2.5-1.5B-Instruct``（fp16 约 2.87GB）—— 实测在 4GB 显存上可
+            **整模型驻留 GPU** 达 18-22 tok/s；3B 及以上会因分层推理降到 0.5 tok/s。
+        ``auto`` 顺序：Ollama（若服务可用）→ 本地 transformers（若模型已在本地缓存）
+            → 云端（若配置了 Key）→ 离线抽取式。
+
+    注意：``auto`` 不会为本地 transformers 路径联网下载模型 —— 必须先用
+    ``python -m scripts.fetch_via_mirror``（或 fetch_models）把权重下到本地。
     """
     if provider == "extractive":
         return ExtractiveGenerator(**kwargs)
@@ -587,15 +826,23 @@ def build_llm_client(
     if provider == "remote":
         return OpenAICompatClient(remote_model or model, base_url=base_url, api_key=api_key)
     if provider == "ollama":
-        client = OllamaClient(model=model, base_url=base_url)
-        if not client.is_available() and provider == "ollama":
-            return client          # 交由调用方处理不可用情况（降级链路会用到）
-        return client
+        return OllamaClient(model=model, base_url=base_url)
+    if provider in ("local", "transformers"):
+        return TransformersLLMClient(local_model, **kwargs)
 
-    # auto
+    # auto —— 依次尝试可用后端
     client = OllamaClient(model=model, base_url=base_url)
     if client.is_available():
         return client
+
+    try:
+        from src.retrieval.embeddings import model_available_locally
+
+        if model_available_locally(local_model):
+            return TransformersLLMClient(local_model, **kwargs)
+    except Exception:
+        pass
+
     if api_key:
         remote = OpenAICompatClient(remote_model, base_url=base_url, api_key=api_key)
         if remote.is_available():
