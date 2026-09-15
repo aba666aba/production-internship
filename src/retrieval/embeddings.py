@@ -23,10 +23,12 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import threading
 import urllib.error
 import urllib.request
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
@@ -177,6 +179,142 @@ class SentenceTransformerEmbedder(Embedder):
 
 
 # --------------------------------------------------------------------------- #
+# 实现二·推荐：torch + transformers 原生实现
+# --------------------------------------------------------------------------- #
+class TransformersEmbedder(Embedder):
+    """直接用 ``torch`` + ``transformers`` 加载语义模型，不依赖 sentence-transformers。
+
+    本项目推荐的本地语义后端，原因：
+
+    - 本机已有 torch(CUDA) + transformers，无需再装包装库
+    - 显存可控（支持 fp16 与批大小调节），能在 4GB 显存上运行
+    - **池化方式显式可控**：BGE 系列用 CLS 池化，m3e / 多数中文模型用平均池化
+
+    池化选错的后果很隐蔽——向量照算、相似度也"看起来正常"，只是检索质量悄悄下降。
+    因此这里把 ``pooling`` 暴露为参数，并在 ``describe()`` 中返回，便于实验记录。
+
+    ``local_files_only=True``（默认）时**绝不联网**：模型不在本地缓存就直接抛错，
+    由调用方决定是否改为下载。这样默认路径永远不会因缺模型而卡在下载上。
+    """
+
+    def __init__(
+        self,
+        model_name: str = "BAAI/bge-large-zh-v1.5",
+        *,
+        device: Optional[str] = None,
+        batch_size: int = 16,
+        max_length: int = 512,
+        pooling: str = "cls",
+        use_fp16: bool = True,
+        query_instruction: str = "为这个句子生成表示以用于检索相关文章：",
+        trust_remote_code: bool = False,
+        local_files_only: bool = True,
+    ) -> None:
+        import torch
+        from transformers import AutoModel, AutoTokenizer
+
+        self.model_name = model_name
+        self._batch_size = batch_size
+        self._max_length = max_length
+        self._pooling = pooling if pooling in ("cls", "mean") else "cls"
+        self._query_instruction = query_instruction
+        self._torch = torch
+        self._lock = threading.Lock()
+
+        self._device = device or resolve_device()
+        load_kwargs: Dict[str, Any] = {
+            "trust_remote_code": trust_remote_code,
+            "local_files_only": local_files_only,
+        }
+        self._tokenizer = AutoTokenizer.from_pretrained(model_name, **load_kwargs)
+        self._model = AutoModel.from_pretrained(model_name, **load_kwargs)
+        self._model.eval()
+        self._use_fp16 = bool(use_fp16 and self._device.startswith("cuda"))
+        if self._use_fp16:
+            self._model = self._model.half()
+        self._model.to(self._device)
+
+        config = getattr(self._model, "config", None)
+        self._dim = int(getattr(config, "hidden_size", 0) or 0)
+        if self._dim == 0:                     # 兜底：跑一次最小输入探测维度
+            self._dim = int(self._forward(["维度探测"]).shape[-1])
+
+    @property
+    def dimension(self) -> int:
+        return self._dim
+
+    @property
+    def name(self) -> str:                       # type: ignore[override]
+        return self.model_name
+
+    @property
+    def device(self) -> str:
+        return self._device
+
+    def _forward(self, texts: Sequence[str]) -> np.ndarray:
+        torch = self._torch
+        encoded = self._tokenizer(
+            list(texts),
+            padding=True,
+            truncation=True,
+            max_length=self._max_length,
+            return_tensors="pt",
+        )
+        encoded = {k: v.to(self._device) for k, v in encoded.items()}
+        with torch.inference_mode():
+            outputs = self._model(**encoded)
+
+        hidden = outputs.last_hidden_state                        # (B, T, H)
+        if self._pooling == "cls":
+            pooled = hidden[:, 0]
+        else:
+            mask = encoded["attention_mask"].unsqueeze(-1).to(hidden.dtype)
+            pooled = (hidden * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-6)
+
+        vectors = pooled.float().cpu().numpy().astype("float32")
+        norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+        return vectors / np.clip(norms, 1e-8, None)
+
+    def encode(self, texts: Sequence[str]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, self._dim), dtype="float32")
+        with self._lock:
+            batches = [
+                self._forward(texts[start:start + self._batch_size])
+                for start in range(0, len(texts), self._batch_size)
+            ]
+        return np.vstack(batches) if batches else np.zeros((0, self._dim), dtype="float32")
+
+    def encode_query(self, text: str) -> np.ndarray:
+        return self.encode([self._query_instruction + text])[0]
+
+    def describe(self) -> Dict[str, Any]:
+        info = super().describe()
+        info.update({
+            "backend": "transformers",
+            "device": self._device,
+            "fp16": self._use_fp16,
+            "pooling": self._pooling,
+            "batch_size": self._batch_size,
+            "max_length": self._max_length,
+        })
+        return info
+
+    def unload(self) -> None:
+        """释放显存（评测中切换模型时调用）。"""
+        import gc
+
+        try:
+            self._model.to("cpu")
+        except Exception:
+            pass
+        del self._model
+        gc.collect()
+        if self._torch.cuda.is_available():
+            self._torch.cuda.empty_cache()
+
+
+# --------------------------------------------------------------------------- #
 # 实现三：Ollama 本地服务
 # --------------------------------------------------------------------------- #
 class OllamaEmbedder(Embedder):
@@ -270,15 +408,130 @@ class OpenAICompatEmbedder(Embedder):
 
 
 # --------------------------------------------------------------------------- #
-# 工厂与缓存包装
+# 设备与可用性探测
 # --------------------------------------------------------------------------- #
-def ollama_available(base_url: str = "http://localhost:11434", timeout: float = 2.0) -> bool:
-    """探测 Ollama 服务是否就绪。"""
+def resolve_device(prefer: Optional[str] = None) -> str:
+    """选择推理设备：cuda → mps → cpu。
+
+    ``prefer`` 可强制指定（``cuda`` / ``cuda:1`` / ``cpu`` / ``mps``）。
+    """
+    if prefer:
+        return prefer
+    try:
+        import torch
+    except Exception:
+        return "cpu"
+    if torch.cuda.is_available():
+        return "cuda"
+    if getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def device_report() -> Dict[str, Any]:
+    """返回设备与依赖的可读报告（供环境自检与实验记录）。"""
+    report: Dict[str, Any] = {
+        "device": resolve_device(),
+        "torch": None,
+        "cuda": None,
+        "gpu": None,
+        "vram_gb": None,
+        "transformers": None,
+        "sentence_transformers": sentence_transformers_available(),
+        "hf_endpoint": os.environ.get("HF_ENDPOINT") or "https://huggingface.co",
+    }
+    try:
+        import torch
+
+        report["torch"] = torch.__version__
+        report["cuda"] = torch.version.cuda
+        if torch.cuda.is_available():
+            props = torch.cuda.get_device_properties(0)
+            report["gpu"] = props.name
+            report["vram_gb"] = round(props.total_memory / 1024 ** 3, 2)
+            report["compute_capability"] = f"{props.major}.{props.minor}"
+    except Exception:
+        pass
+    try:
+        import transformers
+
+        report["transformers"] = transformers.__version__
+    except Exception:
+        pass
+    return report
+
+
+#: 镜像解析结果缓存：(已解析, 最终端点)。避免每次构造按需探测网络。
+_MIRROR_STATE: Dict[str, Any] = {"resolved": False, "endpoint": None}
+_MIRROR_LOCK = threading.Lock()
+
+#: 降级提示是否已打印
+_FALLBACK_WARNED = False
+
+#: Ollama 可用性探测缓存：base_url → 是否可用
+_OLLAMA_STATE: Dict[str, bool] = {}
+
+
+def ensure_hf_mirror(*, probe: bool = True, timeout: float = 2.0) -> Optional[str]:
+    """无网络直连 huggingface.co 时自动切换到 hf-mirror.com。
+
+    国内环境常见情况：huggingface.co 不可达而 hf-mirror.com 可达。
+    规则：
+    - 用户已显式设置 ``HF_ENDPOINT`` → 完全尊重，不做任何探测
+    - 每个进程只探测一次并缓存结果（探测失败会等待超时，绝不能每次调用都探）
+    - ``probe=False`` 时仅返回已知结论，不发网络请求
+
+    Returns:
+        最终生效的端点；无需镜像时返回 None。
+    """
+    explicit = os.environ.get("HF_ENDPOINT")
+    if explicit:
+        return explicit
+
+    if _MIRROR_STATE["resolved"]:
+        return _MIRROR_STATE["endpoint"]
+    if not probe:
+        return None
+
+    with _MIRROR_LOCK:
+        if _MIRROR_STATE["resolved"]:            # 双重检查，避免并发重复探测
+            return _MIRROR_STATE["endpoint"]
+
+        endpoint: Optional[str] = None
+        try:
+            urllib.request.urlopen("https://huggingface.co", timeout=timeout)
+        except Exception:
+            try:
+                urllib.request.urlopen("https://hf-mirror.com", timeout=timeout)
+                os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
+                endpoint = os.environ["HF_ENDPOINT"]
+            except Exception:
+                endpoint = None
+        _MIRROR_STATE["resolved"] = True
+        _MIRROR_STATE["endpoint"] = endpoint
+        return endpoint
+
+
+def ollama_available(
+    base_url: str = "http://localhost:11434",
+    timeout: float = 0.5,
+    *,
+    use_cache: bool = True,
+) -> bool:
+    """探测 Ollama 服务是否就绪。
+
+    结果按 base_url 缓存 —— 该探测是 HTTP 请求，若每次构造 Embedding 都探测，
+    批量评测会被拖慢数秒到数十秒（实测把测试套件从 6s 拖到 48s）。
+    """
+    if use_cache and base_url in _OLLAMA_STATE:
+        return _OLLAMA_STATE[base_url]
     try:
         with urllib.request.urlopen(f"{base_url.rstrip('/')}/api/tags", timeout=timeout):
-            return True
+            available = True
     except Exception:
-        return False
+        available = False
+    _OLLAMA_STATE[base_url] = available
+    return available
 
 
 def sentence_transformers_available() -> bool:
@@ -290,19 +543,82 @@ def sentence_transformers_available() -> bool:
         return False
 
 
+def transformers_available() -> bool:
+    """torch + transformers 是否同时可用。"""
+    try:
+        import importlib
+        importlib.import_module("torch")
+        importlib.import_module("transformers")
+        return True
+    except Exception:
+        return False
+
+
+def model_available_locally(model: str) -> bool:
+    """模型权重是否已在本地缓存（**不联网、不依赖 huggingface_hub**）。
+
+    用于决定能否在"不下载"的前提下使用真实语义模型 —— 默认路径据此选择后端，
+    避免一次简单的 ``get_embedder()`` 调用意外触发数 GB 下载而卡住。
+
+    判定条件（缺一不可）：``snapshots/<rev>/`` 下同时存在
+    - ``config.json``（模型结构）
+    - 至少一个权重文件（``*.safetensors`` / ``*.bin`` / ``*.pt`` / ``*.onnx``）
+
+    只检查"目录非空"是不够的：**只下载过 config.json 的中间状态也会被误判为可用**，
+    随后加载才会失败。这里必须要求权重文件真实存在。
+    """
+    if not model:
+        return False
+    if os.path.isdir(model):
+        # 本地路径：只查该目录**本身**的权重文件。不能用 rglob —— 那会搜到
+        # 子目录里其它模型的权重，把"只放了 config.json 的目录"误判为可用。
+        return any(next(Path(model).glob(pattern), None) is not None
+                   for pattern in ("*.safetensors", "*.bin", "*.pt", "*.onnx"))
+
+    cache_root = Path(
+        os.environ.get("HF_HUB_CACHE")
+        or Path(os.environ.get("HF_HOME") or (Path.home() / ".cache" / "huggingface")) / "hub"
+    )
+    snapshots = cache_root / ("models--" + model.replace("/", "--")) / "snapshots"
+    if not snapshots.is_dir():
+        return False
+
+    weight_patterns = ("*.safetensors", "*.bin", "*.pt", "*.onnx")
+    for snapshot in snapshots.iterdir():
+        if not snapshot.is_dir():
+            continue
+        has_config = (snapshot / "config.json").is_file()
+        has_weights = any(next(snapshot.rglob(p), None) is not None
+                          for p in weight_patterns)
+        if has_config and has_weights:
+            return True
+    return False
+
+
 def get_embedder(
     model: str = "bge-large-zh",
     *,
     prefer: Optional[str] = None,
     allow_hash_fallback: bool = True,
+    allow_download: bool = False,
     hash_dimension: int = 1024,
     **kwargs: Any,
 ) -> Embedder:
     """按可用性自动选择 Embedding 实现。
 
+    选择顺序（``prefer=None`` 时）：本地语义模型（transformers / sentence-transformers）
+    → Ollama → 离线哈希。
+
+    **默认不下载模型权重**（``allow_download=False``）：只有在模型已存在于本地缓存、
+    或显式传入 ``allow_download=True`` 时才会使用真实语义模型。这样一次普通的
+    ``get_embedder()`` 调用不会意外触发数 GB 下载并卡住调用方。
+
     Args:
-        model: 语义模型名（如 ``bge-large-zh`` / ``BAAI/bge-large-zh-v1.5`` / ``m3e-base``）。
-        prefer: 强制指定实现，取 ``local`` / ``ollama`` / ``hash`` / ``remote``。
+        model: 语义模型名（HuggingFace 仓库名或本地路径），如
+            ``BAAI/bge-large-zh-v1.5`` / ``BAAI/bge-small-zh-v1.5`` / ``m3e-base``。
+        prefer: 强制指定后端：``st`` / ``transformers`` / ``ollama`` / ``hash`` /
+            ``remote`` / ``local``（= 自动选本地语义模型）。
+        allow_download: 允许联网下载模型权重（首次使用真实模型时需置 True）。
         allow_hash_fallback: 全部不可用时是否降级为离线 HashEmbedder。
     """
     if prefer == "hash":
@@ -315,12 +631,34 @@ def get_embedder(
             api_key=kwargs.get("api_key", ""),
         )
 
-    if prefer in (None, "local") and sentence_transformers_available():
-        try:
-            return SentenceTransformerEmbedder(model, device=kwargs.get("device"))
-        except Exception:
-            if prefer == "local":
-                raise
+    # 判断能否使用真实语义模型：本地已有权重，或调用方明确允许下载
+    wants_local = prefer in (None, "local", "st", "transformers")
+    if wants_local:
+        usable = model_available_locally(model) or allow_download
+        if usable and (transformers_available() or sentence_transformers_available()):
+            ensure_hf_mirror()          # 仅在确实要加载模型时探测模型源
+
+        if usable and prefer in (None, "local", "transformers") and transformers_available():
+            try:
+                return TransformersEmbedder(
+                    model,
+                    device=kwargs.get("device"),
+                    batch_size=kwargs.get("batch_size", 16),
+                    max_length=kwargs.get("max_length", 512),
+                    pooling=kwargs.get("pooling", "cls"),
+                    use_fp16=kwargs.get("use_fp16", True),
+                    local_files_only=not allow_download,
+                )
+            except Exception:
+                if prefer == "transformers":
+                    raise
+
+        if usable and prefer in (None, "local", "st") and sentence_transformers_available():
+            try:
+                return SentenceTransformerEmbedder(model, device=kwargs.get("device"))
+            except Exception:
+                if prefer == "st":
+                    raise
 
     if prefer in (None, "ollama"):
         base_url = kwargs.get("base_url", "http://localhost:11434")
@@ -331,12 +669,33 @@ def get_embedder(
                 if prefer == "ollama":
                     raise
 
+    if prefer in (None, "local", "st", "transformers"):
+        reason = (
+            f"模型 {model} 不在本地缓存且未允许下载（allow_download=False）"
+            if not model_available_locally(model) and not allow_download
+            else f"无法加载语义模型 {model}"
+        )
+    else:
+        reason = f"未指定可用后端（prefer={prefer}）"
+
     if allow_hash_fallback:
+        _warn_fallback_once(reason)
         return HashEmbedder(dimension=hash_dimension)
     raise RuntimeError(
-        "无可用 Embedding 后端：请安装 sentence-transformers 或启动 Ollama，"
-        "或显式传 prefer='hash' 使用离线实现"
+        f"无可用 Embedding 后端：{reason}。"
+        "可显式传 prefer='hash' 使用离线实现，或 allow_download=True 下载语义模型"
     )
+
+
+def _warn_fallback_once(reason: str) -> None:
+    """降级提示只打印一次，避免批量评测时刷屏。"""
+    global _FALLBACK_WARNED
+    if _FALLBACK_WARNED:
+        return
+    _FALLBACK_WARNED = True
+    import sys
+
+    print(f"[get_embedder] 已降级为离线哈希 Embedding：{reason}", file=sys.stderr)
 
 
 class CachedEmbedder(Embedder):

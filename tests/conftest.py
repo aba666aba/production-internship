@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -10,6 +11,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+# 测试必须离线且快速：禁止任何模型下载（若代码尝试下载会直接报错而非挂起）
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 SAMPLE_DOCS = {
     "attention.md": """# Attention-based Image Classification
@@ -36,6 +40,33 @@ The transformer architecture relies on self-attention to model long-range depend
 扩散模型的主要缺点是采样速度慢，单张图像需要约 1000 步去噪。
 """,
 }
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _fast_reranker():
+    """测试中默认使用启发式重排，不加载交叉编码器权重。
+
+    原因：本机已缓存 ``bge-reranker-base``（1.1GB），若测试走默认构造，
+    每次 ``build_reranker()`` 都会真实加载权重，使测试从 6 秒变成 50 秒。
+    单元/端到端测试验证的是**逻辑正确性**而非模型效果，故统一改用启发式重排；
+    真实模型的验证见 ``scripts/verify_backend_gpu.py``。
+    显式传 ``prefer`` 的调用不受影响。
+    """
+    import src.retrieval.hybrid as hybrid_module
+    import src.retrieval.reranker as reranker_module
+
+    original = reranker_module.build_reranker
+
+    def patched(model="BAAI/bge-reranker-base", *, prefer=None, **kwargs):
+        if prefer is None:
+            prefer = "lexical"
+        return original(model, prefer=prefer, **kwargs)
+
+    reranker_module.build_reranker = patched          # type: ignore[assignment]
+    hybrid_module.build_reranker = patched            # type: ignore[assignment]
+    yield
+    reranker_module.build_reranker = original         # type: ignore[assignment]
+    hybrid_module.build_reranker = original           # type: ignore[assignment]
 
 
 @pytest.fixture()

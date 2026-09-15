@@ -22,9 +22,15 @@ from src.retrieval.embeddings import (
     OllamaEmbedder,
     OpenAICompatEmbedder,
     SentenceTransformerEmbedder,
+    TransformersEmbedder,
+    device_report,
+    ensure_hf_mirror,
     get_embedder,
+    model_available_locally,
     ollama_available,
+    resolve_device,
     sentence_transformers_available,
+    transformers_available,
 )
 from src.retrieval.hybrid import (
     PRESETS,
@@ -48,6 +54,7 @@ from src.retrieval.reranker import (
     LexicalReranker,
     NoopReranker,
     SentenceTransformerReranker,
+    TransformersCrossEncoderReranker,
     build_reranker,
 )
 from src.retrieval.rrf import (
@@ -76,16 +83,17 @@ __all__ = [
     "BaseVectorStore", "NumpyVectorStore", "FaissVectorStore", "ChromaVectorStore",
     "build_vector_store", "normalize_vectors", "StoreStats",
     # Embedding
-    "Embedder", "HashEmbedder", "SentenceTransformerEmbedder", "OllamaEmbedder",
-    "OpenAICompatEmbedder", "CachedEmbedder", "get_embedder",
-    "ollama_available", "sentence_transformers_available",
+    "Embedder", "HashEmbedder", "SentenceTransformerEmbedder", "TransformersEmbedder",
+    "OllamaEmbedder", "OpenAICompatEmbedder", "CachedEmbedder", "get_embedder",
+    "ollama_available", "sentence_transformers_available", "transformers_available",
+    "resolve_device", "device_report", "ensure_hf_mirror", "model_available_locally",
     # BM25 / RRF
     "BM25Index", "build_bm25_index",
     "reciprocal_rank_fusion", "weighted_score_fusion", "dedupe_hits",
     "format_contributions", "RRF_K_DEFAULT",
     # 重排
-    "BaseReranker", "NoopReranker", "SentenceTransformerReranker", "LexicalReranker",
-    "build_reranker",
+    "BaseReranker", "NoopReranker", "SentenceTransformerReranker",
+    "TransformersCrossEncoderReranker", "LexicalReranker", "build_reranker",
     # 指标
     "RetrievalMetrics", "evaluate_queries", "compare_metrics",
     "hit_at_k", "reciprocal_rank", "recall_at_k", "precision_at_k", "ndcg_at_k",

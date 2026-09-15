@@ -276,14 +276,21 @@ def split_semantic(
     similarity_threshold: float = 0.55,
     stats: Optional[SplitStats] = None,
 ) -> List[Chunk]:
-    """语义切分：以句子为单元，在语义相似度骤降处断开。
+    """语义切分：在**语义边界**断开，并把相邻语义单元合并到 size 上限。
 
-    与固定/递归切分的区别在于：切分点不在字数达到上限处，而在
+    与固定/递归切分的区别：切分点不在字数达到上限处，而在
     **相邻句子语义不再连贯**处，使每个块内部主题更聚焦。
+
+    两层处理：
+    1. 段落内：按相邻句子相似度骤降处分组（有 embedder 时）
+    2. 段落间：把相邻语义单元**贪心合并**到 ``chunk_size`` 上限
+
+    第 2 步不可省略 —— 否则每个句子都成为独立极小块，且 ``chunk_size``
+    完全失效（这是初版实现的实际缺陷，已修复并加测试覆盖）。
 
     Args:
         embedder: 需实现 ``encode(list[str]) -> np.ndarray``。为 None 时
-                  退化为「段落边界 + 长度上限」的启发式语义切分。
+                  退化为「段落 + 句边界」的启发式语义切分。
         similarity_threshold: 相邻句子相似度低于该值时在中间断开。
     """
     st = stats or SplitStats(strategy="semantic", chunk_size=chunk_size,
@@ -291,19 +298,24 @@ def split_semantic(
     pieces: List[Tuple[str, int]] = []
     for page, page_text in _iter_pages(document):
         protected, store = _protect_atomic_blocks(normalize_text(page_text))
-        paragraphs = split_paragraphs(protected) or [protected]
-        for paragraph in paragraphs:
+
+        # ---- 第一层：段落内按语义分组 ----
+        units: List[str] = []
+        for paragraph in split_paragraphs(protected) or [protected]:
             sentences = split_sentences(paragraph) or [paragraph]
             groups = (
                 _semantic_grouping(sentences, embedder, similarity_threshold)
-                if embedder is not None else sentences
+                if embedder is not None else [sentences]
             )
-            for text in _pack_groups(groups, chunk_size, overlap):
+            units.extend("".join(group) for group in groups if "".join(group).strip())
+
+        # ---- 第二层：贪心合并到 chunk_size ----
+        for text in _pack_groups(units, chunk_size, overlap):
                 restored, kept = _restore_atomic_blocks(text, store)
                 st.atomic_kept += kept
                 pieces.append((restored, page))
     st.notes.append(
-        "基于句子嵌入的语义断点" if embedder is not None
+        "基于句子嵌入的语义断点 + 贪心合并" if embedder is not None
         else "无 embedding，退化为段落+句边界启发式"
     )
     return _build_chunks(pieces, document, st)
