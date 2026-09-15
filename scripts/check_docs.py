@@ -6,7 +6,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = [
     ROOT / "README.md",
-    ROOT / "README-old.md",
     ROOT / "docs" / "开发交接指南.md",
     ROOT / "docs" / "项目方案.md",
     ROOT / "docs" / "技术设计文档.md",

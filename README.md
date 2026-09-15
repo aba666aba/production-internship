@@ -1,4 +1,4 @@
-﻿# 智能科研助理 —— 基于 RAG + Agent 的论文知识库问答系统
+# 智能科研助理 —— 基于 RAG + Agent 的论文知识库问答系统
 
 > 生产实习课程实践项目 · 3 人小组分工协作
 
@@ -36,9 +36,9 @@
 ```text
 production-internship/
 ├── README.md                    # 项目总览（本文件）
-├── README-old.md                # 早期仓库说明（历史归档）
 ├── requirements.txt             # Python 依赖
-├── .gitignore                   # 忽略规则
+├── pytest.ini                   # pytest 配置
+├── .gitignore / .gitattributes  # 忽略规则 / 换行符与语言统计
 │
 ├── docs/                        # 交付物 2/3/5：全部文档
 │   ├── 开发交接指南.md          #   ★ 新成员入口：环境准备/任务清单/常见坑/交付检查
@@ -56,7 +56,8 @@ production-internship/
 │   ├── models.py                #   跨模块统一数据结构
 │   ├── text_utils.py            #   中英混排分词与文本归一化
 │   ├── ingestion/               # 模块一 · 文档加载与切分        ✅ 已实现
-│   │   ├── loaders/             #   5.1.1 多格式加载器 + PDF 后端对比
+│   │   ├── loaders/             #   5.1.1 多格式加载器 + PDF 三后端对比
+│   │   ├── ocr.py               #   5.1.1 图片型 PDF 的 OCR（含文本规范化）
 │   │   ├── splitters/           #   5.1.2 分块策略（固定 / 递归 / 语义）
 │   │   └── indexer.py           #   5.1.3 向量化存储与增量索引
 │   ├── retrieval/               # 模块一 · 检索                  ✅ 已实现
@@ -70,7 +71,7 @@ production-internship/
 │   │   └── metrics.py           #   5.5.2 Hit@k / MRR / NDCG 等指标
 │   ├── generation/              # 模块二 · RAG 生成              ✅ 已实现
 │   │   ├── prompts/             #   5.2.1 Prompt 模板与上下文拼接
-│   │   ├── llm_client.py        #   5.2.2 LLM 客户端（支持流式）
+│   │   ├── llm_client.py        #   5.2.2 LLM 客户端（5 后端，支持流式）
 │   │   ├── citation.py          #   5.2.1 引用溯源与校验
 │   │   ├── cache.py             #   5.2.3 语义缓存
 │   │   ├── logging_utils.py     #   5.2.4 请求日志与质量自评
@@ -98,21 +99,35 @@ production-internship/
 │       ├── components/          #   文档管理面板 / 对话窗口 / 轨迹树
 │       └── assets/              #   样式与静态资源
 │
-├── data/                        # 数据目录（不入库，见 .gitignore）
-│   ├── raw/                     #   原始论文 PDF
-│   ├── processed/               #   切分后的文本块
-│   ├── vectorstore/             #   向量库持久化文件
-│   ├── cache/                   #   语义缓存（运行产物）
-│   └── logs/                    #   请求日志（运行产物）
+├── scripts/                     # 可执行脚本（验证 / 数据准备 / 统计）
+│   ├── verify_backend.py        #   离线链路验证（不需要模型，10 个环节）
+│   ├── verify_backend_gpu.py    #   真实模型 + GPU 验证（8 项）
+│   ├── verify_pdf_backends.py   #   PDF 三后端对比报告（自包含样本生成）
+│   ├── verify_ocr_value.py      #   量化 OCR 带来的内容增长
+│   ├── probe_real_pdfs.py       #   批量解析真实语料并诊断
+│   ├── probe_lowdensity.py      #   诊断"低字符密度"PDF（图片型 / 幻灯片）
+│   ├── fetch_models.py          #   本地语义模型下载（HF）
+│   ├── fetch_via_mirror.py      #   经国内镜像拉 Qwen2.5 与 Ollama
+│   ├── migrate_hf_cache.py      #   迁移 HF 缓存到非系统盘
+│   ├── verify_hf_migration.py   #   验证迁移结果
+│   ├── check_docs.py            #   文档完整性校验（链接 / 占位符 / 一致性）
+│   └── stats_code.py            #   代码量统计
 │
-├── eval/                        # 模块五 · 评测（QA 负责）
-│   ├── dataset/                 #   5.5.1 50+ 问答对评测集
-│   ├── scripts/                 #   eval_retrieval.py / eval_rag.py
+├── data/                        # 数据目录
+│   ├── raw/                     #   语料 PDF ✅ 已入库（16 个 / 89MB / 1263 页）
+│   ├── processed/               #   切分后的文本块（运行产物，不入库）
+│   ├── vectorstore/             #   向量库持久化文件（运行产物，不入库）
+│   ├── cache/                   #   语义缓存（运行产物，不入库）
+│   └── logs/                    #   请求日志（运行产物，不入库）
+│
+├── eval/                        # 模块五 · 评测（三人联合负责）
+│   ├── dataset/                 #   5.5.1 50+ 问答对评测集（待标注）
+│   ├── scripts/                 #   5 个评测脚本（检索/Embedding/RAG/答案质量/语料生成）
 │   ├── results/                 #   评测结果与图表（自动生成）
 │   └── bad_cases/               #   5.5.3 Bad Case 分类与根因分析
 │
-├── tests/                       # 测试（124 项通过 / 7 跳过，约 7 秒）
-│   ├── unit/                    #   检索 / 切分 / 向量库 / 引用 / 缓存 / Prompt
+├── tests/                       # 测试（152 项通过 / 7 跳过，约 10 秒）
+│   ├── unit/                    #   检索 / 切分 / 向量库 / 引用 / 缓存 / OCR / GPU 后端
 │   └── e2e/                     #   5.4.4 端到端联调与边缘场景
 │
 ├── pytest.ini                   # pytest 配置（临时目录指向工作区）
@@ -121,6 +136,25 @@ production-internship/
     ├── docker-compose.yml
     └── .env.example
 ```
+
+### 代码量统计
+
+```bash
+python scripts/stats_code.py      # 一键统计
+```
+
+| 类别 | 文件数 | 总行数 | 非空行 |
+| --- | --- | --- | --- |
+| 核心代码 `src/` | 32 | **8,220** | 6,979 |
+| 测试 `tests/` | 7 | 1,424 | 1,142 |
+| 脚本 `scripts/` | 13 | 2,360 | 2,012 |
+| 评测 `eval/` | 5 | 1,999 | 1,696 |
+| 文档 `docs/` + 各模块 README | 22 | 2,649 | 1,982 |
+| 配置与其他 | 12 | 525 | 445 |
+| **合计** | **91** | **17,177** | **14,256** |
+
+`src/` 含 **395 个函数**、**65 个类**。按模块分：模块一 4,841 行 ｜ 模块二 2,690 行 ｜
+模块三/四 共 123 行（待开发）｜ 模块五 3,881 行 ｜ 公共 817 行。
 
 ## 三、小组角色与模块对应
 
@@ -133,86 +167,126 @@ production-internship/
 
 > **新成员请先读 [`docs/开发交接指南.md`](docs/开发交接指南.md)** —— 含环境准备、
 > 项目现状、你的任务清单、常见坑与交付检查清单。
-> 模块一、模块二（后端）已完成并通过 124 项测试；模块三（Agent）、模块四（前端）待开发。
+> 模块一、模块二（后端）已完成并通过 152 项测试；模块三（Agent）、模块四（前端）待开发。
 
 ## 四、交付物与目录对照
 
 | 序号 | 交付物 | 对应位置 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | `src/`（后端已完成）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 后端（模块一、二）已实现并有 124 项测试通过；Agent 层与前端待开发 |
-| 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 评测框架与脚本已就绪，真实数据待测（需 10-20 篇论文 + 50+ 问答对） |
-| 3 | 技术设计文档 | `docs/技术设计文档.md` | 🟡 后端部分已填写，前端与 Agent 待补 |
+| 1 | 完整代码仓库 | `src/`（后端已完成，8,220 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 后端 152 项测试通过；Agent 层与前端待开发 |
+| 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 后端实测数据已填写；语料需换真实论文，Agent 指标待测 |
+| 3 | 技术设计文档 | `docs/技术设计文档.md` | 🟡 后端已定稿（含 13 条踩坑记录）；前端与 Agent 待补 |
 | 4 | 演示 PPT | `docs/演示PPT/` | 🚧 待制作 |
 | 5 | 用户使用手册 | `docs/用户使用手册.md` | 🟡 安装部署与 FAQ 已就绪，界面说明待补截图 |
 
 ## 五、当前进度
 
-后端工程师负责的**模块一（检索层）+ 模块二（生成层）已完成**，可在无模型、无网络的离线环境下完整运行。
+后端工程师负责的**模块一（检索层）+ 模块二（生成层）已完成**（8,220 行核心代码、152 项测试），
+可在无模型、无网络的离线环境下完整运行；同时已接入 OCR 并完成真实语料（1263 页）验证。
 
 ```bash
-# 1. 运行测试（124 项通过 / 7 跳过）
+# 1. 运行测试（152 项通过 / 7 跳过）
 python -m pytest tests/
 
-# 2. 离线端到端验证（10 个环节）
+# 2. 离线端到端验证（10 个环节，不需要模型）
 python scripts/verify_backend.py
 
-# 3. 检索对比实验（分块策略表 + 检索三档表）
-python -m eval.scripts.eval_retrieval
+# 3. 真实模型 + GPU 验证（8 项）
+python scripts/verify_backend_gpu.py
 
-# 4. RAG 端到端评测
-python -m eval.scripts.eval_rag --llm extractive
+# 4. PDF 三后端对比报告（自包含，现场生成测试样本）
+python scripts/verify_pdf_backends.py
+
+# 5. 量化 OCR 收益（对图片型 PDF 跑对比）
+python scripts/verify_ocr_value.py
+
+# 6. 真实语料批量解析与诊断
+python scripts/probe_real_pdfs.py
+
+# 7. 检索对比实验（分块策略表 + 检索三档表）
+python -m eval.scripts.eval_retrieval --data data/raw
+
+# 8. RAG 端到端评测
+python -m eval.scripts.eval_rag --llm ollama
 ```
 
 ### 已实现的能力
 
 | 层 | 能力 |
 | --- | --- |
-| 文档加载 | PDF 三后端对比（pymupdf / pdfplumber / pypdf）、Word、TXT/Markdown、批量导入带进度与重试 |
+| 文档加载 | PDF 三后端可切换（pymupdf 最快 / pdfplumber 有表格提取 / pypdf 最简）、Word、TXT/Markdown，批量导入带进度与重试 |
+| **OCR** | **图片型 PDF 补 OCR**（RapidOCR，纯 CPU 不占显存）：逐页判断、保留页码、单页失败不影响整体 |
 | 分块 | 固定大小 / 递归字符 / 语义切分三策略，公式与表格原子保护，页码溯源 |
-| 向量化 | 四种 Embedding 后端自动降级（sentence-transformers → Ollama → 云端 → 离线哈希） |
+| 向量化 | 四种 Embedding 后端自动降级（sentence-transformers → transformers → Ollama → 离线哈希） |
 | 向量库 | FAISS（默认）/ numpy / Chroma 三后端同接口，支持增量更新与持久化 |
 | 检索 | 手写 BM25（含倒排表）+ 手写 RRF 融合 + 交叉编码器/启发式重排，三档预设可对比 |
 | 生成 | 四段式 Prompt、`[n]` 引用溯源、流式输出、语义缓存、三级降级、JSONL 请求日志 |
+| 生成后端 | 五种可插拔：Ollama / transformers 直载 / OpenAI 兼容 / 离线抽取式 / 始终失败（测降级） |
 | 评测 | Hit@k / MRR / Recall / Precision / NDCG、引用准确性筛查、忠实度粗筛、人工评分表导出 |
+
+### 实测能力数据（真实语料 1263 页 / 16 个 PDF）
+
+| 项 | 结果 |
+| --- | --- |
+| 解析成功率 | **16/16 全部成功**，中文文件名无问题 |
+| 提取文本 | 603,544 字符（中文 238,346） |
+| 解析速度 | PyMuPDF 最快：444 页 / 29MB 的教材仅 **0.91 秒** |
+| 中文保真度 | pymupdf / pdfplumber 正常；**pypdf 在中文 PDF 上输出乱码，不应使用** |
+| OCR 价值 | 单个文件 **1,752 → 30,119 字符（+1619%）**，112/122 页需 OCR |
+| 图片型 PDF | 不 OCR 时内容完全缺失；OCR 后可检索到 `stride`、`Pooling`、`filter` 等 |
+| GPU 加速 | 编码 **14.4×**（422 段/s vs CPU 29 段/s） |
+| 检索质量 | MRR 0.8794 → 0.9314 → **1.0000**（三档递进） |
+| 答案质量 | 正确性 **4.778/5**、完整性 **4.889/5**（推理性最低 4.2，体现评测区分度） |
 
 ### 离线可运行的原因
 
-重型依赖（sentence-transformers、chromadb、pymupdf、pdfplumber）全部惰性导入，缺失时自动降级：
+重型依赖（sentence-transformers、chromadb、pymupdf、pdfplumber、rapidocr）全部惰性导入，
+缺失时自动降级：
 
 - 无语义模型 → 离线哈希 Embedding（`is_semantic=False`，只做词形匹配，**不冒充语义检索**）
 - 无交叉编码器 → 启发式 `LexicalReranker`
 - 无本地大模型 → `ExtractiveGenerator`（严格只用给定资料、如实标注引用，作为对照基线）
+- 无 OCR 依赖 → 跳过图片型页面并在备注中说明（不静默丢内容）
 
-这三项降级在指标与报告中均被显式标注，绝不把降级结果当作最终数据。
+这些降级在指标与报告中均被显式标注，绝不把降级结果当作最终数据。
 
 ## 六、快速开始
 
 ```bash
-# 1. 克隆仓库
+# 1. 克隆仓库（语料已入库，clone 后即可复现评测）
 git clone https://gitee.com/aba666aba/production-internship.git
 cd production-internship
 
-# 2. 创建虚拟环境
+# 2. 创建虚拟环境并安装依赖
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # Linux / macOS
-
-# 3. 安装依赖
 pip install -r requirements.txt
 
-# 4. 配置环境变量
-copy deploy\.env.example .env   # Windows
-# cp deploy/.env.example .env   # Linux / macOS
+# 3. 配置环境变量（模型体积约 25GB，建议放非系统盘）
+#    详见 docs/开发交接指南.md 第 2.4 节
+[Environment]::SetEnvironmentVariable("OLLAMA_MODELS", "D:\OllamaModels", "User")
+[Environment]::SetEnvironmentVariable("HF_HOME", "D:\HuggingFace", "User")
 
-# 5. 启动本地模型服务（需先安装 Ollama）
-ollama pull qwen2.5:7b
-ollama pull bge-large-zh
+# 4. 模型准备（二选一）
+python -m scripts.fetch_via_mirror      # 经国内镜像拉 transformers 模型
+ollama pull qwen2.5:7b                  # 或装 Ollama 后拉取
 
-# 6. 启动应用
+# 5. 验证环境（应 152 passed / 7 skipped）
+python -m pytest tests/
+python scripts/verify_backend.py        # 离线链路验证（不需要模型）
+
+# 6. 建索引 + 检索（真实语料）
+python -m eval.scripts.eval_retrieval --data data/raw
+
+# 7. 启动应用（需先实现 src/frontend/app.py）
 streamlit run src/frontend/app.py
 ```
 
-## 六、提交规范
+> ⚠️ 第 7 步目前**会失败** —— `src/frontend/app.py` 尚未实现（刘丁夺负责），
+> 因此 `deploy/Dockerfile` 的启动命令也不可用。
+
+## 七、提交规范
 
 | 前缀 | 含义 |
 | --- | --- |
