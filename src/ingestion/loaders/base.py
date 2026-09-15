@@ -144,8 +144,16 @@ def _extract_pdf_pdfplumber(path: Path) -> Tuple[List[PdfPage], List[str]]:
 
 
 def _extract_pdf_pymupdf(path: Path) -> Tuple[List[PdfPage], List[str]]:
-    """PyMuPDF(fitz) 后端。速度最快，公式与双栏还原较好。"""
-    import fitz  # PyMuPDF
+    """PyMuPDF 后端。速度最快，公式与双栏还原较好。
+
+    注意包名：PyMuPDF ≥1.24 推荐 ``import pymupdf``，旧的 ``import fitz``
+    已弃用并会打印弃用警告（实测 PyMuPDF 1.28.2 仍可用但会告警）。
+    这里优先新包名，失败则回退旧名以兼容老版本。
+    """
+    try:
+        import pymupdf as fitz          # PyMuPDF ≥1.24 正式包名
+    except ImportError:                  # pragma: no cover - 兼容旧版本
+        import fitz  # type: ignore
 
     notes: List[str] = []
     pages: List[PdfPage] = []
@@ -188,7 +196,11 @@ def _looks_two_column(blocks: Sequence[Sequence[Any]], page_width: float) -> boo
 
 PDF_BACKENDS: Dict[str, Dict[str, Any]] = {
     "pymupdf": {
-        "module": "fitz",
+        # 包名注意：PyMuPDF ≥1.24 的正式包名是 ``pymupdf``；
+        # 旧的 ``fitz`` 只是兼容别名，导入它会打印弃用警告。
+        # 这里写 ``pymupdf``，旧版本由 ``available_pdf_backends`` 回退识别。
+        "module": "pymupdf",
+        "legacy_module": "fitz",
         "extract": _extract_pdf_pymupdf,
         "desc": "PyMuPDF：速度最快，双栏与公式还原较好",
     },
@@ -209,13 +221,25 @@ DEFAULT_PDF_BACKEND_ORDER = ("pymupdf", "pdfplumber", "pypdf")
 
 
 def available_pdf_backends() -> Dict[str, bool]:
-    """返回每个 PDF 后端当前是否可用（供环境自检与实验报告使用）。"""
-    status = {}
+    """返回每个 PDF 后端当前是否可用（供环境自检与实验报告使用）。
+
+    兼容处理：
+    - PyMuPDF ≥1.24 用 ``pymupdf`` 包名，旧版本只有 ``fitz``
+    - pypdf 缺失时可回退到 PyPDF2
+
+    注意：判断 PyMuPDF 可用性时**优先查 ``pymupdf``** —— 直接导入 ``fitz``
+    会触发 PyMuPDF 的弃用警告（实测每次调用都打印）。
+    """
+    status: Dict[str, bool] = {}
     for name, cfg in PDF_BACKENDS.items():
-        module = cfg["module"]
+        primary = cfg["module"]
+        legacy = cfg.get("legacy_module")
         if name == "pypdf":
-            module = "pypdf" if _module_available("pypdf") else "PyPDF2"
-        status[name] = _module_available(module)
+            primary = "pypdf" if _module_available("pypdf") else "PyPDF2"
+        ok = _module_available(primary)
+        if not ok and legacy:
+            ok = _module_available(legacy)
+        status[name] = ok
     return status
 
 
@@ -238,10 +262,136 @@ def _resolve_pypdf_extract() -> Callable[[Path], Tuple[List[PdfPage], List[str]]
 
 
 # --------------------------------------------------------------------------- #
+# 图片型页面的 OCR 补全
+# --------------------------------------------------------------------------- #
+#: OCR 模式
+#: - ``auto``：逐页判断，只对"文本层字符不足"的页面做 OCR（推荐）
+#: - ``always``：所有页面都做 OCR（对已有文本层的页面通常无收益，较慢）
+#: - ``never``：完全不使用 OCR（默认，保持原有行为不变）
+OCR_MODES = ("auto", "always", "never")
+
+
+def _ocr_pdf_pages(
+    path: Path,
+    page_texts: List[Tuple[int, str]],
+    *,
+    mode: str = "auto",
+    dpi: int = 150,
+    min_chars_per_page: int = 50,
+    on_progress: Optional[Callable[[int, int, str], None]] = None,
+) -> Tuple[List[Tuple[int, str]], List[str], Dict[str, Any]]:
+    """对"图片型页面"补充 OCR 文本。
+
+    设计要点：
+    1. **逐页判断**（不是整文件判断）—— 实测的幻灯片 PDF 是混合型：
+       前几页有标题文本层，后面的讲解页完全无文本。整文件判断会漏掉大部分内容。
+    2. **保留页码** —— OCR 结果同样按 ``<<<PAGE:n>>>`` 标记拼回，
+       否则引用溯源会丢失页码。
+    3. **单页失败不影响整体** —— OCR 异常时保留该页原有（可能为空的）文本。
+
+    Returns:
+        ``(更新后的 (页码, 文本) 列表, 备注, OCR 统计)``
+    """
+    stats: Dict[str, Any] = {"engine": None, "pages_ocr": 0, "pages_skipped": 0,
+                             "seconds": 0.0, "blocks": 0}
+    if mode == "never":
+        return page_texts, [], stats
+
+    try:
+        import pymupdf
+    except ImportError:
+        return page_texts, ["OCR 跳过：需要 PyMuPDF 渲染页面（pip install pymupdf）"], stats
+
+    from src.ingestion.ocr import get_ocr_engine, ocr_available, page_needs_ocr
+
+    if not ocr_available():
+        return page_texts, ["OCR 跳过：未安装 rapidocr-onnxruntime"], stats
+
+    engine = get_ocr_engine(dpi=dpi)
+    stats["engine"] = f"rapidocr-onnxruntime (dpi={dpi}, mode={mode})"
+    notes: List[str] = []
+
+    original = {page: text for page, text in page_texts}
+    updated: List[Tuple[int, str]] = []
+    ocr_failures = 0
+
+    with pymupdf.open(str(path)) as doc:
+        total = doc.page_count
+        for i, page in enumerate(doc, start=1):
+            existing = original.get(i, "")
+            need = mode == "always" or (
+                mode == "auto" and page_needs_ocr(page, min_chars=min_chars_per_page)
+            )
+            if not need:
+                stats["pages_skipped"] += 1
+                updated.append((i, existing))
+                if on_progress:
+                    on_progress(i, total, f"第 {i} 页：已有文本层，跳过 OCR")
+                continue
+
+            try:
+                result = engine.recognize_pdf_page(page, i)
+                stats["pages_ocr"] += 1
+                stats["blocks"] += result.blocks
+                stats["seconds"] += result.elapsed_s
+                # OCR 文本与原有文本合并（原有文本可能含标题等）
+                merged = "\n".join(p for p in (existing.strip(), result.text.strip()) if p)
+                updated.append((i, merged))
+                if on_progress:
+                    on_progress(i, total,
+                                f"第 {i} 页：OCR 识别 {result.blocks} 块 / "
+                                f"{len(result.text)} 字符（{result.elapsed_s:.1f}s）")
+            except Exception as exc:
+                ocr_failures += 1
+                updated.append((i, existing))
+                if on_progress:
+                    on_progress(i, total, f"第 {i} 页：OCR 失败 {type(exc).__name__}")
+
+    if stats["pages_ocr"]:
+        notes.append(
+            f"OCR 识别 {stats['pages_ocr']} 页（跳过 {stats['pages_skipped']} 页），"
+            f"耗时 {stats['seconds']:.1f}s"
+        )
+    if ocr_failures:
+        notes.append(f"{ocr_failures} 页 OCR 失败，保留原文")
+    return updated, notes, stats
+
+
+def _detect_needs_ocr(path: Path, min_chars_per_page: int = 50) -> bool:
+    """快速判断文件是否含"图片型页面"（用于决定是否值得启动 OCR）。"""
+    try:
+        import pymupdf
+    except ImportError:
+        return False
+    try:
+        with pymupdf.open(str(path)) as doc:
+            for page in doc:
+                if len(page.get_text().strip()) < min_chars_per_page:
+                    return True
+    except Exception:
+        return False
+    return False
+
+
+# --------------------------------------------------------------------------- #
 # 单文件加载
 # --------------------------------------------------------------------------- #
-def load_pdf(path: Path, backend: str = "auto") -> LoadResult:
-    """加载 PDF。backend="auto" 时按优先级选用第一个可用后端。"""
+def load_pdf(
+    path: Path,
+    backend: str = "auto",
+    *,
+    ocr: str = "never",
+    ocr_dpi: int = 150,
+    on_progress: Optional[Callable[[int, int, str], None]] = None,
+) -> LoadResult:
+    """加载 PDF。backend="auto" 时按优先级选用第一个可用后端。
+
+    Args:
+        ocr: OCR 模式，取 ``never``（默认，行为不变）/ ``auto``（逐页判断，
+            只对图片型页面做 OCR）/ ``always``（全部页面）。
+        ocr_dpi: OCR 渲染 DPI。150 实测可用；提高到 300 更准但耗时约 4 倍。
+        on_progress: 进度回调 ``(已完成页, 总页数, 说明)``，用于前端进度条。
+    """
     start = time.perf_counter()
     order = DEFAULT_PDF_BACKEND_ORDER if backend == "auto" else (backend,)
     errors: List[str] = []
@@ -261,20 +411,40 @@ def load_pdf(path: Path, backend: str = "auto") -> LoadResult:
         try:
             extract = _resolve_pypdf_extract() if name == "pypdf" else cfg["extract"]
             pages, notes = extract(path)
+            page_pairs = [(p.page, p.text) for p in pages]
+            ocr_stats: Dict[str, Any] = {}
+
+            # ---- 图片型页面补 OCR ----
+            # 注意：仅当"文本为空"或"启用 auto 且检测到图片型页面"时才启动 OCR，
+            # 避免对正常 PDF 做多余的逐页渲染（3 秒/页）。
+            if ocr != "never":
+                has_text = any(t.strip() for _, t in page_pairs)
+                should_ocr = ocr == "always" or not has_text or _detect_needs_ocr(path)
+                if should_ocr:
+                    page_pairs, ocr_notes, ocr_stats = _ocr_pdf_pages(
+                        path, page_pairs, mode=ocr, dpi=ocr_dpi,
+                        on_progress=on_progress,
+                    )
+                    notes = list(notes) + ocr_notes
+                    # 按页码排序，保证拼接顺序与阅读顺序一致
+                    page_pairs.sort(key=lambda item: item[0])
+
             text = "\n\n".join(
-                _with_page_marker(p.text, p.page) for p in pages if p.text.strip()
+                _with_page_marker(t, page) for page, t in page_pairs if t.strip()
             )
             text = normalize_text(text)
             if not text.strip():
-                errors.append(f"{name}: 解析结果为空")
+                errors.append(f"{name}: 解析结果为空"
+                              + ("（如需处理扫描件/图片型 PDF，请启用 ocr='auto'）"
+                                 if ocr == "never" else "（OCR 也未识别出文本）"))
                 continue
-            document = Document.create(
-                text=text,
-                source=str(path),
-                title=path.stem,
-                pages=len(pages),
-                backend=name,
-            )
+            metadata: Dict[str, Any] = {
+                "title": path.stem, "pages": len(pages), "backend": name,
+            }
+            if ocr_stats.get("pages_ocr"):
+                metadata["ocr_pages"] = ocr_stats["pages_ocr"]
+                metadata["ocr_engine"] = ocr_stats.get("engine")
+            document = Document.create(text=text, source=str(path), **metadata)
             return LoadResult(
                 source=str(path),
                 ok=True,
@@ -387,8 +557,19 @@ def load_text(path: Path) -> LoadResult:
     )
 
 
-def load_file(path: str | Path, *, pdf_backend: str = "auto") -> LoadResult:
-    """按扩展名分派到对应加载器。未知类型返回失败结果而非抛异常。"""
+def load_file(
+    path: str | Path,
+    *,
+    pdf_backend: str = "auto",
+    ocr: str = "never",
+    ocr_dpi: int = 150,
+    on_progress: Optional[Callable[[int, int, str], None]] = None,
+) -> LoadResult:
+    """按扩展名分派到对应加载器。未知类型返回失败结果而非抛异常。
+
+    Args:
+        ocr: 仅对 PDF 生效，取 ``never``（默认）/ ``auto`` / ``always``。
+    """
     p = Path(path)
     if not p.exists():
         return LoadResult(source=str(p), ok=False, error="文件不存在")
@@ -397,7 +578,8 @@ def load_file(path: str | Path, *, pdf_backend: str = "auto") -> LoadResult:
 
     suffix = p.suffix.lower()
     if suffix == ".pdf":
-        return load_pdf(p, backend=pdf_backend)
+        return load_pdf(p, backend=pdf_backend, ocr=ocr, ocr_dpi=ocr_dpi,
+                        on_progress=on_progress)
     if suffix in {".docx", ".doc"}:
         if suffix == ".doc":
             return LoadResult(source=str(p), ok=False,
@@ -434,8 +616,11 @@ def load_batch(
     paths: Iterable[str | Path],
     *,
     pdf_backend: str = "auto",
+    ocr: str = "never",
+    ocr_dpi: int = 150,
     max_retries: int = 1,
     on_progress: Optional[Callable[[int, int, LoadResult], None]] = None,
+    on_page_progress: Optional[Callable[[int, int, str], None]] = None,
     skip_duplicates: bool = True,
 ) -> BatchReport:
     """批量加载目录/文件，带失败重试与进度回调。
@@ -443,8 +628,12 @@ def load_batch(
     Args:
         paths: 文件或目录列表。
         pdf_backend: PDF 解析后端（对比实验时指定）。
+        ocr: PDF 的 OCR 模式：``never``（默认）/ ``auto``（逐页判断，推荐）/
+            ``always``。对图片型 PDF（幻灯片导出、扫描件）必须启用才能提取内容。
+        ocr_dpi: OCR 渲染 DPI，默认 150。
         max_retries: 单个文件失败后的重试次数（对应"失败重试机制"）。
-        on_progress: 回调 (已完成数, 总数, 本次结果)，供前端渲染进度条。
+        on_progress: 回调 (已完成文件数, 总文件数, 本次结果)，供前端渲染进度条。
+        on_page_progress: 回调 (已完成页, 总页数, 说明)，OCR 逐页进度。
         skip_duplicates: 相同来源路径只加载一次。
     """
     start = time.perf_counter()
@@ -463,12 +652,14 @@ def load_batch(
             continue
         seen_sources.add(key)
 
-        result = load_file(path, pdf_backend=pdf_backend)
+        result = load_file(path, pdf_backend=pdf_backend, ocr=ocr, ocr_dpi=ocr_dpi,
+                           on_progress=on_page_progress)
         attempt = 0
         while not result.ok and attempt < max_retries:
             attempt += 1
             time.sleep(0.2 * attempt)                      # 轻微退避
-            result = load_file(path, pdf_backend=pdf_backend)
+            result = load_file(path, pdf_backend=pdf_backend, ocr=ocr, ocr_dpi=ocr_dpi,
+                               on_progress=on_page_progress)
             if result.ok:
                 result.notes.append(f"第 {attempt} 次重试成功")
 

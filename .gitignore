@@ -33,12 +33,22 @@ yarn-error.log*
 !.env.example
 *.local
 
-# ---- 项目数据（文献、切分产物、向量库）----
-# 数据与向量库不入库，避免私有/涉密文献外泄；保留目录说明文件
-data/raw/*
-data/processed/*
+# ---- 项目数据（文献语料入库；运行产物不入库）----
+# 决策变更记录：**语料现在入库**，目的是让任何人 clone 后都能用同一份数据
+# 复现评测结果（此前不入库，导致"评测数据不一致"）。
+#
+# 仍排除的是**运行产物** —— 它们可由语料重新生成，且频繁变动会污染提交历史：
+#   data/cache/        语义缓存（运行时写入）
+#   data/vectorstore/  向量索引与文档指纹清单（由 build_index 重建）
+#   data/processed/    切分中间产物
+#
+# ⚠️ 入库语料的合规提示：请确认 data/raw/ 下的文献无版权/涉密问题。
+#    本仓库当前包含的教材章节与课件仅用于课程实践与检索评测。
+data/cache/
 data/vectorstore/*
-!data/*/README.md
+data/processed/*
+!data/vectorstore/README.md
+!data/processed/README.md
 !data/README.md
 
 # ---- 评测与运行产物 ----
