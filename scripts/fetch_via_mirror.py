@@ -21,9 +21,12 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
 
+#: 需要拉取的本地生成模型。
+#: 注意：4GB 显存下 3B 及以上会因超出显存走分层推理，速度降到 0.5 tok/s（实测），
+#: 因此默认只拉 1.5B —— 它能整模型驻留显存，达 18-22 tok/s。
+#: 7B 仅在显存 ≥ 8GB、或愿意接受慢速时使用。
 MODELS = [
-    "Qwen/Qwen2.5-3B-Instruct",      # 适配 4GB 显存 + 内存推理
-    "Qwen/Qwen2.5-7B-Instruct",      # 方案默认规模，作对比
+    "Qwen/Qwen2.5-1.5B-Instruct",
 ]
 
 OLLAMA_URL = ("https://ghproxy.net/https://github.com/ollama/ollama/"
