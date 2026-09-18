@@ -132,9 +132,9 @@ production-internship/
 │   ├── results/                 #   评测结果与图表（自动生成）
 │   └── bad_cases/               #   5.5.3 Bad Case 分类与根因分析
 │
-├── tests/                       # 测试（316 项通过 / 10 跳过，约 11 秒）
+├── tests/                       # 测试（323 项通过 / 0 失败，约 25 秒）
 │   ├── unit/                    #   检索 / 切分 / 向量库 / 引用 / 缓存 / OCR / GPU 后端
-│   │                            #   + test_tools.py / test_agent.py（模块三，157 项）
+│   │                            #   + test_tools.py / test_agent.py（模块三，164 项）
 │   └── e2e/                     #   5.4.4 端到端联调与边缘场景
 │
 ├── pytest.ini                   # pytest 配置（临时目录指向工作区）
@@ -180,7 +180,7 @@ python scripts/stats_code.py      # 一键统计
 
 | 序号 | 交付物 | 对应位置 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | `src/`（后端 8,220 行 + Agent 层 5,552 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 316 项测试通过 / 10 跳过；前端待开发 |
+| 1 | 完整代码仓库 | `src/`（后端 8,220 行 + Agent 层 5,552 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 323 项测试全通过；前端待开发 |
 | 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 后端实测数据已填写；语料需换真实论文，Agent 指标待测 |
 | 3 | 技术设计文档 | `docs/技术设计文档.md` | 🟡 后端与 Agent 已定稿（含 13+6 条踩坑与决策记录）；前端待补 |
 | 4 | 演示 PPT | `docs/演示PPT/` | 🚧 待制作 |
@@ -188,16 +188,21 @@ python scripts/stats_code.py      # 一键统计
 
 ## 五、当前进度
 
-后端工程师负责的**模块一（检索层）+ 模块二（生成层）已完成**（8,220 行核心代码、152 项测试），
+后端工程师负责的**模块一（检索层）+ 模块二（生成层）已完成**（8,220 行核心代码、159 项测试），
 可在无模型、无网络的离线环境下完整运行；同时已接入 OCR 并完成真实语料（1263 页）验证。
 
 Agent 开发工程师负责的**模块三（Agent 决策层）已完成**（5,552 行核心代码）：
 8 个可调用工具、手写 ReAct 循环（未用 LangChain 高层封装）、工具路由、
-并行调用与错误恢复、会话记忆管理，**157 项新增测试 + 47 项端到端检查全部通过**。
-全量回归：**316 项测试 / 0 失败 / 10 跳过**（跳过项为未安装的语义模型与 OCR 依赖）。
+并行调用与错误恢复、会话记忆管理，**164 项新增测试 + 47 项端到端检查全部通过**。
+全量回归：**323 项测试全部通过（0 失败 / 0 跳过）**。
+
+> 跳过多寡取决于本机是否已缓存语义模型与安装 OCR 依赖：未缓存 `BAAI/bge-small-zh-v1.5`、
+> 未安装 `rapidocr-onnxruntime` 时会有 10 项跳过（7 + 3，见
+> [`docs/本机环境与模型替换说明.md`](docs/本机环境与模型替换说明.md) 第 3.3 节）；
+> 本机两者齐备，故 10 项均实际执行并通过。
 
 ```bash
-# 1. 运行全部测试（本机：316 项通过 / 10 跳过）
+# 1. 运行全部测试（本机：323 项通过 / 0 跳过）
 python -m pytest tests/
 
 # 2. 后端离线端到端验证（10 个环节，不需要模型）
@@ -205,7 +210,7 @@ python scripts/verify_backend.py
 
 # 3. 模块三 Agent 端到端验证（47 项检查，不需要模型）
 python scripts/verify_agent.py
-python scripts/verify_agent.py --llm local -v     # 接本地小模型跑一轮真实 ReAct
+python scripts/verify_agent.py --llm local --verbose   # 接本地小模型跑一轮真实 ReAct
 
 # 4. 建/刷新索引（Agent 工具与前端默认读取 data/vectorstore）
 python scripts/build_index.py

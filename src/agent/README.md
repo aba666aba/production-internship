@@ -110,7 +110,7 @@ for event in agent.stream("深度学习怎么解决梯度消失？"):
 ## 验证方式
 
 ```bash
-python -m pytest tests/unit/test_agent.py tests/unit/test_tools.py   # 157 项，约 8 秒，无需模型
+python -m pytest tests/unit/test_agent.py tests/unit/test_tools.py   # 164 项，约 3 秒，无需模型
 python scripts/verify_agent.py                                       # 端到端 47 项检查
-python scripts/verify_agent.py --llm ollama -v                        # 接真实模型再跑一轮
+python scripts/verify_agent.py --llm ollama --verbose                # 接真实模型再跑一轮
 ```
