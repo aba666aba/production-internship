@@ -33,6 +33,7 @@ from src.generation.citation import (
     CitationReport,
     build_citations,
     citation_footnote,
+    filter_citations,
     resolve_citations,
     strip_citation_markers,
     validate_citations,
@@ -76,6 +77,10 @@ class RagConfig:
     use_cache: bool = True
     cache_threshold: float = 0.92
     validate_citations: bool = True     # 是否自动筛查可疑引用
+    # 引用列表的展示下限：低于该分数的检索条目视为噪声，不进引用列表。
+    # 实测相关性极低时仍会返回条目（相似度可低至 0.0014），它们只会污染来源列表。
+    # 置 0 可关闭该过滤（沿用旧行为）。
+    citation_min_score: float = 0.05
     retry_with_fallback: bool = True    # 三级降级时是否尝试备用客户端
 
     def to_dict(self) -> Dict[str, Any]:
@@ -243,19 +248,40 @@ class RagPipeline:
     ) -> RagAnswer:
         """把生成状态汇总为最终答案对象。"""
         citations = list(citations)
+        suspicious_details: List[Dict[str, Any]] = []
+
+        # 即使走了降级路径也要过滤引用：实测"相关性低"时噪声引用最多
+        # （Top-1 仅 0.15 时，其余条目相似度可低至 0.0014），它们只会污染来源列表。
+        before = len(list(citations))
+        citations = filter_citations(citations, min_score=self.config.citation_min_score)
+        dropped = before - len(citations)
+        if dropped > 0:
+            notices.append(
+                f"已过滤 {dropped} 条低相关或同页重复的来源"
+                f"（相似度下限 {self.config.citation_min_score:.2f}）。"
+            )
+
         if citations and not degraded:
+            # 在过滤后的集合上解析引用：keep_uncited 仍是原有语义（保留"检索到但未被引用"
+            # 的资料供前端展示），但不会再把它已经删掉的噪声带回来
             report = resolve_citations(state.text, citations, keep_uncited=True)
-            if self.config.validate_citations:
-                suspicious = validate_citations(state.text, report.citations)
-                if suspicious:
-                    notices.append(
-                        f"检测到 {len(suspicious)} 处引用可能不准确，建议核对来源。"
-                    )
             citations = report.citations
+
+            if self.config.validate_citations:
+                suspicious = validate_citations(state.text, citations)
+                if suspicious:
+                    report.suspicious = suspicious
+                    # 把原因摘要一并写进提示，而不是只给一个条数
+                    reasons = sorted({item.get("reason", "") for item in suspicious})
+                    notices.append(
+                        f"检测到 {len(suspicious)} 处引用可能不准确"
+                        f"（{'；'.join(r for r in reasons if r)}），建议核对来源。"
+                    )
             if report.invalid_indices:
                 notices.append(
                     f"模型引用了不存在的编号 {report.invalid_indices}，已自动剔除。"
                 )
+            suspicious_details = report.suspicious
 
         metrics = GenerationMetrics(
             retrieval_ms=retrieval_ms,
@@ -279,6 +305,7 @@ class RagPipeline:
             metrics=metrics,
             degraded=degraded,
             notices=notices + ([f"模型调用异常：{error}"] if error else []),
+            suspicious=suspicious_details,
         )
         return answer
 
@@ -376,10 +403,23 @@ class RagPipeline:
         if cache_enabled and self.cache is not None:
             cached = self.cache.get(question)
             if cached is not None:
+                cached_citations = [Citation.from_dict(c) for c in cached.citations]
+                # 缓存条目可能是过滤逻辑上线之前写入的（引用了大量低分噪声），
+                # 命中分支必须再过滤一次，否则脏引用会一直从缓存里返回。
+                filtered_cached = filter_citations(
+                    cached_citations, min_score=self.config.citation_min_score
+                )
+                cached_notices = [f"命中语义缓存（相似度 {cached.similarity:.3f}），未重新生成。"]
+                dropped_cached = len(cached_citations) - len(filtered_cached)
+                if dropped_cached > 0:
+                    cached_notices.append(
+                        f"已过滤 {dropped_cached} 条低相关或同页重复的来源"
+                        f"（相似度下限 {self.config.citation_min_score:.2f}）。"
+                    )
                 answer = RagAnswer(
                     question=question,
                     answer=cached.answer,
-                    citations=[Citation.from_dict(c) for c in cached.citations],
+                    citations=filtered_cached,
                     retrieval=(
                         RetrievalResult.from_dict(cached.retrieval)
                         if cached.retrieval else retrieval
@@ -390,9 +430,9 @@ class RagPipeline:
                         cached=True,
                         model=self.llm.name,
                         top_score=cached.similarity,
-                        hit_count=len(cached.citations),
+                        hit_count=len(filtered_cached),
                     ),
-                    notices=[f"命中语义缓存（相似度 {cached.similarity:.3f}），未重新生成。"],
+                    notices=cached_notices,
                 )
                 self.logger.log_answer(answer, session_id=session_id)
                 return answer

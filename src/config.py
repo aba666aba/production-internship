@@ -260,6 +260,7 @@ class RagConfigGlobal:
     context_order: str = "relevance"
     validate_citations: bool = True
     retry_with_fallback: bool = True
+    citation_min_score: float = 0.05     # 引用列表展示下限（0 表示不过滤）
 
 
 @dataclass
@@ -310,6 +311,7 @@ class Settings:
             cache_threshold=self.cache.similarity_threshold,
             validate_citations=self.rag.validate_citations,
             retry_with_fallback=self.rag.retry_with_fallback,
+            citation_min_score=self.rag.citation_min_score,
         )
 
     def to_dict(self) -> Dict[str, Any]:
@@ -345,6 +347,8 @@ def load_settings() -> Settings:
                                         defaults.rag.max_context_tokens),
             max_chunks=_env_int("MAX_CONTEXT_CHUNKS", defaults.rag.max_chunks),
             context_order=_env("CONTEXT_ORDER", defaults.rag.context_order),
+            citation_min_score=_env_float("CITATION_MIN_SCORE",
+                                          defaults.rag.citation_min_score),
         ),
         vector_store_backend=_env("VECTOR_STORE_BACKEND", defaults.vector_store_backend),
         vector_store_dir=Path(_env("VECTOR_STORE_DIR", str(defaults.vector_store_dir))),

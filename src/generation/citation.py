@@ -202,6 +202,47 @@ def validate_citations(
     return suspicious
 
 
+def filter_citations(
+    citations: Sequence[Citation],
+    *,
+    min_score: float = 0.0,
+    dedupe_page: bool = True,
+) -> List[Citation]:
+    """过滤低分引用与同页重复引用。
+
+    背景：检索在相关性很低时仍会返回若干条目（实测噪声条目的相似度可低至
+    ``0.0014``），它们既无参考价值，又会污染前端的来源列表；同一文档同一页
+    也常被多次命中并重复展示。
+
+    两条规则：
+
+    1. ``min_score``：低于该分数视为噪声，直接丢弃（``0`` 表示不过滤）；
+    2. ``dedupe_page``：同一 ``(source, page)`` 只保留分数最高的一条。
+
+    **不改动 ``index``**：编号与 Prompt 中的 ``[n]`` 以及答案正文一一对应，
+    重新编号会让答案里的标记指向错误的来源，因此这里只做"删减"不做"重排"。
+    若答案引用了被删掉的编号，调用方的 ``resolve_citations`` 会把它识别为
+    非法编号并剔除，同时给出提示。
+    """
+    kept: List[Citation] = []
+    seen: Set[Tuple[str, int]] = set()
+
+    # 分数降序：同页重复时保证留下分数最高的那条
+    for citation in sorted(citations, key=lambda c: c.score, reverse=True):
+        if min_score > 0 and citation.score < min_score:
+            continue
+        if dedupe_page:
+            key = (citation.source, citation.page)
+            if key in seen:
+                continue
+            seen.add(key)
+        kept.append(citation)
+
+    # 恢复原有编号顺序，便于前端按编号展示
+    kept.sort(key=lambda c: c.index)
+    return kept
+
+
 def strip_citation_markers(answer: str, *, keep: bool = False) -> str:
     """去除答案中的引用标记（用于纯文本导出；``keep=True`` 时保留）。"""
     if keep or not answer:

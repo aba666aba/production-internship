@@ -107,6 +107,7 @@ production-internship/
 │   ├── verify_backend.py        #   后端离线链路验证（不需要模型，10 个环节）
 │   ├── verify_agent.py          #   ★ 模块三 Agent 端到端验证（47 项，可接真实模型）
 │   ├── build_index.py           #   ★ 建/刷新 data/vectorstore（Agent 与前端共用）
+│   ├── verify_citation_quality.py  # ★ 引用质量链路验证（19 项，无需模型，可接 --llm）
 │   ├── verify_backend_gpu.py    #   真实模型 + GPU 验证（8 项，支持 --llm-model）
 │   ├── verify_pdf_backends.py   #   PDF 三后端对比报告（自包含样本生成）
 │   ├── verify_ocr_value.py      #   量化 OCR 带来的内容增长
@@ -132,7 +133,7 @@ production-internship/
 │   ├── results/                 #   评测结果与图表（自动生成）
 │   └── bad_cases/               #   5.5.3 Bad Case 分类与根因分析
 │
-├── tests/                       # 测试（323 项通过 / 0 失败，约 25 秒）
+├── tests/                       # 测试（330 项通过 / 0 失败，约 23 秒）
 │   ├── unit/                    #   检索 / 切分 / 向量库 / 引用 / 缓存 / OCR / GPU 后端
 │   │                            #   + test_tools.py / test_agent.py（模块三，164 项）
 │   └── e2e/                     #   5.4.4 端到端联调与边缘场景
@@ -180,7 +181,7 @@ python scripts/stats_code.py      # 一键统计
 
 | 序号 | 交付物 | 对应位置 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | `src/`（后端 8,220 行 + Agent 层 5,552 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 323 项测试全通过；前端待开发 |
+| 1 | 完整代码仓库 | `src/`（后端 8,220 行 + Agent 层 5,552 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 330 项测试全通过；前端待开发 |
 | 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 后端实测数据已填写；语料需换真实论文，Agent 指标待测 |
 | 3 | 技术设计文档 | `docs/技术设计文档.md` | 🟡 后端与 Agent 已定稿（含 13+6 条踩坑与决策记录）；前端待补 |
 | 4 | 演示 PPT | `docs/演示PPT/` | 🚧 待制作 |
@@ -188,13 +189,13 @@ python scripts/stats_code.py      # 一键统计
 
 ## 五、当前进度
 
-后端工程师负责的**模块一（检索层）+ 模块二（生成层）已完成**（8,220 行核心代码、159 项测试），
+后端工程师负责的**模块一（检索层）+ 模块二（生成层）已完成**（8,220 行核心代码、166 项测试），
 可在无模型、无网络的离线环境下完整运行；同时已接入 OCR 并完成真实语料（1263 页）验证。
 
 Agent 开发工程师负责的**模块三（Agent 决策层）已完成**（5,552 行核心代码）：
 8 个可调用工具、手写 ReAct 循环（未用 LangChain 高层封装）、工具路由、
 并行调用与错误恢复、会话记忆管理，**164 项新增测试 + 47 项端到端检查全部通过**。
-全量回归：**323 项测试全部通过（0 失败 / 0 跳过）**。
+全量回归：**330 项测试全部通过（0 失败 / 0 跳过）**。
 
 > 跳过多寡取决于本机是否已缓存语义模型与安装 OCR 依赖：未缓存 `BAAI/bge-small-zh-v1.5`、
 > 未安装 `rapidocr-onnxruntime` 时会有 10 项跳过（7 + 3，见
@@ -202,7 +203,7 @@ Agent 开发工程师负责的**模块三（Agent 决策层）已完成**（5,55
 > 本机两者齐备，故 10 项均实际执行并通过。
 
 ```bash
-# 1. 运行全部测试（本机：323 项通过 / 0 跳过）
+# 1. 运行全部测试（本机：330 项通过 / 0 跳过）
 python -m pytest tests/
 
 # 2. 后端离线端到端验证（10 个环节，不需要模型）
@@ -212,25 +213,28 @@ python scripts/verify_backend.py
 python scripts/verify_agent.py
 python scripts/verify_agent.py --llm local --verbose   # 接本地小模型跑一轮真实 ReAct
 
-# 4. 建/刷新索引（Agent 工具与前端默认读取 data/vectorstore）
+# 4. 引用质量链路验证（19 项，不需要模型；加 --llm ollama 追加真实问答观察）
+python scripts/verify_citation_quality.py
+
+# 5. 建/刷新索引（Agent 工具与前端默认读取 data/vectorstore）
 python scripts/build_index.py
 
-# 5. 真实模型 + GPU 验证（8 项；无 GPU 时用 --llm-model qwen2.5:1.5b）
+# 6. 真实模型 + GPU 验证（8 项；无 GPU 时用 --llm-model qwen2.5:1.5b）
 python scripts/verify_backend_gpu.py
 
-# 6. PDF 三后端对比报告（自包含，现场生成测试样本）
+# 7. PDF 三后端对比报告（自包含，现场生成测试样本）
 python scripts/verify_pdf_backends.py
 
-# 7. 量化 OCR 收益（对图片型 PDF 跑对比）
+# 8. 量化 OCR 收益（对图片型 PDF 跑对比）
 python scripts/verify_ocr_value.py
 
-# 8. 真实语料批量解析与诊断
+# 9. 真实语料批量解析与诊断
 python scripts/probe_real_pdfs.py
 
-# 9. 检索对比实验（分块策略表 + 检索三档表）
+# 10. 检索对比实验（分块策略表 + 检索三档表）
 python -m eval.scripts.eval_retrieval --data data/raw
 
-# 10. RAG 端到端评测
+# 11. RAG 端到端评测
 python -m eval.scripts.eval_rag --llm ollama
 ```
 
@@ -245,6 +249,7 @@ python -m eval.scripts.eval_rag --llm ollama
 | 向量库 | FAISS（默认）/ numpy / Chroma 三后端同接口，支持增量更新与持久化 |
 | 检索 | 手写 BM25（含倒排表）+ 手写 RRF 融合 + 交叉编码器/启发式重排，三档预设可对比 |
 | 生成 | 四段式 Prompt、`[n]` 引用溯源、流式输出、语义缓存、三级降级、JSONL 请求日志 |
+| **引用质量** | **引用过滤**（低于相似度下限的噪声条目与同页重复不进来源列表，编号不重排）、**可疑引用明细** `RagAnswer.suspicious` 贯通到工具 metadata（供评测与前端直接取用），下限由 `CITATION_MIN_SCORE` 配置（默认 0.05，置 0 关闭） |
 | 生成后端 | 五种可插拔：Ollama / transformers 直载 / OpenAI 兼容 / 离线抽取式 / 始终失败（测降级） |
 | **Agent 决策** | **手写 ReAct 循环**（JSON 协议 + 文本格式兜底 + 解析失败自愈）、**工具路由**（算术/时间类问题跳过推理，推理 Token = 0）、**并行工具调用**、**错误恢复**（超时/重试/替代工具/死循环终止） |
 | **工具集** | **8 个工具**：知识库检索（answer/context 双模式）、论文元信息、论文对比、关键词提取、结构化摘要、当前时间、计算器、联网搜索（离线自动禁用） |
