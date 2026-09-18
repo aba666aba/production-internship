@@ -67,6 +67,12 @@ class ModelConfig:
     embedding_model: str = "bge-large-zh"      # 对比选择：bge-large-zh / m3e-base
     reranker_model: str = "BAAI/bge-reranker-base"
     ollama_base_url: str = "http://localhost:11434"
+    # 生成后端选择（对应 build_llm_client 的 provider 参数）：
+    # auto | ollama | local | remote | extractive | noop
+    llm_provider: str = "auto"
+    # provider=local 时 transformers 直接加载的模型：HF 模型名或**本地目录**
+    # （无 GPU 或离线环境可指向已下载的权重目录，见 docs/本机环境与模型替换说明.md）
+    local_model: str = "Qwen/Qwen2.5-1.5B-Instruct"
     # 降级备用：云端 OpenAI 兼容接口（如阿里云 DashScope）
     # ⚠️ 开启后问题与检索到的文献片段会离开本机，涉密文档请保持关闭
     use_remote_fallback: bool = False
@@ -88,6 +94,8 @@ class ModelConfig:
             embedding_model=_env("EMBEDDING_MODEL", defaults.embedding_model),
             reranker_model=_env("RERANKER_MODEL", defaults.reranker_model),
             ollama_base_url=_env("OLLAMA_BASE_URL", defaults.ollama_base_url),
+            llm_provider=_env("LLM_PROVIDER", defaults.llm_provider),
+            local_model=_env("LLM_LOCAL_MODEL", defaults.local_model),
             use_remote_fallback=_env_bool("USE_REMOTE_FALLBACK", False),
             remote_base_url=_env("REMOTE_BASE_URL", ""),
             remote_api_key=_env("REMOTE_API_KEY", ""),
@@ -157,12 +165,57 @@ class RetrievalConfig:
 
 @dataclass
 class AgentConfig:
-    """Agent 决策配置（对应 5.3.1 / 5.3.3）。"""
+    """Agent 决策配置（对应 5.3.1 / 5.3.3）。
+
+    这里同时是 ReAct 循环、工具路由与执行器的**唯一参数来源**，
+    避免阈值散落在各模块里（8.1 节「参数集中管理」）。
+    """
 
     max_iterations: int = 5      # ReAct 循环最大迭代次数
     tool_timeout: int = 30       # 单次工具调用超时（秒）
     max_retries: int = 2         # 工具调用失败重试次数
     parallel_tools: bool = True  # 是否允许并行工具调用
+    max_parallel: int = 3        # 单轮最多并行执行的工具数
+    temperature: float = 0.1     # Agent 推理温度（要确定性，不宜高）
+    max_tokens: int = 1024       # 单次推理的最大生成长度
+    # 死循环防护：同一「工具名 + 参数」重复出现达到该次数即强制终止
+    max_repeat_calls: int = 2
+    scratchpad_max_chars: int = 6000   # 拼进 Prompt 的历史步骤上限
+    observation_max_chars: int = 1500  # 单条 Observation 回填上限
+    force_final_on_max_iterations: bool = True   # 达上限时再要一次最终答案
+    enable_routing: bool = True         # 是否启用工具选择路由
+    routing_shortcut_confidence: float = 0.8     # 达到该置信度才允许跳过推理
+    fallback_tools: Dict[str, str] = field(default_factory=lambda: {
+        # 工具失败时的替代工具（5.3.3「异常时切换替代工具」）
+        "kb_search": "keyword_extract",
+        "web_search": "kb_search",
+        "paper_meta": "kb_search",
+        "paper_compare": "kb_search",
+        "summarizer": "kb_search",
+    })
+
+    @classmethod
+    def from_env(cls) -> "AgentConfig":
+        defaults = cls()
+        return cls(
+            max_iterations=_env_int("AGENT_MAX_ITERATIONS", defaults.max_iterations),
+            tool_timeout=_env_int("AGENT_TOOL_TIMEOUT", defaults.tool_timeout),
+            max_retries=_env_int("AGENT_MAX_RETRIES", defaults.max_retries),
+            parallel_tools=_env_bool("AGENT_PARALLEL_TOOLS", defaults.parallel_tools),
+            max_parallel=_env_int("AGENT_MAX_PARALLEL", defaults.max_parallel),
+            temperature=_env_float("AGENT_TEMPERATURE", defaults.temperature),
+            max_tokens=_env_int("AGENT_MAX_TOKENS", defaults.max_tokens),
+            max_repeat_calls=_env_int("AGENT_MAX_REPEAT_CALLS", defaults.max_repeat_calls),
+            scratchpad_max_chars=_env_int("AGENT_SCRATCHPAD_CHARS", defaults.scratchpad_max_chars),
+            observation_max_chars=_env_int("AGENT_OBSERVATION_CHARS", defaults.observation_max_chars),
+            force_final_on_max_iterations=_env_bool(
+                "AGENT_FORCE_FINAL", defaults.force_final_on_max_iterations
+            ),
+            enable_routing=_env_bool("AGENT_ENABLE_ROUTING", defaults.enable_routing),
+            routing_shortcut_confidence=_env_float(
+                "AGENT_ROUTING_CONFIDENCE", defaults.routing_shortcut_confidence
+            ),
+        )
 
 
 @dataclass
@@ -172,6 +225,19 @@ class MemoryConfig:
     window_tokens: int = 4000    # 滑动窗口上限
     summarize_threshold: int = 8 # 超过该轮次触发摘要压缩
     keep_recent_turns: int = 3   # 摘要后保留的最近原始轮次
+    max_turns: int = 50          # 单会话最多保留的轮次（防止内存无限增长）
+    summary_max_chars: int = 800 # 单会话摘要文本上限
+
+    @classmethod
+    def from_env(cls) -> "MemoryConfig":
+        defaults = cls()
+        return cls(
+            window_tokens=_env_int("MEMORY_WINDOW_TOKENS", defaults.window_tokens),
+            summarize_threshold=_env_int("MEMORY_SUMMARIZE_THRESHOLD", defaults.summarize_threshold),
+            keep_recent_turns=_env_int("MEMORY_KEEP_RECENT_TURNS", defaults.keep_recent_turns),
+            max_turns=_env_int("MEMORY_MAX_TURNS", defaults.max_turns),
+            summary_max_chars=_env_int("MEMORY_SUMMARY_MAX_CHARS", defaults.summary_max_chars),
+        )
 
 
 @dataclass

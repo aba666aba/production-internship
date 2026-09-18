@@ -1,0 +1,99 @@
+"""为 ``data/raw`` 下的语料建立（或刷新）持久化索引。
+
+Agent 的工具（``kb_search`` / ``paper_meta`` / ``paper_compare`` / ``summarizer``）
+与前端都默认读取 ``data/vectorstore``，但 ``eval/`` 下的评测脚本用的是临时目录
+（保证评测自包含、可复现）。因此日常开发/演示需要这个脚本把索引落到项目里。
+
+用法::
+
+    python scripts/build_index.py                     # 索引 data/raw → data/vectorstore
+    python scripts/build_index.py --data data/raw --embedding bge-small-zh-v1.5
+    python scripts/build_index.py --chunk-size 512 --strategy recursive
+    python scripts/build_index.py --backend faiss
+
+说明：
+
+- Embedding 后端按 ``src.retrieval.get_embedder`` 自动降级：装了语义模型就用语义模型，
+  否则退化为离线哈希 Embedding（``is_semantic=False``，只做词形匹配，脚本会明确提示）。
+- 增量更新：已索引且内容未变的文档会被跳过，重复运行不会重复建索引。
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+# Windows 控制台默认 GBK，避免打印非 GBK 字符时崩溃
+for stream in (sys.stdout, sys.stderr):
+    try:
+        stream.reconfigure(encoding="utf-8", errors="replace")     # type: ignore[union-attr]
+    except (AttributeError, ValueError):                            # pragma: no cover
+        pass
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="建立/刷新向量索引")
+    parser.add_argument("--data", default="data/raw", help="语料目录（默认 data/raw）")
+    parser.add_argument("--store", default="data/vectorstore", help="索引输出目录")
+    parser.add_argument("--embedding", default="bge-large-zh", help="Embedding 模型名")
+    parser.add_argument("--prefer", default=None,
+                        help="Embedding 后端偏好：local | ollama | hash | remote（默认自动）")
+    parser.add_argument("--strategy", default="recursive", choices=["fixed", "recursive", "semantic"])
+    parser.add_argument("--chunk-size", type=int, default=512)
+    parser.add_argument("--backend", default="auto", help="auto | faiss | numpy | chroma")
+    args = parser.parse_args()
+
+    from src.config import settings
+    from src.retrieval import build_index, get_embedder
+
+    data_dir = Path(args.data)
+    if not data_dir.exists():
+        print(f"语料目录不存在：{data_dir}")
+        return 1
+
+    embedder = get_embedder(args.embedding, prefer=args.prefer)
+    print(f"Embedding 后端：{embedder.name}（语义模型={embedder.is_semantic}，维度={embedder.dimension}）")
+    if not embedder.is_semantic:
+        print("  提示：当前是离线哈希 Embedding，只做词形匹配。"
+              "安装 sentence-transformers 并下载模型（或用 EMBEDDING_MODEL 指定本地模型目录）后可切换为语义检索。")
+    print(f"向量库后端：{args.backend} ｜ 切分：{args.strategy}/{args.chunk_size}")
+
+    # 先自检一次编码，避免"模型名写错/模型没拉下来"时静默建出空索引
+    try:
+        probe = embedder.encode(["索引自检"])
+        dimension = len(probe[0]) if len(probe) else 0
+    except Exception as exc:                        # noqa: BLE001
+        print(f"\nEmbedding 自检失败：{type(exc).__name__}: {exc}")
+        print("常见原因：prefer=ollama 但 Ollama 里没有该模型（ollama pull <模型>），"
+              "或本地未缓存该语义模型。\n可用 --prefer hash 先用离线哈希后端建索引。")
+        return 1
+    if dimension == 0:
+        print("\nEmbedding 自检返回零向量，已中止（否则会建出空索引）。请检查模型与后端。")
+        return 1
+    print(f"Embedding 自检通过：维度 {dimension}")
+
+    started = time.perf_counter()
+    indexer, stats = build_index(
+        [data_dir],
+        embedder=embedder,
+        strategy=args.strategy,
+        chunk_size=args.chunk_size,
+        store_backend=args.backend,
+        store_directory=args.store,
+    )
+    elapsed = time.perf_counter() - started
+    print(stats.summary())
+    print(f"\n索引已写入：{Path(args.store).resolve()}")
+    print(f"耗时：{elapsed:.1f}s ｜ 文档 {stats.documents} 篇 ｜ 文本块 {indexer.store.size} 个")
+    print(f"（Agent 默认读取 {settings.vector_store_dir}，与本次输出目录应保持一致）")
+    print(f"索引文件：{[p.name for p in sorted(Path(args.store).glob('*')) if p.is_file()]}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

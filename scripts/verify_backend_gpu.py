@@ -168,6 +168,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="真实语义模型 + GPU 后端验证")
     parser.add_argument("--embedder", default="BAAI/bge-small-zh-v1.5")
     parser.add_argument("--reranker", default="BAAI/bge-reranker-base")
+    # 4GB 显存机器上实测可整模型驻留的是 1.5B；无 GPU（纯 CPU）时更应该用小模型。
+    # 默认保留方案原文的 7b，便于与原报告对照；换机器时用这个参数覆盖即可。
+    parser.add_argument("--llm-model", default="qwen2.5:7b",
+                        help="Ollama 模型名（显存/算力受限时改用 qwen2.5:1.5b）")
     parser.add_argument("--chunk-size", type=int, default=512)
     parser.add_argument("--download", action="store_true",
                         help="模型不在本地时允许联网下载")
@@ -366,7 +370,7 @@ def main() -> int:
         )
         retriever.load(store_dir)
 
-        llm = build_llm_client("auto", model="qwen2.5:7b")
+        llm = build_llm_client("auto", model=args.llm_model)
         print(f"生成后端：{llm.name}（可用={llm.is_available()}）")
         if not llm.is_available():
             print("  说明：本机未运行 Ollama，生成侧使用离线抽取式生成器。")
