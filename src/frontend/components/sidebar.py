@@ -1,0 +1,184 @@
+"""模块四 · 左侧面板组件（文档管理 + 系统状态）。
+
+- :func:`render_documents` —— 文档上传 / 已索引列表 / 删除 / 重建索引
+- :func:`render_health`   —— 健康检查（设备 / 模型 / Agent / 向量库）
+
+索引构建复用后端 :func:`src.retrieval.build_index`，Embedding 后端用
+``st.cache_resource`` 缓存，避免每次重建都重新加载语义模型。
+"""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+from typing import Any, Optional
+
+import streamlit as st
+
+from src.config import settings
+from src.observability import health_check, vectorstore_status
+
+# 支持上传的文档扩展名
+_ALLOWED_TYPES = ["pdf", "docx", "txt", "md"]
+
+
+@st.cache_resource
+def cached_embedder(model: str = ""):
+    """缓存的 Embedding 后端（含自动降级），跨 rerun 复用。"""
+    from src.retrieval import get_embedder
+
+    return get_embedder(model or settings.model.embedding_model)
+
+
+def _raw_dir() -> Path:
+    from src.config import RAW_DIR
+
+    return Path(RAW_DIR)
+
+
+def _incremental_rebuild() -> Optional[Any]:
+    """增量建索引（只处理新增/变化的文档）。"""
+    from src.retrieval import build_index
+
+    raw = _raw_dir()
+    if not raw.exists() or not any(raw.iterdir()):
+        return None
+    embedder = cached_embedder()
+    _, stats = build_index(
+        [raw],
+        embedder=embedder,
+        strategy=settings.chunk.strategy,
+        chunk_size=settings.chunk.chunk_size,
+        store_backend=settings.vector_store_backend,
+        store_directory=settings.vector_store_dir,
+        incremental=True,
+    )
+    return stats
+
+
+def _full_rebuild() -> Optional[Any]:
+    """全量重建索引（清空向量库后重新入库，用于删除文档后的清理）。"""
+    from src.retrieval import Indexer
+
+    raw = _raw_dir()
+    if not raw.exists() or not any(raw.iterdir()):
+        # 没有语料：清空向量库即可
+        store = Path(settings.vector_store_dir)
+        if store.exists():
+            shutil.rmtree(store)
+        store.mkdir(parents=True, exist_ok=True)
+        return None
+    embedder = cached_embedder()
+    indexer = Indexer(
+        embedder=embedder,
+        strategy=settings.chunk.strategy,
+        chunk_size=settings.chunk.chunk_size,
+        store_directory=settings.vector_store_dir,
+    )
+    indexer.reset()
+    return indexer.index_paths([raw])
+
+
+def render_documents() -> None:
+    """渲染文档管理面板。"""
+    st.subheader("📚 文档管理")
+
+    raw = _raw_dir()
+    status = vectorstore_status()
+
+    # ---- 上传 ----
+    uploaded = st.file_uploader(
+        "上传文档（PDF / Word / TXT / Markdown）",
+        type=_ALLOWED_TYPES,
+        accept_multiple_files=True,
+        key="doc_uploader",
+    )
+    if uploaded:
+        raw.mkdir(parents=True, exist_ok=True)
+        saved = 0
+        for file in uploaded:
+            target = raw / file.name
+            target.write_bytes(file.getbuffer())
+            saved += 1
+        with st.spinner(f"已保存 {saved} 个文件，正在增量建索引…"):
+            stats = _incremental_rebuild()
+        if stats is not None:
+            st.success(stats.summary())
+        else:
+            st.success(f"已保存 {saved} 个文件（语料目录为空，未建索引）")
+        st.rerun()
+
+    # ---- 文档列表 + 删除 ----
+    sources = status.get("document_sources", [])
+    st.markdown(f"**已索引文档**（{status.get('documents', 0)} 篇）")
+    if sources:
+        for index, source in enumerate(sources):
+            name = Path(source).name or source
+            col_name, col_del = st.columns([5, 1])
+            col_name.write(name)
+            if col_del.button("🗑", key=f"del_doc_{index}", help=f"删除 {name}"):
+                path = Path(source)
+                if path.exists():
+                    path.unlink()
+                with st.spinner("已删除，正在重建索引…"):
+                    _full_rebuild()
+                st.warning(f"已删除 {name} 并重建索引")
+                st.rerun()
+    else:
+        st.caption("（暂无已索引文档，请上传语料后建索引）")
+
+    # ---- 索引操作 ----
+    st.markdown("---")
+    col_inc, col_full = st.columns(2)
+    if col_inc.button("🔄 增量建索引", use_container_width=True):
+        with st.spinner("增量建索引中…"):
+            stats = _incremental_rebuild()
+        st.success(stats.summary() if stats else "语料目录为空")
+        st.rerun()
+    if col_full.button("🧹 全量重建", use_container_width=True, help="清空向量库后重建"):
+        with st.spinner("全量重建中（耗时较长）…"):
+            stats = _full_rebuild()
+        st.success(stats.summary() if stats else "已清空向量库")
+        st.rerun()
+
+
+def render_health(agent: Optional[Any] = None) -> None:
+    """渲染系统健康状态面板。"""
+    st.subheader("🩺 系统状态")
+    with st.spinner("探测中…"):
+        health = health_check(agent)
+    status = health.get("status", "unknown")
+    status_icon = {"ok": "✅", "degraded": "🟡", "error": "❌"}.get(status, "❓")
+    st.markdown(f"{status_icon} **总体状态**：`{status}`")
+
+    device = health.get("device", {})
+    gpu = device.get("gpu")
+    device_line = f"设备：`{device.get('device', '?')}`"
+    if gpu:
+        device_line += f"（GPU: {gpu} / {device.get('vram_gb')} GB）"
+    else:
+        device_line += "（无 GPU）"
+    st.caption(device_line)
+
+    ollama = health.get("ollama", {})
+    st.caption(
+        f"Ollama：{'✅ 可用' if ollama.get('available') else '❌ 未启动'}"
+        f"（模型 `{ollama.get('llm_model', '?')}`，后端 `{ollama.get('llm_provider', 'auto')}`）"
+    )
+
+    embedding = health.get("embedding", {})
+    st.caption(
+        f"语义 Embedding：{'✅' if embedding.get('semantic_ready') else '🟡 降级为离线哈希'}"
+        f"（`{embedding.get('model', '?')}`）"
+    )
+
+    store = health.get("vectorstore", {})
+    st.caption(f"向量库：`{store.get('documents', 0)}` 篇文档 / "
+               f"{'就绪' if store.get('ready') else '缺失'}")
+
+    agent_info = health.get("agent", {})
+    if agent_info:
+        st.caption(
+            f"Agent 工具：{len(agent_info.get('tools_available') or agent_info.get('tools') or [])} 个可用"
+            f"（LLM：{agent_info.get('llm', '?')}）"
+        )

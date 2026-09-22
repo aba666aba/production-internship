@@ -1,0 +1,195 @@
+"""模块四 · Streamlit 前端主入口。
+
+三栏布局（对应方案 5.4 与开发交接指南第 5.1 节）：:
+
+    左栏     文档上传与管理 / 系统健康状态
+    中栏     对话窗口（流式打字机 + 引用 + 会话切换）
+    右栏     Agent 推理轨迹树（Thought → Action → Observation）+ Token 指标
+
+启动::
+
+    streamlit run src/frontend/app.py
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any, Optional
+
+import streamlit as st
+
+from src.config import settings
+from src.frontend.components.chat import render_history, stream_agent
+from src.frontend.components.sidebar import render_documents, render_health
+from src.frontend.components.trace import build_result_summary, build_trace_markdown
+from src.observability import MetricsCollector, TraceRecorder
+
+st.set_page_config(
+    page_title="智能科研助理",
+    page_icon="🔬",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+
+# --------------------------------------------------------------------------- #
+# 资源缓存与状态初始化
+# --------------------------------------------------------------------------- #
+@st.cache_resource
+def get_agent() -> Optional[Any]:
+    """装配 Agent（跨 rerun 复用，避免重复加载索引与模型）。"""
+    from src.agent import build_agent
+
+    return build_agent()
+
+
+def init_state() -> None:
+    """初始化 session_state（可观测层实例 + 会话管理）。"""
+    if "recorder" not in st.session_state:
+        st.session_state.recorder = TraceRecorder(
+            str(settings.log_path.parent / "agent_traces.jsonl")
+        )
+    if "metrics" not in st.session_state:
+        st.session_state.metrics = MetricsCollector()
+    if "sessions" not in st.session_state:
+        st.session_state.sessions = {"默认会话": "default"}
+    if "current_session" not in st.session_state:
+        st.session_state.current_session = "default"
+    if "last_trace" not in st.session_state:
+        st.session_state.last_trace = None
+
+
+def current_session_id() -> str:
+    """当前会话 ID（保证在 sessions 表中有效）。"""
+    sessions: dict[str, str] = st.session_state.sessions
+    current = st.session_state.current_session
+    if current not in sessions.values():
+        current = next(iter(sessions.values()))
+        st.session_state.current_session = current
+    return current
+
+
+# --------------------------------------------------------------------------- #
+# 会话控制（中栏顶部）
+# --------------------------------------------------------------------------- #
+def render_session_controls(agent: Optional[Any]) -> None:
+    sessions: dict[str, str] = st.session_state.sessions
+    names = list(sessions.keys())
+    current_id = current_session_id()
+    current_name = next((n for n, sid in sessions.items() if sid == current_id), names[0])
+
+    col_select, col_new, col_clear = st.columns([3, 1, 1])
+    with col_select:
+        selected = st.selectbox("会话", names, index=names.index(current_name), label_visibility="collapsed")
+        st.session_state.current_session = sessions[selected]
+    with col_new:
+        if st.button("➕ 新建", use_container_width=True, help="新建一个隔离的会话"):
+            new_name = f"会话 {len(sessions) + 1}"
+            sessions[new_name] = f"session-{uuid.uuid4().hex[:8]}"
+            st.session_state.current_session = sessions[new_name]
+            st.session_state.last_trace = None
+            st.rerun()
+    with col_clear:
+        if st.button("🗑 清空", use_container_width=True, help="清空当前会话的对话历史"):
+            if agent is not None and agent.memory is not None:
+                agent.memory.clear(current_session_id())
+            st.session_state.last_trace = None
+            st.rerun()
+
+
+# --------------------------------------------------------------------------- #
+# 右侧轨迹树 + 指标
+# --------------------------------------------------------------------------- #
+def render_trace_panel(trace_slot: Any, session_id: str) -> None:
+    """渲染右侧面板：最近一次轨迹树 + 结果摘要 + 累计指标。"""
+    last_trace = st.session_state.get("last_trace")
+    if last_trace:
+        steps = last_trace.get("steps", [])
+        route = last_trace.get("route")
+        trace_slot.markdown(build_trace_markdown(steps, route=route))
+        with st.expander("📊 本次结果指标", expanded=True):
+            st.markdown(build_result_summary(last_trace))
+    else:
+        trace_slot.info("（暂无推理轨迹 —— 提交问题后，Agent 的思考过程会显示在这里）")
+
+    # 累计指标
+    metrics: MetricsCollector = st.session_state.metrics
+    report = metrics.report()
+    if report.get("count"):
+        with st.expander("📈 累计指标", expanded=False):
+            tokens = report.get("tokens", {})
+            latency = report.get("latency_ms", {})
+            tools = report.get("tools", {})
+            st.markdown(
+                f"- 问答次数：**{report['count']}** ｜ 累计 Token：**{tokens.get('total', 0)}**\n"
+                f"- 平均延迟：**{latency.get('mean', 0)}** ms\n"
+                f"- 工具成功率：**{tools.get('success_rate', 1.0):.1%}**"
+                f"（{tools.get('calls_total', 0)} 次调用 / {tools.get('failures_total', 0)} 失败）"
+            )
+
+
+# --------------------------------------------------------------------------- #
+# 主流程
+# --------------------------------------------------------------------------- #
+def main() -> None:
+    init_state()
+    agent = get_agent()
+    session_id = current_session_id()
+
+    st.title("🔬 智能科研助理")
+    st.caption(
+        "基于 RAG + Agent 的论文知识库问答系统 —— "
+        "左栏管理语料，中栏提问，右栏实时观察 Agent 的推理决策过程。"
+    )
+
+    left, center, right = st.columns([1.1, 1.9, 1.1])
+
+    # ---- 左栏：文档管理 + 系统状态 ----
+    with left:
+        render_documents()
+        st.divider()
+        render_health(agent)
+
+    # ---- 中栏：会话控制 + 对话历史 ----
+    with center:
+        render_session_controls(agent)
+        st.divider()
+        if agent is None:
+            st.error("Agent 装配失败，请检查环境后重启应用。")
+        else:
+            render_history(agent, session_id)
+
+    # ---- 右栏：轨迹树 + 指标 ----
+    with right:
+        trace_slot = st.empty()
+        render_trace_panel(trace_slot, session_id)
+
+    # ---- 输入框（固定底部）----
+    prompt = st.chat_input("就你的论文提问，例如：ViT 用了多大的 patch？")
+    if prompt and agent is not None:
+        # 中栏：用户消息
+        with center:
+            with st.chat_message("user"):
+                st.markdown(prompt)
+            assistant_box = st.chat_message("assistant")
+            answer_slot = assistant_box.empty()
+
+        # 右栏：实时轨迹树
+        with right:
+            trace_slot = st.empty()
+
+        result = stream_agent(
+            agent,
+            prompt,
+            session_id,
+            recorder=st.session_state.recorder,
+            metrics=st.session_state.metrics,
+            trace_slot=trace_slot,
+            answer_slot=answer_slot,
+        )
+        if result is not None:
+            st.session_state.last_trace = result.to_dict()
+
+
+if __name__ == "__main__":
+    main()
