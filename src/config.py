@@ -64,7 +64,13 @@ class ModelConfig:
     """模型配置。默认走 Ollama 本地部署，保障数据不出本地。"""
 
     llm_model: str = "qwen2.5:7b"
-    embedding_model: str = "bge-large-zh"      # 对比选择：bge-large-zh / m3e-base
+    # Embedding 模型：**用 HuggingFace 仓库全名**（BAAI/bge-large-zh-v1.5），不要写
+    # Ollama 的短名（bge-large-zh）。原因：本机这类模型是从 HF 缓存加载的，缓存目录名
+    # 是 `models--BAAI--bge-large-zh-v1.5`，只有全名才能被 model_available_locally() 命中。
+    # 写短名会导致"本地明明有模型却判定为没有 → 去问 Ollama → 也没有 → 静默降级为
+    # 离线哈希"，实测踩过这个坑（见 docs/开发交接指南.md 第 7.13 节）。
+    # 若确实要用 Ollama 提供的 Embedding，把它改成 Ollama 里已 pull 的模型名即可。
+    embedding_model: str = "BAAI/bge-large-zh-v1.5"
     reranker_model: str = "BAAI/bge-reranker-base"
     ollama_base_url: str = "http://localhost:11434"
     # 生成后端选择（对应 build_llm_client 的 provider 参数）：
@@ -180,6 +186,11 @@ class AgentConfig:
     max_tokens: int = 1024       # 单次推理的最大生成长度
     # 死循环防护：同一「工具名 + 参数」重复出现达到该次数即强制终止
     max_repeat_calls: int = 2
+    # 单个问题的工具调用**总次数**上限（含不同参数的多次检索）。
+    # 为什么需要：小模型在"检索结果不对口"时会不断换关键词重试（实测：
+    # 问"局限性"这类宽泛问题时 query 从「局限性」→「局限性综述」→ 再重复），
+    # 即使每次参数不同，重复调用防护也拦不住。达到上限即强制收尾作答。
+    max_tool_calls: int = 6
     scratchpad_max_chars: int = 6000   # 拼进 Prompt 的历史步骤上限
     observation_max_chars: int = 1500  # 单条 Observation 回填上限
     force_final_on_max_iterations: bool = True   # 达上限时再要一次最终答案
@@ -206,6 +217,7 @@ class AgentConfig:
             temperature=_env_float("AGENT_TEMPERATURE", defaults.temperature),
             max_tokens=_env_int("AGENT_MAX_TOKENS", defaults.max_tokens),
             max_repeat_calls=_env_int("AGENT_MAX_REPEAT_CALLS", defaults.max_repeat_calls),
+            max_tool_calls=_env_int("AGENT_MAX_TOOL_CALLS", defaults.max_tool_calls),
             scratchpad_max_chars=_env_int("AGENT_SCRATCHPAD_CHARS", defaults.scratchpad_max_chars),
             observation_max_chars=_env_int("AGENT_OBSERVATION_CHARS", defaults.observation_max_chars),
             force_final_on_max_iterations=_env_bool(

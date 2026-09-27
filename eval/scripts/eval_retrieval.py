@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.config import settings  # noqa: E402
 from src.ingestion import compare_strategies, load_batch, split_documents  # noqa: E402
 from src.models import Chunk  # noqa: E402
 from src.retrieval import (  # noqa: E402
@@ -211,7 +212,8 @@ def run_experiment(args: argparse.Namespace) -> Dict[str, Any]:
     print(f"\n语料：{corpus_info['source']}，共 {corpus_info['loaded']} 篇文档")
     print(f"目录：{raw_dir}")
 
-    embedder = get_embedder(args.embedder, prefer=args.embedder_prefer)
+    embedder = get_embedder(args.embedder or settings.model.embedding_model,
+                            prefer=args.embedder_prefer)
     print(f"Embedding：{embedder.name}（语义模型={embedder.is_semantic}，维度={embedder.dimension}）")
     if not embedder.is_semantic:
         print("  ⚠ 当前为离线哈希 Embedding，仅做词形匹配。")
@@ -395,7 +397,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         help="表1 中对比的 chunk_size 取值")
     parser.add_argument("--top-k", type=int, default=20, help="初检候选数")
     parser.add_argument("--top-n", type=int, default=5, help="重排后返回数（即评测的 k）")
-    parser.add_argument("--embedder", default="bge-large-zh", help="Embedding 模型名")
+    parser.add_argument("--embedder", default=None,
+                        help="Embedding 模型名（默认取配置 settings.model.embedding_model）")
     parser.add_argument("--embedder-prefer", choices=["local", "ollama", "hash", "remote"],
                         help="强制指定 Embedding 后端")
     parser.add_argument("--semantic-split", action="store_true",

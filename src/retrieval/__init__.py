@@ -27,7 +27,9 @@ from src.retrieval.embeddings import (
     ensure_hf_mirror,
     get_embedder,
     model_available_locally,
+    known_embedding_dimension,
     ollama_available,
+    ollama_model_installed,
     resolve_device,
     sentence_transformers_available,
     transformers_available,
@@ -85,8 +87,10 @@ __all__ = [
     # Embedding
     "Embedder", "HashEmbedder", "SentenceTransformerEmbedder", "TransformersEmbedder",
     "OllamaEmbedder", "OpenAICompatEmbedder", "CachedEmbedder", "get_embedder",
-    "ollama_available", "sentence_transformers_available", "transformers_available",
+    "ollama_available", "ollama_model_installed",
+    "sentence_transformers_available", "transformers_available",
     "resolve_device", "device_report", "ensure_hf_mirror", "model_available_locally",
+    "known_embedding_dimension",
     # BM25 / RRF
     "BM25Index", "build_bm25_index",
     "reciprocal_rank_fusion", "weighted_score_fusion", "dedupe_hits",

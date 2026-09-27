@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections import Counter
 from statistics import mean, median
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Sequence
 
 from src.agent import AgentResult
 

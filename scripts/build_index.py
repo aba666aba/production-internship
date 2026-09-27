@@ -10,17 +10,22 @@ Agent 的工具（``kb_search`` / ``paper_meta`` / ``paper_compare`` / ``summari
     python scripts/build_index.py --data data/raw --embedding bge-small-zh-v1.5
     python scripts/build_index.py --chunk-size 512 --strategy recursive
     python scripts/build_index.py --backend faiss
+    python scripts/build_index.py --rebuild           # 换 Embedding 模型后必须全量重建
 
 说明：
 
 - Embedding 后端按 ``src.retrieval.get_embedder`` 自动降级：装了语义模型就用语义模型，
   否则退化为离线哈希 Embedding（``is_semantic=False``，只做词形匹配，脚本会明确提示）。
 - 增量更新：已索引且内容未变的文档会被跳过，重复运行不会重复建索引。
+- ``--rebuild``：清空索引产物后全量重建。**更换 Embedding 模型（维度变了）、
+  或从语义模型降级为离线哈希之后必须用它** —— 否则查询向量与索引维度不一致，
+  向量检索会直接报错（本项目实测踩坑，见开发交接指南第 7.11 节）。
 """
 
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -40,12 +45,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="建立/刷新向量索引")
     parser.add_argument("--data", default="data/raw", help="语料目录（默认 data/raw）")
     parser.add_argument("--store", default="data/vectorstore", help="索引输出目录")
-    parser.add_argument("--embedding", default="bge-large-zh", help="Embedding 模型名")
+    parser.add_argument("--embedding", default=None,
+                        help="Embedding 模型名（默认取配置 settings.model.embedding_model）")
     parser.add_argument("--prefer", default=None,
                         help="Embedding 后端偏好：local | ollama | hash | remote（默认自动）")
     parser.add_argument("--strategy", default="recursive", choices=["fixed", "recursive", "semantic"])
     parser.add_argument("--chunk-size", type=int, default=512)
     parser.add_argument("--backend", default="auto", help="auto | faiss | numpy | chroma")
+    parser.add_argument("--rebuild", action="store_true",
+                        help="忽略增量状态，清空后全量重建（更换 Embedding 模型后必须重建）")
     args = parser.parse_args()
 
     from src.config import settings
@@ -56,7 +64,9 @@ def main() -> int:
         print(f"语料目录不存在：{data_dir}")
         return 1
 
-    embedder = get_embedder(args.embedding, prefer=args.prefer)
+    # 默认跟随全局配置，避免"配置改了、脚本还用旧默认值"导致索引与运行时后端不一致
+    embedding_model = args.embedding or settings.model.embedding_model
+    embedder = get_embedder(embedding_model, prefer=args.prefer)
     print(f"Embedding 后端：{embedder.name}（语义模型={embedder.is_semantic}，维度={embedder.dimension}）")
     if not embedder.is_semantic:
         print("  提示：当前是离线哈希 Embedding，只做词形匹配。"
@@ -77,6 +87,28 @@ def main() -> int:
         return 1
     print(f"Embedding 自检通过：维度 {dimension}")
 
+    store_dir = Path(args.store)
+    if args.rebuild and store_dir.exists():
+        # 更换 Embedding 模型后维度会变，旧向量必须整体丢弃，
+        # 否则 FAISS 校验维度不一致会直接报错、numpy 后端会静默算错相似度。
+        # 只删索引产物，保留目录说明文件（README.md 是入库的）。
+        removed = []
+        for name in ("chunks.json", "documents.json", "index.faiss", "meta.json",
+                     "vectors.npy"):
+            target = store_dir / name
+            if target.exists():
+                target.unlink()
+                removed.append(name)
+        for name in ("chroma", "chroma.sqlite3"):
+            target = store_dir / name
+            if target.is_dir():
+                shutil.rmtree(target)
+                removed.append(name + "/")
+            elif target.exists():
+                target.unlink()
+                removed.append(name)
+        print(f"已清空旧索引（--rebuild）：{[p for p in removed] or '（无旧文件）'}")
+
     started = time.perf_counter()
     indexer, stats = build_index(
         [data_dir],
@@ -85,6 +117,7 @@ def main() -> int:
         chunk_size=args.chunk_size,
         store_backend=args.backend,
         store_directory=args.store,
+        incremental=not args.rebuild,
     )
     elapsed = time.perf_counter() - started
     print(stats.summary())

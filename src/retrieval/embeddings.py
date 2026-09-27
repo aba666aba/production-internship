@@ -348,8 +348,17 @@ class OllamaEmbedder(Embedder):
                 data=payload,
                 headers={"Content-Type": "application/json"},
             )
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                body = json.loads(response.read().decode("utf-8"))
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    body = json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                # 最常见的原因就是模型没 pull 过（Ollama 对未知模型返回 404），
+                # 直接抛出带修复指引的错误，避免调用方只看到一个裸 404。
+                raise RuntimeError(
+                    f"Ollama Embedding 调用失败（HTTP {exc.code}）：模型 {self.model} "
+                    f"在 {self.base_url} 不可用。请先执行 `ollama pull {self.model}`，"
+                    "或改用其它 Embedding 后端（get_embedder(..., prefer='hash')）。"
+                ) from exc
             embedding = body.get("embeddings") or [body.get("embedding")]
             vectors.append(list(embedding[0]))
         matrix = np.asarray(vectors, dtype="float32")
@@ -471,6 +480,9 @@ _FALLBACK_WARNED = False
 #: Ollama 可用性探测缓存：base_url → 是否可用
 _OLLAMA_STATE: Dict[str, bool] = {}
 
+#: Ollama 已安装模型名探测缓存：base_url → (模型名集合, 探测是否成功)
+_OLLAMA_MODELS_STATE: Dict[str, tuple] = {}
+
 
 def ensure_hf_mirror(*, probe: bool = True, timeout: float = 2.0) -> Optional[str]:
     """无网络直连 huggingface.co 时自动切换到 hf-mirror.com。
@@ -512,6 +524,36 @@ def ensure_hf_mirror(*, probe: bool = True, timeout: float = 2.0) -> Optional[st
         return endpoint
 
 
+def _ollama_list_models(base_url: str, timeout: float = 0.5) -> Optional[set]:
+    """拉取 Ollama 已安装模型名集合；服务不可用或接口异常时返回 None。
+
+    只做一次 HTTP 请求并按 base_url 缓存 —— ``/api/tags`` 同时承载
+    「服务是否就绪」与「某个模型是否真的 pull 过」两个问题，
+    因此 :func:`ollama_available` 与 :func:`ollama_model_installed` 共用本函数，
+    避免同一次构造里重复发请求。
+    """
+    base_url = _normalize_localhost(base_url)
+    if base_url in _OLLAMA_MODELS_STATE:
+        return _OLLAMA_MODELS_STATE[base_url]
+
+    names: Optional[set] = None
+    try:
+        with urllib.request.urlopen(f"{base_url}/api/tags", timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        names = set()
+        for item in payload.get("models") or []:
+            name = str(item.get("name") or item.get("model") or "").strip()
+            if not name:
+                continue
+            names.add(name)                          # 形如 bge-large-zh:latest
+            names.add(name.split(":", 1)[0])         # 同时收录不带标签的别名
+    except Exception:
+        names = None
+
+    _OLLAMA_MODELS_STATE[base_url] = names
+    return names
+
+
 def ollama_available(
     base_url: str = "http://127.0.0.1:11434",
     timeout: float = 0.5,
@@ -526,17 +568,37 @@ def ollama_available(
     2. **用 ``127.0.0.1`` 而非 ``localhost``** —— Windows 上 ``localhost`` 先解析
        到 IPv6 ``::1``，而 Ollama 只监听 IPv4，会让每个请求先等约 2 秒超时
        （实测 2050ms → 1~24ms）。
+
+    注意：本函数**只回答"服务活着"**，不代表要用的模型已经 pull 过 ——
+    要判断模型是否真的可用请用 :func:`ollama_model_installed`。
     """
     base_url = _normalize_localhost(base_url)
     if use_cache and base_url in _OLLAMA_STATE:
         return _OLLAMA_STATE[base_url]
-    try:
-        with urllib.request.urlopen(f"{base_url}/api/tags", timeout=timeout):
-            available = True
-    except Exception:
-        available = False
+    available = _ollama_list_models(base_url, timeout=timeout) is not None
     _OLLAMA_STATE[base_url] = available
     return available
+
+
+def ollama_model_installed(
+    model: str,
+    base_url: str = "http://127.0.0.1:11434",
+    timeout: float = 0.5,
+) -> bool:
+    """Ollama 服务里是否**真的装了** ``model``（``ollama list`` 里能查到）。
+
+    为什么必须单独判断：``/api/embed`` 对未安装的模型返回 HTTP 404，而
+    :class:`OllamaEmbedder` 的 ``dimension`` 是惰性探测 —— 只检查"服务活着"
+    会让构造期看起来成功、真正编码时才 404，把整条 RAG 链路拖崩。
+    典型场景：配置里写 ``bge-large-zh``，但本机只 pull 了 ``qwen2.5:7b``。
+    """
+    model = (model or "").strip()
+    if not model:
+        return False
+    names = _ollama_list_models(base_url, timeout=timeout)
+    if not names:
+        return False
+    return model in names
 
 
 def _normalize_localhost(url: str) -> str:
@@ -608,6 +670,54 @@ def model_available_locally(model: str) -> bool:
     return False
 
 
+def known_embedding_dimension(model: str) -> int:
+    """**不加载权重**地推断常见 Embedding 模型的向量维度，未知时返回 0。
+
+    用途：健康检查要在界面上判断"索引维度 vs 当前后端维度"是否兼容 ——
+    这个判断必须便宜（每次渲染都会跑），所以只读本地 ``config.json`` 的
+    ``hidden_size``，绝不加载模型。
+
+    覆盖两类来源：
+    1. 本地权重目录、或 HF 缓存（``HF_HOME/hub/models--<org>--<name>/snapshots/*``）；
+    2. 少数常见 Ollama Embedding 模型的已知维度（Ollama 端无本地 config 可读）。
+    """
+    model = (model or "").strip()
+    if not model:
+        return 0
+
+    candidates: List[Path] = []
+    if os.path.isdir(model):
+        candidates.append(Path(model) / "config.json")
+    else:
+        cache_root = Path(
+            os.environ.get("HF_HUB_CACHE")
+            or Path(os.environ.get("HF_HOME") or (Path.home() / ".cache" / "huggingface")) / "hub"
+        )
+        snapshots = cache_root / ("models--" + model.replace("/", "--")) / "snapshots"
+        if snapshots.is_dir():
+            candidates.extend(sorted(snapshots.glob("*/config.json")))
+
+    for config_path in candidates:
+        try:
+            payload = json.loads(config_path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        for key in ("hidden_size", "dim", "embedding_dim", "d_model"):
+            value = payload.get(key)
+            if isinstance(value, int) and value > 0:
+                return value
+
+    # Ollama 端的模型没有本地 config 可读，这里只列实测/文档确定的少数几个
+    return {
+        "bge-large-zh": 1024,
+        "bge-large-zh-v1.5": 1024,
+        "bge-m3": 1024,
+        "bge-small-zh-v1.5": 512,
+        "nomic-embed-text": 768,
+        "m3e-base": 768,
+    }.get(model.split(":")[0], 0)
+
+
 def get_embedder(
     model: str = "bge-large-zh",
     *,
@@ -675,19 +785,41 @@ def get_embedder(
 
     if prefer in (None, "ollama"):
         base_url = kwargs.get("base_url", "http://localhost:11434")
-        if ollama_available(base_url):
+        # 两个条件都必须满足：服务活着，**且要用的模型真的 pull 过**。
+        # 少了第二个条件就会出现"构造成功、编码时 404"，把整条链路拖崩。
+        if ollama_available(base_url) and ollama_model_installed(model, base_url):
             try:
                 return OllamaEmbedder(model=model, base_url=base_url)
             except Exception:
                 if prefer == "ollama":
                     raise
+        elif prefer == "ollama":
+            if not ollama_available(base_url):
+                raise RuntimeError(
+                    f"Ollama 服务不可用（{base_url}），无法使用 Embedding 模型 {model}"
+                )
+            raise RuntimeError(
+                f"Ollama 中没有模型 {model}（服务可用）。请执行 `ollama pull {model}` 后重试"
+            )
 
-    if prefer in (None, "local", "st", "transformers"):
-        reason = (
-            f"模型 {model} 不在本地缓存且未允许下载（allow_download=False）"
-            if not model_available_locally(model) and not allow_download
-            else f"无法加载语义模型 {model}"
-        )
+    if prefer in (None, "local", "st", "transformers", "ollama"):
+        base_url = kwargs.get("base_url", "http://localhost:11434")
+        if not model_available_locally(model) and not allow_download:
+            reason = f"模型 {model} 不在本地缓存且未允许下载（allow_download=False）"
+        elif not (transformers_available() or sentence_transformers_available()):
+            reason = (
+                f"本地已缓存 {model}，但未安装 transformers / sentence-transformers，"
+                "无法在本进程内加载"
+            )
+        elif ollama_model_installed(model, base_url):
+            reason = f"语义模型 {model} 加载失败"
+        elif ollama_available(base_url):
+            reason = (
+                f"Ollama 服务可用但没有模型 {model}（可执行 `ollama pull {model}`），"
+                "本地也没有可直接加载的语义权重"
+            )
+        else:
+            reason = f"无法加载语义模型 {model}，且未检测到可用的 Ollama 服务"
     else:
         reason = f"未指定可用后端（prefer={prefer}）"
 

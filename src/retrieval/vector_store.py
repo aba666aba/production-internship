@@ -41,6 +41,27 @@ def normalize_vectors(vectors: np.ndarray) -> np.ndarray:
     return array / np.clip(norms, 1e-8, None)
 
 
+def check_query_dimension(dimension: int, query: np.ndarray, *, backend: str = "") -> None:
+    """检索前校验查询向量维度与索引一致，不一致就报**可读**错误。
+
+    为什么必须显式校验：索引是用某个 Embedding 后端建的（维度写进 ``meta.json``），
+    而查询时后端按环境重新选择。换模型、或语义模型缺失降级为离线哈希之后，
+    维度就会变 —— FAISS 此时只会抛一句裸的 ``AssertionError``，
+    numpy 后端更糟：它会**静默**算出错误的相似度。两种表现都让人查不出原因，
+    所以这里统一拦下并给出重建索引的指引。
+    """
+    expected = int(dimension or 0)
+    actual = int(np.asarray(query).shape[-1]) if np.asarray(query).size else 0
+    if expected and actual and expected != actual:
+        raise ValueError(
+            f"查询向量维度({actual})与向量库索引维度({expected})不一致"
+            f"{f'（后端 {backend}）' if backend else ''}。"
+            "通常是更换了 Embedding 模型、或语义模型缺失后降级为离线哈希所致。"
+            "请用当前环境重建索引：python scripts/build_index.py --rebuild"
+            "（或把 EMBEDDING_MODEL 指回建索引时用的模型）。"
+        )
+
+
 @dataclass
 class StoreStats:
     backend: str
@@ -173,6 +194,7 @@ class NumpyVectorStore(BaseVectorStore):
         if self._vectors is None or not self._chunks or top_k <= 0:
             return []
         query = normalize_vectors(np.asarray(vector, dtype="float32").reshape(1, -1))[0]
+        check_query_dimension(self._dimension, query, backend=self.backend)
         scores = self._vectors @ query
         k = min(top_k, len(scores))
         # argpartition 取前 k，再在候选内排序
@@ -310,6 +332,7 @@ class FaissVectorStore(NumpyVectorStore):
         if self._index is None or self._index.ntotal == 0 or top_k <= 0:
             return []
         query = normalize_vectors(np.asarray(vector, dtype="float32").reshape(1, -1))
+        check_query_dimension(self._dimension, query, backend="faiss")
         scores, ids = self._index.search(query, min(top_k, self._index.ntotal))
         results: List[RetrievedChunk] = []
         for rank, (score, row) in enumerate(zip(scores[0], ids[0]), start=1):

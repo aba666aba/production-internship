@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import json
+
 from src.agent import AgentResult, AgentStep
 from src.observability import (
     MetricsCollector,
@@ -178,3 +180,105 @@ def test_health_summary_text():
     text = health_summary_text()
     assert "健康状态" in text
     assert "向量库" in text
+
+
+# --------------------------------------------------------------------------- #
+# 降级可见性：Ollama 服务活着 ≠ 要用的模型装过（实测踩过的坑）
+# --------------------------------------------------------------------------- #
+def test_health_degraded_when_ollama_model_missing(monkeypatch):
+    """Ollama 在跑但没装配置的 Embedding 模型 → degraded，且给出 ollama pull 指引。"""
+    import src.observability.health as health_module
+
+    monkeypatch.setattr(health_module, "ollama_available", lambda **_: True)
+    monkeypatch.setattr(health_module, "ollama_model_installed", lambda *_, **__: False)
+    monkeypatch.setattr(health_module, "model_available_locally", lambda *_: False)
+    monkeypatch.setattr(health_module, "transformers_available", lambda: True)
+    monkeypatch.setattr(health_module, "sentence_transformers_available", lambda: True)
+
+    health = health_module.health_check()
+
+    embedding = health["embedding"]
+    assert embedding["semantic_ready"] is False          # 关键：不再误报"语义可用"
+    assert embedding["ollama_model_installed"] is False
+    assert "ollama pull" in embedding["reason"]
+    assert health["status"] in {"degraded", "error"}     # error 仅当索引维度也不兼容
+    if health["index_compatible"]:
+        assert health["status"] == "degraded"
+
+
+def test_health_ok_when_ollama_has_the_model(monkeypatch):
+    """反向用例：模型真的装了（且 LLM 也在）→ semantic_ready 必须为 True。"""
+    import src.config as config_module
+    import src.observability.health as health_module
+
+    embedding_model = config_module.settings.model.embedding_model
+    llm_model = config_module.settings.model.llm_model
+
+    monkeypatch.setattr(health_module, "ollama_available", lambda **_: True)
+    # 只认"配置里的 Embedding 模型"与"配置里的 LLM"，避免测试依赖本机真实装了什么，
+    # 也避免写死模型名（改名就会假失败 —— 这里曾因为把 embedding_model 从 Ollama
+    # 短名改成 HF 全名而挂过一次）
+    monkeypatch.setattr(
+        health_module,
+        "ollama_model_installed",
+        lambda model, *_, **__: model in {embedding_model, llm_model},
+    )
+    monkeypatch.setattr(health_module, "model_available_locally", lambda *_: False)
+
+    health = health_module.health_check()
+    assert health["embedding"]["semantic_ready"] is True
+    assert health["ollama"]["llm_model_installed"] is True
+    # 索引维度不兼容时 status 会是 error（同样正确）；一致时必须 ok
+    if health["index_compatible"]:
+        assert health["status"] == "ok"
+
+
+def test_health_reason_reports_index_dimension_mismatch(monkeypatch, tmp_path):
+    """索引维度与当前 Embedding 维度不一致 → status=error，并给出重建指引。"""
+    import json as _json
+
+    import src.config as config_module
+    import src.observability.health as health_module
+
+    store = tmp_path / "vectorstore"
+    store.mkdir()
+    (store / "README.md").write_text("x", encoding="utf-8")
+    (store / "meta.json").write_text(_json.dumps({"count": 1, "dimension": 512}),
+                                     encoding="utf-8")
+    monkeypatch.setattr(config_module.settings, "vector_store_dir", store)
+    monkeypatch.setattr(health_module, "ollama_available", lambda **_: True)
+    monkeypatch.setattr(health_module, "ollama_model_installed", lambda *_, **__: False)
+    monkeypatch.setattr(health_module, "model_available_locally", lambda *_: False)
+    monkeypatch.setattr(health_module, "known_embedding_dimension", lambda *_: 1024)
+
+    health = health_module.health_check()
+    assert health["index_compatible"] is False
+    assert health["status"] == "error"
+    assert "build_index.py --rebuild" in health["rebuild_hint"]
+    assert "build_index.py --rebuild" in health_summary_text(health)
+
+
+def test_vectorstore_status_detects_dimension_mismatch(tmp_path, monkeypatch):
+    """索引维度与当前后端维度不一致时，status 必须暴露 compatible=False。"""
+    import src.config as config_module
+
+    store = tmp_path / "vectorstore"
+    store.mkdir()
+    (store / "README.md").write_text("x", encoding="utf-8")
+    (store / "meta.json").write_text(
+        json.dumps({"count": 3, "dimension": 512}), encoding="utf-8"
+    )
+    (store / "documents.json").write_text(
+        json.dumps({"documents": {"a.md": "hash"}}), encoding="utf-8"
+    )
+    monkeypatch.setattr(config_module.settings, "vector_store_dir", store)
+
+    status = vectorstore_status(expected_dimension=1024)
+    assert status["dimension"] == 512
+    assert status["expected_dimension"] == 1024
+    assert status["compatible"] is False
+    assert status["chunks"] == 3
+
+    # 维度一致时不误报；不传期望维度时不判定
+    assert vectorstore_status(expected_dimension=512)["compatible"] is True
+    assert vectorstore_status()["compatible"] is None
