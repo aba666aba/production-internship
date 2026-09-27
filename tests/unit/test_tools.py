@@ -684,6 +684,89 @@ class TestKbSearch:
         tool = KnowledgeBaseSearchTool(FakePipeline())
         assert "session_id" in tool.context_parameters
 
+    # ------------------------------------------------------------------ #
+    # 方案一：检索不对口 → 明确要求模型"坦白 + 引导"，而不是把素材当答案
+    # ------------------------------------------------------------------ #
+    def test_low_relevance_answer_mode_asks_model_to_be_honest(self) -> None:
+        """相关度低于阈值时，Observation 里必须带"不要当答案"的指示与候选文档。
+
+        实测踩坑：问「这篇论文的局限性是什么？」，命中只是"校报模板"里的摘要格式
+        要求（相关度 0.90/0.77），1.5B 却续写成"这篇论文的局限性包括：题名要准确…"。
+        """
+        pipeline = FakePipeline(degraded=True)
+        pipeline.ask = _low_relevance_ask(pipeline.ask)      # 让 top_score 掉到阈值以下
+        tool = KnowledgeBaseSearchTool(pipeline)
+        result = tool.safe_run({"query": "这篇论文的局限性是什么？"})
+
+        assert result.ok is True                              # 工具本身不算失败
+        assert result.metadata["low_relevance"] is True
+        assert "相关性不高" in result.content
+        assert "不要" in result.content or "请**不要**" in result.content
+        assert "attention.pdf" in result.metadata["low_relevance_hint"]["candidates"]
+
+    def test_high_relevance_answer_mode_has_no_warning(self) -> None:
+        pipeline = FakePipeline()
+        pipeline.ask = _scored_ask(pipeline.ask, 0.997)      # 对口命中
+        tool = KnowledgeBaseSearchTool(pipeline)
+        result = tool.safe_run({"query": "ViT 的 patch 多大"})
+        assert result.metadata.get("low_relevance") is None
+        assert "相关性不高" not in result.content
+
+    def test_low_relevance_context_mode_also_warns(self) -> None:
+        pipeline = FakePipeline([
+            Chunk.create("论文撰写要求：题名要准确精炼；摘要需包含研究目的、方法、结果、"
+                         "结论四要素；本刊不接收讨论方法局限性的纯综述稿。",
+                         doc_id="d1", source="南农大校报模板.pdf", page=1, index=0)
+        ])
+        pipeline.retriever = _scored_retriever(pipeline.retriever, 0.71)
+        tool = KnowledgeBaseSearchTool(pipeline)
+        result = tool.safe_run({"query": "局限性", "mode": "context"})
+        assert result.metadata["low_relevance"] is True
+        assert "本地知识库中未找到" in result.content
+
+
+def _scored_ask(original, score: float):
+    """把 FakePipeline.ask 包一层：把相关度统一设为指定值。"""
+
+    def wrapped(question: str, **kwargs: Any):
+        answer = original(question, **kwargs)
+        answer.metrics.top_score = score
+        for citation in answer.citations:
+            citation.score = score
+        if answer.retrieval is not None:
+            answer.retrieval.top_score = score
+            for hit in answer.retrieval.hits:
+                hit.score = score
+        return answer
+
+    return wrapped
+
+
+def _low_relevance_ask(original):
+    """相关度压到阈值以下，模拟"检索不对口"。"""
+    return _scored_ask(original, 0.74)
+
+
+def _scored_retriever(original, score: float):
+    """把 retrieve() 的分数统一设为指定值（context 模式没有生成阶段）。"""
+
+    class Wrapped:
+        def __init__(self, inner) -> None:
+            self._inner = inner
+
+        def __getattr__(self, name: str):
+            return getattr(self._inner, name)
+
+        def retrieve(self, query: str, top_n: Optional[int] = None):
+            result = (self._inner.retrieve(query, top_n=top_n) if top_n
+                      else self._inner.retrieve(query))
+            result.top_score = score
+            for hit in result.hits:
+                hit.score = score
+            return result
+
+    return Wrapped(original)
+
 
 class TestWebSearch:
     def test_disabled_tool_is_unavailable(self) -> None:

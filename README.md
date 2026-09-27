@@ -7,9 +7,9 @@
 | 你是谁 | 先读什么 | 你负责的模块 | 当前状态 |
 | --- | --- | --- | --- |
 | Agent 开发工程师（王子璇） | [`src/agent/README.md`](src/agent/README.md) | 模块三：`src/agent/`、`src/tools/` | ✅ 已实现（8 个工具 + 手写 ReAct + 路由 + 记忆） |
-| 前端开发工程师（刘丁夺） | [`docs/开发交接指南.md`](docs/开发交接指南.md) 第五节 | 模块四：`src/frontend/`、`src/observability/` | 🚧 待开发 |
+| 前端开发工程师（刘丁夺） | [`docs/开发交接指南.md`](docs/开发交接指南.md) 第五节 | 模块四：`src/frontend/`、`src/observability/` | ✅ 已实现（三栏界面 + 轨迹树 + 健康检查） |
 | 后端开发工程师（李俊贤） | [`docs/技术设计文档.md`](docs/技术设计文档.md) 第 0 节 | 模块一、二：检索层 + 生成层 | ✅ 已实现 |
-| 联合测试（三人） | [`docs/开发交接指南.md`](docs/开发交接指南.md) 第六节 | 模块五：`eval/`、`tests/` | 🟡 框架就绪，待真实数据 |
+| 联合测试（三人） | [`docs/开发交接指南.md`](docs/开发交接指南.md) 第六节 | 模块五：`eval/`、`tests/` | 🟡 语料与评测集已就绪，Agent 侧指标待补 |
 
 **交接文档**：[`docs/开发交接指南.md`](docs/开发交接指南.md) —— 环境准备（15 分钟）、项目现状、任务清单、**常见坑**（含 12 条实测踩坑记录）、交付检查清单。
 **项目方案**：[`docs/项目方案.md`](docs/项目方案.md) —— 项目背景、痛点分析、技术架构、模块划分。
@@ -94,19 +94,19 @@ production-internship/
 │   │   ├── current_time.py      #   当前时间
 │   │   ├── calculator.py        #   计算器（ast 白名单求值，路由实验必需的第 8 个工具）
 │   │   └── web_search.py        #   联网搜索（可选，离线自动禁用）
-│   ├── observability/           # 模块四 · 可观测性              🚧 待开发（后端已有部分能力）
-│   │   ├── tracer.py            #   5.4.2 推理轨迹记录
-│   │   ├── metrics.py           #   Token / 延迟 / 命中率统计
-│   │   └── health.py            #   健康检查接口
-│   └── frontend/                # 模块四 · 前端                  🚧 待开发
-│       ├── app.py               #   Streamlit 入口
-│       ├── components/          #   文档管理面板 / 对话窗口 / 轨迹树
+│   ├── observability/           # 模块四 · 可观测性              ✅ 已实现
+│   │   ├── tracer.py            #   5.4.2 推理轨迹记录（内存环形缓冲 + JSONL 持久化）
+│   │   ├── metrics.py           #   Token / 延迟 / 工具成功率 / 停止原因聚合
+│   │   └── health.py            #   健康检查（设备 / Ollama / Embedding / 向量库 / Agent）
+│   └── frontend/                # 模块四 · 前端                  ✅ 已实现
+│       ├── app.py               #   Streamlit 入口（三栏编排 + 会话管理）
+│       ├── components/          #   chat.py 流式对话 / sidebar.py 文档管理+健康 / trace.py 轨迹树
 │       └── assets/              #   样式与静态资源
 │
 ├── scripts/                     # 可执行脚本（验证 / 数据准备 / 统计）
 │   ├── verify_backend.py        #   后端离线链路验证（不需要模型，10 个环节）
 │   ├── verify_agent.py          #   ★ 模块三 Agent 端到端验证（47 项，可接真实模型）
-│   ├── build_index.py           #   ★ 建/刷新 data/vectorstore（Agent 与前端共用）
+│   ├── build_index.py           #   ★ 建/刷新 data/vectorstore（Agent 与前端共用，支持 --rebuild）
 │   ├── verify_backend_gpu.py    #   真实模型 + GPU 验证（8 项，支持 --llm-model）
 │   ├── verify_pdf_backends.py   #   PDF 三后端对比报告（自包含样本生成）
 │   ├── verify_ocr_value.py      #   量化 OCR 带来的内容增长
@@ -127,14 +127,15 @@ production-internship/
 │   └── logs/                    #   请求日志（运行产物，不入库）
 │
 ├── eval/                        # 模块五 · 评测（三人联合负责）
-│   ├── dataset/                 #   5.5.1 50+ 问答对评测集（待标注）
+│   ├── dataset/                 #   5.5.1 评测集：55 条问答对 + 语料清单 papers.md
 │   ├── scripts/                 #   5 个评测脚本（检索/Embedding/RAG/答案质量/语料生成）
 │   ├── results/                 #   评测结果与图表（自动生成）
 │   └── bad_cases/               #   5.5.3 Bad Case 分类与根因分析
 │
-├── tests/                       # 测试（323 项通过 / 0 失败，约 25 秒）
+├── tests/                       # 测试（403 项通过 / 0 失败，约 32 秒）
 │   ├── unit/                    #   检索 / 切分 / 向量库 / 引用 / 缓存 / OCR / GPU 后端
 │   │                            #   + test_tools.py / test_agent.py（模块三，164 项）
+│   │                            #   + test_observability.py / test_frontend_trace.py（模块四，14 项）
 │   └── e2e/                     #   5.4.4 端到端联调与边缘场景
 │
 ├── pytest.ini                   # pytest 配置（临时目录指向工作区）
@@ -152,16 +153,17 @@ python scripts/stats_code.py      # 一键统计
 
 | 类别 | 文件数 | 总行数 | 非空行 |
 | --- | --- | --- | --- |
-| 核心代码 `src/` | 46 | **13,652** | 11,706 |
-| 测试 `tests/` | 9 | 3,105 | 2,544 |
-| 脚本 `scripts/` | 15 | 2,979 | 2,524 |
+| 核心代码 `src/` | 54 | **15,193** | 13,008 |
+| 测试 `tests/` | 11 | 3,445 | 2,825 |
+| 脚本 `scripts/` | 16 | 3,191 | 2,707 |
 | 评测 `eval/` | 5 | 1,999 | 1,696 |
-| 文档 `docs/` + 各模块 README | 23 | 3,149 | 2,385 |
-| 配置与其他 | 11 | 495 | 421 |
-| **合计** | **109** | **25,379** | **21,276** |
+| 文档 `docs/` + 各模块 README | 23 | 3,364 | 2,553 |
+| 配置与其他 | 8 | 382 | 330 |
+| 评测报告（`eval/results` 入库文件） | 4 | 163 | 131 |
+| **合计** | **121** | **27,737** | **23,250** |
 
-`src/` 含 **640 个函数**、**95 个类**。按模块分：模块一 4,841 行 ｜ 模块二 2,690 行 ｜
-**模块三 5,552 行（已实现）** ｜ 模块四 61 行（待开发）｜ 模块五 5,482 行 ｜ 公共 875 行。
+`src/` 含 **690 个函数**、**97 个类**。按模块分：模块一 5,000 行 ｜ 模块二 2,690 行 ｜
+**模块三 5,680 行（已实现）** ｜ **模块四 1,334 行（已实现）** ｜ 模块五 6,062 行 ｜ 公共 883 行。
 
 ## 三、小组角色与模块对应
 
@@ -174,27 +176,31 @@ python scripts/stats_code.py      # 一键统计
 
 > **新成员请先读 [`docs/开发交接指南.md`](docs/开发交接指南.md)** —— 含环境准备、
 > 项目现状、你的任务清单、常见坑与交付检查清单。
-> 模块一、模块二（后端）与**模块三（Agent 决策层）**已完成；模块四（前端）待开发。
+> 模块一、模块二（后端）、**模块三（Agent 决策层）**与**模块四（前端 + 可观测性）**均已完成。
 
 ## 四、交付物与目录对照
 
 | 序号 | 交付物 | 对应位置 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | `src/`（后端 8,220 行 + Agent 层 5,552 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 323 项测试全通过；前端待开发 |
-| 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 后端实测数据已填写；语料需换真实论文，Agent 指标待测 |
-| 3 | 技术设计文档 | `docs/技术设计文档.md` | 🟡 后端与 Agent 已定稿（含 13+6 条踩坑与决策记录）；前端待补 |
-| 4 | 演示 PPT | `docs/演示PPT/` | 🚧 待制作 |
-| 5 | 用户使用手册 | `docs/用户使用手册.md` | 🟡 安装部署与 FAQ 已就绪，界面说明待补截图 |
+| 1 | 完整代码仓库 | `src/`（后端 7,690 行 + Agent 5,680 行 + 前端 1,334 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 403 项测试全通过；Docker 构建待验证 |
+| 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 后端与检索实测数据已填（16 篇真实语料 + 55 问答对）；Agent 侧指标与人工评分待补 |
+| 3 | 技术设计文档 | `docs/技术设计文档.md` | ✅ 后端 / Agent / 前端均已定稿（含踩坑与决策记录） |
+| 4 | 演示 PPT | `docs/演示PPT/演示PPT.pptx`（生成脚本 `scripts/make_ppt.py`） | ✅ 已生成 |
+| 5 | 用户使用手册 | `docs/用户使用手册.md` | ✅ 部署 / FAQ / 界面截图已齐 |
 
 ## 五、当前进度
 
-后端工程师负责的**模块一（检索层）+ 模块二（生成层）已完成**（8,220 行核心代码、159 项测试），
+后端工程师负责的**模块一（检索层）+ 模块二（生成层）已完成**（7,690 行核心代码），
 可在无模型、无网络的离线环境下完整运行；同时已接入 OCR 并完成真实语料（1263 页）验证。
 
-Agent 开发工程师负责的**模块三（Agent 决策层）已完成**（5,552 行核心代码）：
+Agent 开发工程师负责的**模块三（Agent 决策层）已完成**（5,680 行核心代码）：
 8 个可调用工具、手写 ReAct 循环（未用 LangChain 高层封装）、工具路由、
 并行调用与错误恢复、会话记忆管理，**164 项新增测试 + 47 项端到端检查全部通过**。
-全量回归：**323 项测试全部通过（0 失败 / 0 跳过）**。
+
+前端工程师负责的**模块四（前端 + 可观测性）已完成**（1,334 行核心代码）：
+Streamlit 三栏界面（文档管理 / 流式对话 / 推理轨迹树）、会话管理、健康检查面板，
+外加不依赖 Streamlit 的可观测层（`TraceRecorder` / `MetricsCollector` / `health_check`）。
+全量回归：**403 项测试全部通过（0 失败 / 0 跳过）**。
 
 > 跳过多寡取决于本机是否已缓存语义模型与安装 OCR 依赖：未缓存 `BAAI/bge-small-zh-v1.5`、
 > 未安装 `rapidocr-onnxruntime` 时会有 10 项跳过（7 + 3，见
@@ -202,7 +208,7 @@ Agent 开发工程师负责的**模块三（Agent 决策层）已完成**（5,55
 > 本机两者齐备，故 10 项均实际执行并通过。
 
 ```bash
-# 1. 运行全部测试（本机：323 项通过 / 0 跳过）
+# 1. 运行全部测试（本机：403 项通过 / 0 跳过）
 python -m pytest tests/
 
 # 2. 后端离线端到端验证（10 个环节，不需要模型）
@@ -214,6 +220,7 @@ python scripts/verify_agent.py --llm local --verbose   # 接本地小模型跑�
 
 # 4. 建/刷新索引（Agent 工具与前端默认读取 data/vectorstore）
 python scripts/build_index.py
+python scripts/build_index.py --rebuild    # 换 Embedding 模型后必须全量重建（维度会变）
 
 # 5. 真实模型 + GPU 验证（8 项；无 GPU 时用 --llm-model qwen2.5:1.5b）
 python scripts/verify_backend_gpu.py
@@ -228,10 +235,13 @@ python scripts/verify_ocr_value.py
 python scripts/probe_real_pdfs.py
 
 # 9. 检索对比实验（分块策略表 + 检索三档表）
-python -m eval.scripts.eval_retrieval --data data/raw
+python -m eval.scripts.eval_retrieval --data data/raw --qa eval/dataset/qa_pairs.jsonl --rebuild
 
 # 10. RAG 端到端评测
 python -m eval.scripts.eval_rag --llm ollama
+
+# 11. 启动前端（三栏界面；需先安装 streamlit）
+streamlit run src/frontend/app.py
 ```
 
 ### 已实现的能力
@@ -249,6 +259,8 @@ python -m eval.scripts.eval_rag --llm ollama
 | **Agent 决策** | **手写 ReAct 循环**（JSON 协议 + 文本格式兜底 + 解析失败自愈）、**工具路由**（算术/时间类问题跳过推理，推理 Token = 0）、**并行工具调用**、**错误恢复**（超时/重试/替代工具/死循环终止） |
 | **工具集** | **8 个工具**：知识库检索（answer/context 双模式）、论文元信息、论文对比、关键词提取、结构化摘要、当前时间、计算器、联网搜索（离线自动禁用） |
 | **记忆管理** | 会话隔离、滑动窗口 Token 裁剪、对话摘要压缩（LLM / 离线抽取式双路径，来源可查） |
+| **前端界面** | Streamlit 三栏（文档管理 + 健康状态 / 流式对话 + 引用 / 推理轨迹树 + Token 指标）、会话新建切换清空、文档上传删除与增量·全量重建索引 |
+| **可观测层** | `TraceRecorder`（内存环形缓冲 + JSONL 持久化）、`MetricsCollector`（Token / 延迟 / 工具成功率 / 停止原因）、`health_check`（设备 / Ollama 模型是否真装 / Embedding / 向量库维度兼容性 / Agent 工具），**不依赖 Streamlit，CLI 与评测脚本可复用** |
 | 评测 | Hit@k / MRR / Recall / Precision / NDCG、引用准确性筛查、忠实度粗筛、人工评分表导出 |
 
 ### 实测能力数据（真实语料 1263 页 / 16 个 PDF）
@@ -262,7 +274,8 @@ python -m eval.scripts.eval_rag --llm ollama
 | OCR 价值 | 单个文件 **1,752 → 30,119 字符（+1619%）**，112/122 页需 OCR |
 | 图片型 PDF | 不 OCR 时内容完全缺失；OCR 后可检索到 `stride`、`Pooling`、`filter` 等 |
 | GPU 加速 | 编码 **14.4×**（422 段/s vs CPU 29 段/s） |
-| 检索质量 | MRR 0.8794 → 0.9314 → **1.0000**（三档递进） |
+| 检索质量 | MRR 0.8794 → 0.9314 → **1.0000**（三档递进，语义模型环境） |
+| 检索质量（真实语料 17 篇 / 1944 块 / 55 问答对） | Hit@5 **0.7250 → 0.8250 → 0.9250**，MRR 0.5708 → 0.6833 → **0.8146**（离线哈希 Embedding 下的链路验证，见 [`docs/系统评测报告.md`](docs/系统评测报告.md) 第 3.0 节） |
 | 答案质量 | 正确性 **4.778/5**、完整性 **4.889/5**（推理性最低 4.2，体现评测区分度） |
 
 ### 离线可运行的原因
@@ -271,6 +284,10 @@ python -m eval.scripts.eval_rag --llm ollama
 缺失时自动降级：
 
 - 无语义模型 → 离线哈希 Embedding（`is_semantic=False`，只做词形匹配，**不冒充语义检索**）
+- Ollama 服务在、但要用的 Embedding 模型没 pull → 同样降级为离线哈希，并把
+  `ollama pull <模型>` 的修复指引直接显示到前端「系统状态」面板（**不再抛 404 崩掉 RAG 链路**）
+- 索引维度与当前 Embedding 维度不一致 → 报出可读错误并提示
+  `python scripts/build_index.py --rebuild`（不再是一句裸的 `AssertionError`）
 - 无交叉编码器 → 启发式 `LexicalReranker`
 - 无本地大模型 → `ExtractiveGenerator`（严格只用给定资料、如实标注引用，作为对照基线）
 - 无 OCR 依赖 → 跳过图片型页面并在备注中说明（不静默丢内容）
@@ -302,24 +319,30 @@ ollama pull qwen2.5:1.5b
 #        LLM_PROVIDER=local、LLM_LOCAL_MODEL=<权重目录>
 #    4c) 都不装：生成侧自动退化为离线抽取式（链路仍可完整验证）
 
-# 5. 验证环境（本机：321 passed / 10 skipped）
+# 5. 验证环境（本机：403 passed / 0 skipped）
 python -m pytest tests/
 python scripts/verify_backend.py        # 后端离线链路验证（不需要模型）
 python scripts/verify_agent.py          # 模块三 Agent 端到端验证（47 项，不需要模型）
 
 # 6. 建索引 + 检索（真实语料）；Agent 工具与前端默认读 data/vectorstore
 python scripts/build_index.py
-python -m eval.scripts.eval_retrieval --data data/raw     # 检索三档对比表
+# 检索三档对比表（--qa 指向 55 条评测集，--rebuild 避免增量状态不一致）
+python -m eval.scripts.eval_retrieval --data data/raw --qa eval/dataset/qa_pairs.jsonl --rebuild
 
 # 7. Agent 问答（命令行快速体验）
 python -c "from src.agent import build_agent; print(build_agent().run('ViT 用了多大的 patch？').trace_text())"
 
-# 8. 启动应用（需先实现 src/frontend/app.py）
+# 8. 启动前端三栏界面（地址 http://localhost:8501）
 streamlit run src/frontend/app.py
 ```
 
-> ⚠️ 第 8 步目前**会失败** —— `src/frontend/app.py` 尚未实现（刘丁夺负责），
-> 因此 `deploy/Dockerfile` 的启动命令也不可用。
+> ℹ️ **首次启动前请确认 Embedding 后端可用**：默认 `EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5`
+> —— **要写 HuggingFace 仓库全名**，写 Ollama 短名（`bge-large-zh`）会让"本地已缓存的模型"
+> 判定不出来 → 转向 Ollama → 也没有 → 静默降级为离线哈希（这正是早期踩过的坑）。
+> 本机已缓存该权重且 `transformers` 可用，因此**无需任何下载即可用上真语义检索**，
+> 左栏「系统状态」会显示 ✅。若确实降级为哈希，务必 `python scripts/build_index.py --rebuild`
+> 让索引维度与当前后端一致，否则向量检索会报维度不一致。
+> `deploy/Dockerfile` 的启动命令已可用（`src/frontend/app.py` 已实现），镜像构建待验证。
 
 ## 七、提交规范
 

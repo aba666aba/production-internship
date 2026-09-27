@@ -2,6 +2,18 @@
 
 > 本目录存放评测脚本输出的原始数据与图表（`*.json` / `*.csv` / `*.png` 已在 `.gitignore` 中忽略）。
 
+## 已入库的文件（队友 clone 后即可直接查看）
+
+| 文件 | 内容 |
+| --- | --- |
+| `retrieval_comparison.md` | 检索三档对比的 Markdown 报告（真实语料 17 篇 / 1944 块 / 55 问答对）—— `docs/系统评测报告.md` 第 3.0 节数字的**直接来源** |
+| `llm_path_comparison.json` | 模型加载路径对比的原始数据（体积小，与性能结论直接相关） |
+
+> ⚠️ `retrieval_comparison.md` 是唯一放行的 `*_comparison.md`：其余 `*.json` / `*.csv` /
+> `*_evaluation.md` 仍被忽略（体积大、每跑一次都变）。复现请按
+> [`docs/系统评测报告.md`](../../docs/系统评测报告.md) 第 3.0 节的命令，
+> **必须带 `--qa eval/dataset/qa_pairs.jsonl --rebuild`**，否则会退回 12 条内置评测集或得到空结果。
+
 ## 建议命名
 
 | 文件 | 内容 |

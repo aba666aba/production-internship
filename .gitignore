@@ -64,6 +64,9 @@ eval/_work/
 !eval/**/README.md
 # 例外：模型路径对比的原始数据体积小，且与性能结论直接相关，保留入库
 !eval/results/llm_path_comparison.json
+# 例外：检索三档对比的 Markdown 只有几 KB，是 `docs/系统评测报告.md` 正文数字的
+# 直接来源。此前被忽略，导致队友 clone 后只有文档里的数字、拿不到产物（实测踩坑）。
+!eval/results/retrieval_comparison.md
 .pytest_tmp/
 data/cache/
 data/logs/
