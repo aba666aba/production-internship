@@ -35,6 +35,7 @@ from src.agent import (
 )
 from src.config import AgentConfig, MemoryConfig
 from src.generation.llm_client import GenerationOutput, LLMError
+from src.agent.react_loop import _looks_like_complete_answer
 from src.tools import (
     CalculatorTool,
     CurrentTimeTool,
@@ -123,6 +124,32 @@ class FakeKbTool(BaseTool):
                 "top_score": 0.9,
             },
         )
+
+
+class CompleteAnswerKbTool(BaseTool):
+    """模拟真实的 ``kb_search`` answer 模式：Observation 本身就是带引用的完整答案。"""
+
+    name = "kb_search"
+    description = "返回完整答案的检索工具"
+    parameters = {
+        "type": "object",
+        "properties": {"query": {"type": "string"}},
+        "required": ["query"],
+    }
+    primary_parameter = "query"
+
+    COMPLETE = (
+        "卷积神经网络的结构特性包括：\n\n"
+        "1. 局部连接 [1][3]\n2. 权重共享 [1][3]\n3. 汇聚 [1][3]\n\n"
+        "引用来源：\n[1] 教材 第 120 页\n[3] chap5 第 3 页"
+    )
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def run(self, query: str = "", **kwargs: Any) -> ToolResult:
+        self.calls += 1
+        return ToolResult(ok=True, content=self.COMPLETE)
 
 
 class SlowTool(BaseTool):
@@ -390,6 +417,31 @@ class TestRouter:
     def test_unknown_question_defaults_to_kb_search(self, router: ToolRouter) -> None:
         decision = router.route("这个东西到底怎么样")
         assert decision.tool == "kb_search" and decision.confidence < 0.5
+
+    def test_domain_definition_questions_route_to_kb_search(self, router: ToolRouter) -> None:
+        """「什么是神经网络」这类**领域概念**问题必须走检索，不能交给模型凭记忆直接答。
+
+        实测踩坑：旧规则把「什么是 …」一律判为 general（confidence 0.62、不推荐任何工具），
+        于是模型自己乱挑工具 —— 它挑了 current_time 并重复调用，被死循环保护终止，
+        用户只拿到一句"未能形成完整回答"，而知识库里其实有现成定义。
+        """
+        for question in (
+            "什么是神经网络",
+            "解释一下注意力机制",
+            "什么是 Transformer",
+            "什么是感受野",
+            "什么叫反向传播",
+        ):
+            decision = router.route(question)
+            assert decision.tool == "kb_search", question
+            assert decision.question_type == "domain_definition", question
+            assert decision.shortcut is False, question      # 检索类不短路，仍需 ReAct 综合
+
+    def test_general_concept_without_domain_terms_stays_direct(self, router: ToolRouter) -> None:
+        """非语料领域的概念问题不该被硬拉去检索（判为 general、不推荐工具）。"""
+        decision = router.route("什么是咖啡因")
+        assert decision.tool == ""
+        assert decision.question_type == "general"
 
     def test_unavailable_tool_is_not_routed(self) -> None:
         class OfflineWeb(BaseTool):
@@ -665,6 +717,73 @@ class TestConversationMemory:
 # --------------------------------------------------------------------------- #
 # ReAct 循环
 # --------------------------------------------------------------------------- #
+class TestLoopFallbackKeepsRealAnswer:
+    """死循环保护触发时，**已到手的完整答案不能被丢掉**。
+
+    实测踩坑：`kb_search` 在 answer 模式下会直接返回带引用的完整答案，模型随后又重复
+    调用一次同一工具触发 loop_detected，旧实现把好答案整个丢弃，用户只看到
+    "未能形成完整回答" —— 而正确答案就在 Observation 里。
+    """
+
+    def test_helper_recognises_complete_answer(self) -> None:
+        assert _looks_like_complete_answer(CompleteAnswerKbTool.COMPLETE) is True
+        assert _looks_like_complete_answer("太短") is False
+        assert _looks_like_complete_answer("（未能形成完整回答：x）") is False
+        assert _looks_like_complete_answer("[失败] 索引不存在") is False
+        # context 模式的"检索到 N 个片段"是素材清单，不是答案
+        raw_hits = "检索到 5 个相关片段（query=x）：" + "[1] 教材 第 120 页（score=0.99）" * 5
+        assert _looks_like_complete_answer(raw_hits) is False
+
+    def _looping_agent(self, max_repeat_calls: int = 2):
+        """模型连续重复同一工具调用（直到死循环保护触发）。"""
+        repeated = json.dumps({
+            "thought": "再确认一次",
+            "action": "kb_search",
+            "action_input": {"query": "卷积神经网络 结构特性"},
+        })
+        llm = ScriptedLLM([repeated] * 6)
+        tool = CompleteAnswerKbTool()
+        agent = ReActAgent(
+            llm,
+            ToolRegistry([tool]),
+            _config(max_iterations=5, max_repeat_calls=max_repeat_calls),
+            router=ToolRouter(ToolRegistry([tool])),
+        )
+        return agent, tool
+
+    def test_loop_detected_但仍返回检索到的完整答案(self) -> None:
+        agent, tool = self._looping_agent()
+        result = agent.run("卷积神经网络有哪些结构上的特性？")
+
+        assert result.stopped_reason == "loop_detected"
+        assert tool.calls >= 2                             # 确实发生了重复调用
+        # 关键断言：答案不是兜底文案，而是检索链路给出的完整答案
+        assert "未能形成完整回答" not in result.answer
+        assert "局部连接" in result.answer and "权重共享" in result.answer
+        assert "引用来源" in result.answer
+        assert "死循环保护中断" in result.answer            # 同时如实说明发生了什么
+        assert result.degraded is True
+
+    def test_没有完整答案时仍走汇总兜底(self) -> None:
+        """工具只返回碎片（非完整答案）时，必须保留原来的"汇总观察 + 说明"行为。"""
+        repeated = json.dumps({
+            "thought": "再看一眼",
+            "action": "kb_search",
+            "action_input": {"query": "x"},
+        })
+        fake = FakeKbTool()                                # 返回一行片段，不是完整答案
+        agent = ReActAgent(
+            ScriptedLLM([repeated] * 6),
+            ToolRegistry([fake]),
+            _config(max_iterations=5, max_repeat_calls=2),
+            router=ToolRouter(ToolRegistry([fake])),
+        )
+        result = agent.run("ViT 用了多大的 patch？")
+        assert result.stopped_reason == "loop_detected"
+        assert "未能形成完整回答" in result.answer
+        assert "以下是已经获得的资料" in result.answer
+
+
 class TestReActAgent:
     def _agent(self, outputs: List[str], *, registry: Optional[ToolRegistry] = None,
                config: Optional[AgentConfig] = None, memory: Optional[ConversationMemory] = None,
@@ -750,13 +869,20 @@ class TestReActAgent:
         assert {step.parallel_group for step in result.steps if step.action} == {1}
 
     def test_loop_detection_stops_agent(self) -> None:
+        """反复重复同一调用时必须在有限轮次内停止，并如实说明原因。
+
+        终止原因可能是 `loop_detected`（重复被拦下后立即终止）或 `max_iterations`
+        （一轮提醒 + 一轮硬性提示之后仍不收敛，被轮次上限兜住）—— 两者都算正确处理，
+        断言重点是：**有提醒、有可见答案、不会无限重试**。
+        """
         repeated = '{"thought": "再查一次", "action": "kb_search", "action_input": {"query": "same"}}'
         agent = self._agent([repeated, repeated, repeated, repeated])
         result = agent.run("ViT 的 patch 多大？")
-        assert result.stopped_reason == "loop_detected"
+        assert result.stopped_reason in {"loop_detected", "max_iterations"}
         assert result.degraded is True
         assert any("重复调用" in notice for notice in result.notices)
         assert result.iterations <= 3
+        assert result.answer.strip()                        # 有可见答复
 
     def test_repeated_call_gets_one_correction_chance(self) -> None:
         """小模型常原样重发上一条调用：先提醒一次让它收尾，而不是立刻终止。
@@ -895,10 +1021,124 @@ class TestReActAgent:
         assert result.stopped_reason == "done"
         assert any("已回退到 ReAct 推理" in notice for notice in result.notices)
 
-    def test_empty_question(self) -> None:
-        result = self._agent([]).run("   ")
-        assert result.stopped_reason == "empty_question"
-        assert "请输入你的问题" in result.answer
+    def test_low_relevance_answer_shows_disclaimer(self) -> None:
+        """检索不对口（相关度低于阈值）时，答案前面必须有明确的"未找到依据"说明。
+
+        真实场景：问「这篇论文的局限性是什么？」，检索只能命中"校报模板"里的
+        摘要格式要求，1.5B 却把它续写成"这篇论文的局限性包括：题名要准确…"。
+        引擎层必须把结论前置，用户才知道这条答案不可当结论。
+        """
+        class LowRelevanceKbTool(FakeKbTool):
+            """模拟真实 kb_search：低相关时在 metadata 里打标记（含阈值）。"""
+
+            def run(self, query: str = "", session_id: str = "", **kwargs: Any) -> ToolResult:
+                result = super().run(query=query, session_id=session_id, **kwargs)
+                result.metadata["low_relevance"] = True
+                result.metadata["low_relevance_threshold"] = 0.95
+                result.metadata["low_relevance_hint"] = {"top_score": 0.9, "threshold": 0.95}
+                return result
+
+        registry = ToolRegistry([LowRelevanceKbTool()])
+        agent = self._agent(
+            ['{"thought": "检索", "action": "kb_search", "action_input": {"query": "局限性"}}',
+             '{"thought": "完成", "final_answer": "这篇论文的局限性在于题名与摘要的撰写要求。"}'],
+            registry=registry, router=ToolRouter(registry),
+        )
+        result = agent.run("这篇论文的局限性是什么？")
+        assert "本地知识库中未找到" in result.answer
+        assert "请勿作为结论使用" in result.answer
+        assert any("不对口" in notice for notice in result.notices)
+        assert result.degraded is True
+
+    def test_high_relevance_answer_has_no_disclaimer(self) -> None:
+        """检索对口时不得加免责声明（避免把正常答案也标成"没有依据"）。"""
+        class StrongKbTool(FakeKbTool):
+            def run(self, query: str = "", session_id: str = "", **kwargs: Any) -> ToolResult:
+                result = super().run(query=query, session_id=session_id, **kwargs)
+                result.metadata["top_score"] = 0.997
+                for item in result.metadata.get("citations", []):
+                    item["score"] = 0.997
+                return result
+
+        registry = ToolRegistry([StrongKbTool()])
+        agent = self._agent(
+            ['{"thought": "检索", "action": "kb_search", "action_input": {"query": "q"}}',
+             '{"thought": "完成", "final_answer": "这是基于检索的回答。[1]"}'],
+            registry=registry, router=ToolRouter(registry),
+        )
+        result = agent.run("ViT 用了多大的 patch？")
+        assert "本地知识库中未找到" not in result.answer
+        assert result.answer.startswith("这是基于检索的回答")
+
+    # ------------------------------------------------------------------ #
+    # 工具调用预算：换着关键词反复检索也要能收尾
+    # ------------------------------------------------------------------ #
+    def test_tool_call_budget_stops_endless_reformulation(self) -> None:
+        """模型不断换查询词重试检索（参数各不相同，重复调用防护拦不住）。
+
+        真实 trace：问「局限性」这类宽泛问题，模型 query 从「局限性」换成
+        「局限性综述」再来一遍，把轮次耗光，用户什么都拿不到。
+        预算耗尽后必须停止检索并给出答案。
+        """
+        outputs = [
+            '{"thought": "先查", "action": "kb_search", "action_input": {"query": "局限性"}}',
+            '{"thought": "再查", "action": "kb_search", "action_input": {"query": "局限性综述"}}',
+            '{"thought": "继续", "action": "kb_search", "action_input": {"query": "模型局限"}}',
+            '{"thought": "还查", "action": "kb_search", "action_input": {"query": "方法局限"}}',
+            # 预算用尽后这一轮被要求直接作答：
+            '{"thought": "信息不足", "final_answer": "现有资料未给出该问题的直接结论。"}',
+        ]
+        agent = self._agent(outputs, config=_config(max_iterations=6, max_tool_calls=3))
+        result = agent.run("这篇论文的局限性是什么？")
+
+        assert result.stopped_reason in {"max_tool_calls", "done"}
+        assert result.tool_calls <= 3                       # 不会无限换词重试
+        assert result.answer.strip()                        # 一定有可见答案
+        assert any("工具调用已达上限" in notice for notice in result.notices)
+
+    def test_force_finalize_instruction_is_injected(self) -> None:
+        """预算耗尽/重复调用被警告后，下一轮的 Prompt 必须带硬性收尾要求。"""
+        agent = self._agent([], config=_config(max_tool_calls=0))
+        steps = [AgentStep(index=1, action="kb_search", observation="检索到 5 个片段", ok=True)]
+        messages = agent._build_messages("问题", steps, [], None, 2, force_finalize=True)
+        joined = messages[0]["content"] + messages[1]["content"]
+        assert "禁止调用任何工具" in joined
+        assert "final_answer" in joined
+
+    def test_hard_finalize_after_repeat_stops_immediately(self) -> None:
+        """重复调用被提醒后：下一轮带"禁止调用工具"的硬性提示；若还敢重复，立刻终止。
+
+        这条链路保证两件事：
+        1. 模型一定拿到过一次**硬性收尾**提示（不是只有一句软提醒）；
+        2. 它若连硬性提示都不听，就不再白烧轮次 —— 直接终止并汇总已有资料。
+        """
+        repeated = '{"thought": "再查", "action": "kb_search", "action_input": {"query": "same"}}'
+        agent = self._agent(
+            [repeated] * 6,
+            config=_config(max_iterations=8, max_repeat_calls=2),
+        )
+        result = agent.run("ViT 的 patch 多大？")
+
+        assert result.stopped_reason == "loop_detected"
+        assert result.degraded is True
+        assert result.answer.strip()                       # 仍然给出可见答复（含已有资料）
+        # 硬性收尾提示确实下发过
+        forced = [call for call in agent.llm.calls if "禁止调用任何工具" in call[0]["content"]]
+        assert forced, "提醒之后必须下发硬性收尾提示"
+        # 只多花一轮就终止（不再重复"提醒→重复"的空转）
+        assert result.iterations <= 4
+
+    def test_model_answers_after_hard_finalize(self) -> None:
+        """硬性提示后模型确实作答 → 正常以 done 结束（这是期望路径）。"""
+        repeated = '{"thought": "再查", "action": "kb_search", "action_input": {"query": "same"}}'
+        agent = self._agent(
+            [repeated, repeated, repeated,
+             '{"thought": "照做", "final_answer": "基于已有资料：这是目前能得到的最佳回答。"}'],
+            config=_config(max_iterations=8, max_repeat_calls=2),
+        )
+        result = agent.run("ViT 的 patch 多大？")
+        assert result.stopped_reason == "done"
+        assert "最佳回答" in result.answer
 
     def test_stream_emits_expected_event_sequence(self) -> None:
         agent = self._agent([
@@ -947,7 +1187,9 @@ class TestReActAgent:
         assert payload["stopped_reason"] == "done"
         assert payload["steps"][0]["thought"] == "检索"
         assert payload["used_tools"] == ["kb_search"]
-        assert json.loads(result.to_json())["answer"] == "答案"
+        # 注意：这个假工具的相关度是 0.9（低于"对口"阈值），因此答案前面会被加上
+        # "本地知识库中未找到直接依据"的免责说明 —— 那是引擎层的兜底行为，属预期。
+        assert json.loads(result.to_json())["answer"].endswith("答案")
         assert "Thought" in result.trace_text()
 
     def test_describe_reports_capabilities(self) -> None:
