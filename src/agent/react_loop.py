@@ -50,7 +50,56 @@ from src.tools.base import ToolRegistry, ToolResult
 # --------------------------------------------------------------------------- #
 # 数据模型
 # --------------------------------------------------------------------------- #
-STOP_REASONS = ("done", "max_iterations", "loop_detected", "error", "routed", "empty_question")
+STOP_REASONS = ("done", "max_iterations", "max_tool_calls", "loop_detected", "error",
+                "routed", "empty_question")
+
+
+def _citation_to_dict(citation: "Citation | Dict[str, Any]") -> Dict[str, Any]:
+    """引用既可能是 ``Citation`` 对象，也可能已是 dict（前端/评测回传）。
+
+    之前直接调 ``c.to_dict()``，遇到 dict 会抛 ``AttributeError`` ——
+    轨迹持久化（``TraceRecorder``）与前端结果面板都会因此整条失败。
+    """
+    if isinstance(citation, dict):
+        return dict(citation)
+    to_dict = getattr(citation, "to_dict", None)
+    if callable(to_dict):
+        return dict(to_dict())
+    return {"label": str(citation)}
+
+
+def _looks_like_complete_answer(text: str) -> bool:
+    """粗略判断一段工具 Observation 是否**已经是完整答案**（可直接当最终答案用）。
+
+    判据取保守组合：有足够长度 + 有段落/条目结构或明确答句开头，且不是错误文案。
+    宁可判否（退回"汇总观察"路径），也不要错把碎片当答案。
+    """
+    text = (text or "").strip()
+    if len(text) < 80:
+        return False
+    if text.startswith(("（", "[失败]", "错误")) or "Traceback" in text:
+        return False
+    # context 模式/降级路径的"素材清单"不是答案：它们的开头是固定话术，
+    # 直接当答案会把原始片段吐给用户（实测踩过：答案变成"检索到 5 个相关片段…"）
+    if text.startswith(("检索到", "知识库中没有检索到", "以下是检索到")):
+        return False
+    structured = "\n" in text or any(mark in text for mark in ("[1]", "1.", "1、", "**"))
+    conclusive = any(
+        phrase in text
+        for phrase in ("包括", "是指", "是一种", "分为", "步骤如下", "结论", "主要")
+    )
+    return structured and conclusive
+
+
+#: 答案里已含这些措辞 → 说明模型自己承认"找不到依据"，引擎不必再加免责声明
+_NO_EVIDENCE_MARKERS = (
+    "未找到", "没有找到", "无法确定", "知识库中没", "无直接依据", "没有相关", "未提及",
+)
+
+
+def _admits_no_evidence(answer: str) -> bool:
+    """答案里是否已经承认"找不到依据"（用于避免重复追加说明）。"""
+    return any(marker in (answer or "") for marker in _NO_EVIDENCE_MARKERS)
 
 
 @dataclass
@@ -143,7 +192,7 @@ class AgentResult:
             "total_tokens": self.total_tokens,
             "elapsed_ms": round(self.elapsed_ms, 1),
             "route": self.route,
-            "citations": [c.to_dict() for c in self.citations],
+            "citations": [_citation_to_dict(c) for c in self.citations],
             "degraded": self.degraded,
             "notices": list(self.notices),
             "tool_calls": self.tool_calls,
@@ -652,6 +701,9 @@ class ReActAgent:
         route_payload: Optional[Dict[str, Any]] = None
         guard = RepeatedCallGuard(self.config.max_repeat_calls)
         loop_warned = False
+        finalize_forced = False     # 是否已经下发过"禁止调用工具、直接作答"的硬性提示
+        tool_calls = 0          # 循环内实时累计，用于「工具调用预算」判定
+        low_relevance_strikes = 0   # 连续"检索不对口"次数（用于提前收敛）
         llm_name = getattr(self.llm, "name", type(self.llm).__name__)
 
         # ---- 0. 空问题 ----
@@ -716,7 +768,23 @@ class ReActAgent:
         if stopped != "routed":
             for iteration in range(1, self.config.max_iterations + 1):
                 iterations = iteration
-                messages = self._build_messages(question, steps, memory_context, decision, iteration)
+                # 本轮开始时是否已处于"硬性收尾"状态（用于区分"这一轮刚下发提示"
+                # 与"上一轮已经提示过、这一轮还敢要工具"两种情况）
+                forced_before_turn = finalize_forced
+                force_finalize = (
+                    finalize_forced
+                    or loop_warned
+                    or low_relevance_strikes >= 2
+                    or tool_calls >= self.config.max_tool_calls
+                )
+                messages = self._build_messages(
+                    question, steps, memory_context, decision, iteration,
+                    force_finalize=force_finalize,
+                )
+                if force_finalize:
+                    # 记录"硬性提示已经下发"：此后若模型**仍然**重复调用工具，
+                    # 就说明它连"必须作答"都做不到，可以立即终止而不再消耗轮次。
+                    finalize_forced = True
                 try:
                     output = self.llm.generate(
                         messages,
@@ -766,8 +834,8 @@ class ReActAgent:
                     yield AgentEvent(kind="thought", text=parsed.thought)
 
                 if calls and all(guard.is_repeating(call) for call in calls):
-                    # 先给一次纠正机会：小模型常原样重发上一次调用，直接终止会白白
-                    # 丢掉已经拿到的资料。只有"提醒之后仍然重复"才判定死循环。
+                    # 命中"同一调用重复"：先提醒一次（并让后续轮次带硬性收尾提示），
+                    # 再放一轮；若硬性提示之后依然重复，立即终止，不再白烧轮次。
                     if not loop_warned and iteration < self.config.max_iterations:
                         loop_warned = True
                         warning = self._loop_warning(calls)
@@ -779,10 +847,34 @@ class ReActAgent:
                         notices.append(warning)
                         yield AgentEvent(kind="error", text=warning, step=step)
                         continue
-                    stopped = "loop_detected"
+                    if forced_before_turn:
+                        stopped = "loop_detected"
+                        degraded = True
+                        notices.append("硬性收尾提示后仍在重复调用，已停止检索并强制作答。")
+                        answer = self._fallback_answer(steps, reason="硬性收尾后仍重复调用")
+                        yield AgentEvent(kind="error", text=notices[-1])
+                        break
+                    # 已提醒过但硬性提示才刚下发：放行这一轮，让它按硬性要求作答
+                    notices.append("重复调用未停止，已要求模型本轮直接作答（禁止再调用工具）。")
+                    continue
+
+                # 4.3.1 工具调用预算：换着关键词反复检索也要能收尾。
+                # 实测：问「局限性」这类宽泛问题时，模型 query 一路从「局限性」换到
+                # 「局限性综述」，参数各不相同 —— 重复调用防护拦不住，于是把轮次耗光；
+                # 小模型还常在此时输出"合法 JSON 但既无 action 也无 final_answer"，
+                # 进一步把轮次浪费掉。达到预算即强制收尾。
+                if tool_calls >= self.config.max_tool_calls:
+                    stopped = "max_tool_calls"
                     degraded = True
-                    notices.append(guard.describe() or "检测到重复调用，已强制终止")
-                    answer = self._fallback_answer(steps, reason="检测到重复调用，已强制终止")
+                    notices.append(
+                        f"工具调用已达上限（{self.config.max_tool_calls} 次），停止检索并强制作答。"
+                    )
+                    if self.config.force_final_on_max_iterations:
+                        answer, extra_prompt, extra_completion = self._force_final(question, steps)
+                        prompt_tokens += extra_prompt
+                        completion_tokens += extra_completion
+                    if not answer:
+                        answer = self._fallback_answer(steps, reason="工具调用达上限")
                     yield AgentEvent(kind="error", text=notices[-1])
                     break
 
@@ -810,8 +902,17 @@ class ReActAgent:
                         text=step.observation if step.ok else f"[失败] {step.error}",
                         step=step,
                     )
+                tool_calls += len(executions)          # 实际执行的工具调用数（受预算约束）
 
-                if any(guard.is_repeating(call) for call in calls):
+                # 连续两次"检索不对口"就不再让它换关键词重试：模型已经被告知要如实说明，
+                # 继续重试只会白烧轮次（实测：问「局限性」时会连试 3 次不同措辞）。
+                if any((step.metadata or {}).get("low_relevance") for step in steps[-len(executions):]):
+                    low_relevance_strikes += 1
+                else:
+                    low_relevance_strikes = 0
+
+                if not finalize_forced and any(guard.is_repeating(call) for call in calls):
+                    # 同上（这条路径已经实际执行过调用，Observation 已在轨迹里）
                     if not loop_warned and iteration < self.config.max_iterations:
                         loop_warned = True
                         warning = self._loop_warning(calls)
@@ -859,8 +960,17 @@ class ReActAgent:
             )
 
         citations = self._collect_citations(steps)
+        low_relevance_notice = self._low_relevance_notice(steps)
+        if low_relevance_notice:
+            notices.append(low_relevance_notice)
+            degraded = True
+        # 最终计数以轨迹为准（循环内那个计数只用于调用预算判定）
         tool_calls = sum(1 for step in steps if step.is_tool_call)
         tool_failures = sum(1 for step in steps if step.is_tool_call and not step.ok)
+
+        # 方案一兜底：完全没有高相关证据时，把"未找到依据 + 命中候选"前置到答案最前面，
+        # 避免小模型写出"我需要进一步检索…"这类计划式回答让用户以为有资料。
+        answer = self._no_evidence_message(steps, answer)
 
         result = AgentResult(
             question=question,
@@ -909,10 +1019,22 @@ class ReActAgent:
         memory_context: Sequence[Mapping[str, str]],
         decision: Optional[RoutingDecision],
         iteration: int = 1,
+        *,
+        force_finalize: bool = False,
     ) -> List[Dict[str, str]]:
         system = self.system_prompt
         if decision is not None and self.router is not None:
             system += f"\n\n## 五、路由提示（可覆盖）\n{self.router.prompt_hint(decision)}"
+        if force_finalize:
+            # 已经提示过"别再重复调用"或工具预算耗尽：本轮必须给答案，
+            # 否则小模型会继续换关键词检索、或吐"合法 JSON 但既无 action 也无
+            # final_answer"的空转输出，把轮次和 Token 全耗光（实测踩过）。
+            system += (
+                "\n\n## 六、本轮硬性要求\n"
+                "本轮**禁止调用任何工具**，必须直接输出 final_answer 字段作答。"
+                "已有资料不足以完全回答时，也要基于已有资料给出目前能得到的最佳回答，"
+                "并明确说明还缺什么信息。"
+            )
 
         user = (
             "## 对话历史（最近）\n"
@@ -922,20 +1044,33 @@ class ReActAgent:
             "## 当前问题\n"
             f"{question}\n\n"
         )
-        user += self._finalize_nudge(steps, iteration)
+        user += self._finalize_nudge(steps, iteration, force=force_finalize)
         user += "请输出下一步的 JSON。"
         return [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ]
 
-    def _finalize_nudge(self, steps: Sequence[AgentStep], iteration: int) -> str:
+    def _finalize_nudge(
+        self,
+        steps: Sequence[AgentStep],
+        iteration: int,
+        *,
+        force: bool = False,
+    ) -> str:
         """收尾提醒：小模型（1.5B 级别）拿到工具结果后仍会反复调用工具。
 
         实测：不给提醒时 3 轮全在调工具，最后只能靠"强制收尾"再花一次生成；
         给提醒后能在一轮内收尾，既省 Token 也省时间。
         """
         has_result = any(step.ok and step.observation for step in steps)
+        if force:
+            # 硬性收尾（重复调用已提醒过 / 工具预算耗尽）：无论第几轮都必须直接作答
+            return (
+                "## 收尾提醒（硬性）\n"
+                "本轮必须输出 final_answer 作答，**不要再调用任何工具**；"
+                "信息不足时说明目前能得出什么、还缺什么。\n\n"
+            ) if has_result else ""
         if not has_result:
             return ""
         if iteration >= self.config.max_iterations:
@@ -1023,6 +1158,94 @@ class ReActAgent:
         )
 
     @staticmethod
+    def _low_relevance_notice(steps: Sequence[AgentStep]) -> str:
+        """检索不对口时给出一条显式提示（供结果与前端展示）。
+
+        为什么需要：小模型拿到"不对口"的片段后不会说"没找到"，而是把素材清单
+        当答案、或者反复换关键词重试（实测问「局限性」时两者都发生过）。
+        kb_search 已经在 Observation 里给了"坦白 + 引导"的指示，这里再把它汇总到
+        notices，让用户也能看到"这次没找到依据"，而不是以为答案是对的。
+        """
+        for step in reversed(list(steps)):
+            metadata = step.metadata or {}
+            if not metadata.get("low_relevance"):
+                continue
+            hint = metadata.get("low_relevance_hint") or {}
+            top = hint.get("top_score", metadata.get("top_score", 0.0))
+            threshold = hint.get("threshold", metadata.get("low_relevance_threshold", 0.0))
+            return (
+                f"检索结果与问题不对口（最高相关度 {float(top):.2f} < 阈值 {float(threshold):.2f}），"
+                "已要求模型如实说明知识库中没有直接依据，而不是把检索素材当答案。"
+            )
+        return ""
+
+    @staticmethod
+    def _no_evidence_message(steps: Sequence[AgentStep], answer: str) -> str:
+        """没有任何高相关证据时，给答案**前置**一句"坦白 + 引导"。
+
+        触发条件：检索过、但最高分低于"对口"阈值（等于没有任何可信依据），
+        且答案里还没承认这一点。
+
+        为什么必须在引擎层兜底：实测 1.5B 即使被明确要求"如实说明没有依据"，
+        仍会把命中片段**当成答案**续写成"这篇论文的局限性在于…"（片段其实讲的是
+        泛化理论与 NFL 定理），或者写出"我需要进一步检索论文内容以回答用户的问题"
+        这类计划式回答。用户看完根本无法判断到底有没有资料。这里把结论直接放在最前面，
+        并列出当时的命中，让用户自行判断下一步。
+        """
+        # 注意：判定"有没有依据"只看 metadata，不看 ok（降级路径 ok=False 但 metadata 完整）。
+        # 相关度取**首条命中的分数**（sources/hits[0].score），而不是整体 top_score：
+        # 实测 answer 模式下 metrics.top_score 会沿用检索阶段的分（0.92），
+        # 与真正用于引用的重排分（0.77）不一致，会让"不对口"判不出来。
+        relevant = [
+            step for step in steps
+            if step.action == "kb_search" and step.metadata
+        ]
+        if not relevant:
+            return answer                      # 没检索过就不插手
+
+        def _best_score(metadata: dict) -> Optional[float]:
+            items = list(metadata.get("sources") or metadata.get("hits") or [])
+            if items and items[0].get("score") is not None:
+                return float(items[0]["score"])
+            score = metadata.get("top_score")
+            return float(score) if score is not None else None
+
+        scores = [score for score in (_best_score(step.metadata or {}) for step in relevant)
+                  if score is not None]
+        if not scores:
+            return answer
+        threshold = float((relevant[0].metadata or {}).get("low_relevance_threshold", 0.95))
+        if max(scores) >= threshold:
+            return answer                      # 存在高相关命中 → 不动
+        # 即便模型自己承认了"答不上来"，只要原因是没有依据，也把结论前置：
+        # 用户需要知道**为什么**答不上来（知识库里没有），而不是只看到"未能形成完整回答"。
+        if _admits_no_evidence(answer) and "本地知识库中未找到" in answer:
+            return answer                      # 已经带了同样的说明，避免重复
+
+        seen: set = set()
+        top = ""
+        for step in relevant[:2]:
+            metadata = step.metadata or {}
+            # answer 模式给 sources，context 模式给 hits —— 两种都要认得
+            items = list(metadata.get("sources") or metadata.get("hits") or [])[:3]
+            for item in items:
+                name = str(item.get("source", "")).rsplit("\\", 1)[-1].rsplit("/", 1)[-1]
+                key = (name, item.get("page"))
+                if not name or key in seen:
+                    continue
+                seen.add(key)
+                top += f"\n> - 《{name}》第 {item.get('page')} 页（相关度 {item.get('score')}）"
+        disclaimer = (
+            "> ⚠️ **本地知识库中未找到与该问题直接相关的依据**"
+            "（所有检索命中的相关度均低于「对口」阈值）。以下是模型基于有限信息的回答，"
+            "**请勿作为结论使用**；建议把问题写得更具体"
+            "（指明是哪篇论文 / 哪个方法 / 哪个概念的哪个方面）。"
+        )
+        if top:
+            disclaimer += f"\n> 当时的检索命中：{top}"
+        return f"{disclaimer}\n\n{answer}".strip()
+
+    @staticmethod
     def _collect_citations(steps: Sequence[AgentStep]) -> List[Citation]:
         """把 kb_search 返回的引用汇总去重（Agent 答案同样要能溯源）。"""
         citations: List[Citation] = []
@@ -1066,14 +1289,42 @@ class ReActAgent:
         )
 
     def _fallback_answer(self, steps: Sequence[AgentStep], *, reason: str) -> str:
-        """没有最终答案时的兜底：汇总已有观察，明确说明未完成。"""
-        lines = [f"（未能形成完整回答：{reason}）"]
+        """没有最终答案时的兜底：**优先复用已经拿到的完整答案**，否则汇总观察。
+
+        为什么不能直接丢一句"未能形成完整回答"：``kb_search`` 的 answer 模式本身就会
+        返回一段**带引用的完整答案**（RAG 链路产出）。实测踩坑：模型在这之后又重复调用
+        一次同一工具、触发死循环保护，旧实现把已到手的好答案整个丢弃，用户只看到
+        "未能形成完整回答"，而正确答案其实就在 Observation 里。
+        """
         observations = [step for step in steps if step.ok and step.observation]
+        complete = [
+            step for step in observations
+            if step.action == "kb_search" and _looks_like_complete_answer(step.observation)
+        ]
+        if complete:
+            best = max(complete, key=lambda step: len(step.observation))
+            note = (
+                f"\n\n> ℹ️ 说明：模型在拿到上述答案后又重复调用了同一工具，已被死循环保护中断；"
+                f"这里直接采用检索链路的完整答案（{reason}）。"
+            )
+            return best.observation.strip() + note
+
+        lines = [f"（未能形成完整回答：{reason}）"]
         if observations:
             lines.append("")
             lines.append("以下是已经获得的资料：")
             for step in observations[-3:]:
                 lines.append(f"- [{step.action}] {step.observation[:300]}")
+            # 工具结果与问题无关时（例如模型把概念问题当成了"现在几点"），
+            # 必须让用户知道"答不上来"而不是让他以为这些资料就是答案。
+            if all(step.action in {"current_time", "calculator"} for step in observations):
+                lines.append("")
+                lines.append(
+                    "提示：本次调用的工具（"
+                    + "、".join(sorted({step.action for step in observations}))
+                    + "）与问题无关，因此没有形成答案。请换一种问法再试一次"
+                    "（例如直接问「××是什么」），或稍后重试。"
+                )
         else:
             lines.append("本次没有获得任何有效的工具结果，请检查知识库索引与模型服务是否正常。")
         return "\n".join(lines)

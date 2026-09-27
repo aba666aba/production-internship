@@ -33,6 +33,7 @@ from src.generation.citation import (
     CitationReport,
     build_citations,
     citation_footnote,
+    realign_citations,
     resolve_citations,
     strip_citation_markers,
     validate_citations,
@@ -76,6 +77,7 @@ class RagConfig:
     use_cache: bool = True
     cache_threshold: float = 0.92
     validate_citations: bool = True     # 是否自动筛查可疑引用
+    realign_citations: bool = True      # 是否把 [n] 校正为真正支撑该结论的资料
     retry_with_fallback: bool = True    # 三级降级时是否尝试备用客户端
 
     def to_dict(self) -> Dict[str, Any]:
@@ -86,8 +88,14 @@ class RagConfig:
             "temperature": self.temperature,
             "low_relevance_threshold": self.low_relevance_threshold,
             "use_cache": self.use_cache,
+            "realign_citations": self.realign_citations,
             "prompt_version": PROMPT_VERSION,
         }
+
+
+def _one_line(text: str, limit: int = 60) -> str:
+    """把多行片段压成一行（用于 notices 里显示被校正的句子）。"""
+    return " ".join((text or "").split())[:limit]
 
 
 def auto_low_threshold(retriever: HybridRetriever, config: RagConfig) -> float:
@@ -228,6 +236,61 @@ class RagPipeline:
             )
         return prompt, citations, notices, degraded
 
+    def check_citations(
+        self,
+        text: str,
+        citations: Sequence[Citation],
+    ) -> Tuple[str, List[Citation], List[str], List[Dict[str, Any]]]:
+        """对一段答案做引用校正 + 可疑引用筛查。
+
+        返回 ``(校正后的答案文本, 引用列表, 提示信息, 可疑明细)``。
+
+        **必须同时用于"新生成"和"缓存命中"两条路径**：语义缓存只存答案文本与引用，
+        如果只在生成路径做校正，缓存命中的答案是**上一次跑的旧文本**，
+        用户会看到"明明修好了却还是错编号"（实测踩过：缓存命中时整段校正被跳过）。
+        """
+        citations = list(citations)
+        notices: List[str] = []
+        suspicious: List[Dict[str, Any]] = []
+        if not text or not citations:
+            return text, citations, notices, suspicious
+
+        report = resolve_citations(text, citations, keep_uncited=True)
+
+        # 引用校正：把 [n] 改指**真正支撑该句**的资料。
+        # 只按"检索排名"给编号会出现"答案对、引用指到页首标题块"的情况
+        # （实测：首句标 [1][2]，而这两条正文只有一个"神经网络"，真正的出处是排第 3 的正文块）。
+        if self.config.realign_citations:
+            aligned_text, changes, unsupported = realign_citations(text, report.citations)
+            if changes:
+                text = aligned_text
+                report = resolve_citations(text, citations, keep_uncited=True)
+                notices.append(
+                    f"已校正 {len(changes)} 处引用编号，使其指向真正支撑该结论的资料。"
+                )
+                for change in changes:
+                    notices.append(
+                        f"　引用校正：{_one_line(change['sentence'], 40)}… {change['from']} → "
+                        f"[{change['to']}] {change['source']}"
+                    )
+            if unsupported:
+                suspicious.extend(unsupported)
+                notices.append(
+                    f"有 {len(unsupported)} 处结论未能定位到明确来源，已标记为可疑引用。"
+                )
+
+        if self.config.validate_citations:
+            # 注意用 += ：这里若写成赋值，会把上面 realign 得到的 unsupported 明细
+            # 整个覆盖掉（实测踩过：标疑信息凭空消失）
+            suspicious += validate_citations(text, report.citations)
+        if suspicious:
+            notices.append(f"检测到 {len(suspicious)} 处引用可能不准确，建议核对来源。")
+        if report.invalid_indices:
+            notices.append(
+                f"模型引用了不存在的编号 {report.invalid_indices}，已自动剔除。"
+            )
+        return text, report.citations, notices, suspicious
+
     def _collect(
         self,
         state: GenerationState,
@@ -242,20 +305,12 @@ class RagPipeline:
         error: str = "",
     ) -> RagAnswer:
         """把生成状态汇总为最终答案对象。"""
-        citations = list(citations)
+        suspicious: List[Dict[str, Any]] = []
         if citations and not degraded:
-            report = resolve_citations(state.text, citations, keep_uncited=True)
-            if self.config.validate_citations:
-                suspicious = validate_citations(state.text, report.citations)
-                if suspicious:
-                    notices.append(
-                        f"检测到 {len(suspicious)} 处引用可能不准确，建议核对来源。"
-                    )
-            citations = report.citations
-            if report.invalid_indices:
-                notices.append(
-                    f"模型引用了不存在的编号 {report.invalid_indices}，已自动剔除。"
-                )
+            state.text, citations, check_notices, suspicious = self.check_citations(
+                state.text, list(citations)
+            )
+            notices = list(notices) + check_notices
 
         metrics = GenerationMetrics(
             retrieval_ms=retrieval_ms,
@@ -279,6 +334,7 @@ class RagPipeline:
             metrics=metrics,
             degraded=degraded,
             notices=notices + ([f"模型调用异常：{error}"] if error else []),
+            suspicious=suspicious,
         )
         return answer
 
@@ -376,10 +432,18 @@ class RagPipeline:
         if cache_enabled and self.cache is not None:
             cached = self.cache.get(question)
             if cached is not None:
+                # 缓存里存的是**上一次**的答案文本与引用：必须同样过一遍引用校正，
+                # 否则修好的逻辑对缓存命中的问题完全不生效（实测踩过）。
+                cached_text, cached_citations, check_notices, cached_suspicious = (
+                    self.check_citations(
+                        cached.answer,
+                        [Citation.from_dict(c) for c in cached.citations],
+                    )
+                )
                 answer = RagAnswer(
                     question=question,
-                    answer=cached.answer,
-                    citations=[Citation.from_dict(c) for c in cached.citations],
+                    answer=cached_text,
+                    citations=cached_citations,
                     retrieval=(
                         RetrievalResult.from_dict(cached.retrieval)
                         if cached.retrieval else retrieval
@@ -392,7 +456,9 @@ class RagPipeline:
                         top_score=cached.similarity,
                         hit_count=len(cached.citations),
                     ),
-                    notices=[f"命中语义缓存（相似度 {cached.similarity:.3f}），未重新生成。"],
+                    notices=[f"命中语义缓存（相似度 {cached.similarity:.3f}），未重新生成。"]
+                    + check_notices,
+                    suspicious=cached_suspicious,
                 )
                 self.logger.log_answer(answer, session_id=session_id)
                 return answer

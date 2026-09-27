@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from src.tools.calculator import normalize_expression
 
@@ -102,6 +102,20 @@ _RULES: Tuple[Tuple[str, str, str, float, bool], ...] = (
         True,
     ),
     (
+        "domain_definition",
+        "kb_search",
+        # 句式（什么是/解释一下/介绍一下/…）+ 领域词，两者都命中才成立；
+        # 用「.*」连接是因为连接词不固定（什么是｜解释一下｜什么）。
+        r"(什么是|什么叫|啥是|解释一下|讲讲|说说|简述|介绍一下|科普).*"
+        r"(神经网络|深度学习|机器学习|人工智能|卷积|池化|汇聚|感受野|激活函数|反向传播"
+        r"|梯度|损失函数|过拟合|正则化|前馈|感知机|残差|循环|注意力|自注意力|多头"
+        r"|Transformer|编码器|解码器|词向量|嵌入|预训练|微调|迁移学习|扩散|生成对抗|GAN"
+        r"|优化器|学习率|批大小|数据集|准确率|召回率|评测指标|消融|模型结构|网络结构"
+        r"|算法|公式|教材)",
+        0.8,
+        False,
+    ),
+    (
         "general",
         "",
         r"^(什么是|什么是叫做|解释一下|科普|讲讲|说说)",
@@ -122,6 +136,46 @@ _HAS_OPERATOR_RE = re.compile(r"[\+\-\*/%^]|乘以|除以|加|减")
 # 多意图信号：出现这些词或两个以上问号，说明一句话里问了好几件事，
 # 此时**不允许短路**（短路只执行一个工具，会漏掉其余诉求）
 _MULTI_INTENT_RE = re.compile(r"(顺便|同时|还要|并且|以及|另外|然后|再帮|顺便帮)|[？?][^？?]*[？?]")
+
+# 语料覆盖的领域词表：命中说明问题**在本地知识库里能查到**，应先检索再回答。
+# 用途：把「什么是神经网络」这类"看着像通用概念"的问题从"直接回答"改判为检索 ——
+# 否则路由不给检索建议，模型就会自己乱挑工具（实测它挑了 current_time 并重复调用，
+# 最后被死循环保护终止，用户只拿到一句"未能形成完整回答"）。
+_DOMAIN_TERMS = (
+    # 神经网络家族
+    "神经网络", "深度学习", "机器学习", "人工智能", "卷积", "池化", "汇聚", "感受野",
+    "激活函数", "反向传播", "梯度", "损失函数", "过拟合", "正则化", "Dropout", "批量归一化",
+    "批归一化", "前馈", "感知机", "多层", "残差", "循环神经网络", "长短期记忆", "LSTM", "GRU",
+    "注意力机制", "自注意力", "多头", "Transformer", "transformer", "transformer架构",
+    "编码器", "解码器", "词向量", "嵌入", "表示学习", "预训练", "微调", "迁移学习",
+    "卷积神经网络", "CNN", "RNN", "GAN", "扩散模型", "ViT", "Swin", "DETR",
+    # 训练与评测
+    "优化器", "学习率", "随机梯度下降", "SGD", "Adam", "批大小", "epoch", "迭代",
+    "数据集", "准确率", "精确率", "召回率", "F1", "损失", "评测指标", "消融",
+    # 教材/论文用语
+    "教材", "论文", "文献", "书里", "文中", "模型结构", "网络结构", "算法", "公式",
+)
+
+# 「什么是 X / 解释一下 X / X 是什么」这类**请求解释**的句式
+_DEFINITION_RE = re.compile(
+    r"什么是|什么叫|啥是|是何含义|是什么(意思)?|解释一下|讲讲|简述|介绍一下"
+)
+
+# 非领域词表：命中说明是通用/生活类问题，不该为了它去检索知识库
+_NON_DOMAIN_RE = re.compile(
+    r"HTTP|CSS|咖啡|天气|股票|股票市场|足球|篮球|演唱|电影|明星|菜谱|做饭|旅游"
+)
+
+
+def has_domain_terms(question: str) -> bool:
+    """问题里是否出现语料覆盖的领域词（说明检索知识库有意义）。"""
+    text = question or ""
+    return any(term in text for term in _DOMAIN_TERMS)
+
+
+def looks_like_definition(question: str) -> bool:
+    """是否是"请求解释某个概念"的句式（什么是 X / 解释一下 X / X 是什么）。"""
+    return bool(_DEFINITION_RE.search(question or ""))
 
 
 def detect_multi_intent(question: str) -> bool:
@@ -307,6 +361,7 @@ class ToolRouter:
             "summarizing": "归纳/摘要类问题，适合结构化摘要工具",
             "web": "需要知识库之外的最新信息",
             "knowledge_base": "论文内容类问题，应先检索本地知识库",
+            "domain_definition": "领域概念类问题，本地教材/论文里通常有明确定义，应先检索再回答",
             "smalltalk": "寒暄类问题，无需工具",
             "general": "通用概念问题，可由模型直接回答",
         }

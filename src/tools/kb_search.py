@@ -20,12 +20,49 @@
 
 from __future__ import annotations
 
+import os
+import re
 import threading
 from typing import Any, Callable, Dict, List, Optional
 
 from src.tools.base import BaseTool, ToolError, ToolResult
 
 MAX_CONTEXT_SNIPPET = 320
+
+#: 判定"检索与问题不对口"的默认阈值（重排分/余弦相似度口径，0~1）。
+#: 实测分布：对口问题 top-1 通常 ≥0.99（卷积神经网络结构特性 0.9992、NFL 定理 0.9959），
+#: 不对口问题明显更低（"这篇论文的局限性" 0.9057/0.77、"局限性" 0.71）。
+#: 取 0.95：既能放行真命中，又能拦住"话题沾边但答不了问题"的弱命中
+#: （实测弱命中会把模型引向"校报模板"里的摘要格式要求）。
+#: 可用环境变量 KB_LOW_RELEVANCE_SCORE 覆盖。
+DEFAULT_LOW_RELEVANCE_SCORE = 0.95
+
+#: 过泛问句的判定：极短、且没有具体对象（无书名号/引号/英数/「这那哪」等指代）
+_VAGUE_QUERY_MAX_CHARS = 6
+_VAGUE_QUERY_SPECIFIC = re.compile(r"[《》“”\"'A-Za-z0-9「」]|(这|那|哪)(篇|个|本|章|节|张|块)")
+
+
+def low_relevance_threshold() -> float:
+    """低相关阈值（读环境变量，缺省 0.90）。"""
+    raw = os.environ.get("KB_LOW_RELEVANCE_SCORE", "").strip()
+    if not raw:
+        return DEFAULT_LOW_RELEVANCE_SCORE
+    try:
+        return float(raw)
+    except ValueError:
+        return DEFAULT_LOW_RELEVANCE_SCORE
+
+
+def is_vague_query(query: str) -> bool:
+    text = (query or "").strip()
+    if not text or len(text) > _VAGUE_QUERY_MAX_CHARS:
+        return False
+    return not _VAGUE_QUERY_SPECIFIC.search(text)
+
+
+def _is_low_relevance(top_score: float) -> bool:
+    """检索最高分是否低于"对口"阈值。"""
+    return float(top_score or 0.0) < low_relevance_threshold()
 
 
 def _default_pipeline_factory() -> Any:
@@ -194,11 +231,36 @@ class KnowledgeBaseSearchTool(BaseTool):
         for notice in answer.notices:
             lines.append(f"（提示：{notice}）")
 
+        # 方案一：检索不对口时，明确指示模型"坦白 + 引导"，而不是把素材清单当答案
+        low_relevance = _is_low_relevance(answer.metrics.top_score)
+        if low_relevance:
+            highlight = "、".join(
+                f"{item['source'].rsplit(chr(92), 1)[-1].rsplit('/', 1)[-1]}"
+                f"（第 {item['page']} 页）"
+                for item in metadata["sources"][:3]
+            )
+            metadata["low_relevance"] = True
+            metadata["low_relevance_hint"] = {
+                "top_score": round(float(answer.metrics.top_score), 4),
+                "threshold": low_relevance_threshold(),
+                "candidates": highlight,
+            }
+            lines.append("")
+            lines.append(
+                "（重要提示：检索到的资料与问题相关性不高"
+                f"（最高相关度 {answer.metrics.top_score:.2f}，低于 "
+                f"{low_relevance_threshold():.2f} 阈值）。"
+                "请**不要**把上面的素材清单当作答案，而是如实告知："
+                "本地知识库中未找到直接依据；再说明你可能想问的是哪一个"
+                f"（命中的文档是：{highlight or '无'}），或请用户补充更具体的对象"
+                "（哪篇论文 / 哪个方法 / 哪个概念的什么方面）。）"
+            )
+
         return ToolResult(
-            ok=not answer.degraded or bool(answer.answer.strip()),
+            ok=True,
             content="\n".join(lines),
             metadata=metadata,
-            error="" if not answer.degraded else "检索相关性低或未命中，回答已标注降级",
+            error="",
         )
 
     def _run_context(
@@ -245,6 +307,25 @@ class KnowledgeBaseSearchTool(BaseTool):
                 }
             )
 
+        # 方案一（context 模式同样适用）：不对口时给出"坦白 + 引导"的指示。
+        # context 模式本来就是返回素材，模型很容易把它当答案 —— 实测问「局限性」
+        # 时模型直接把"南农大校报模板 第 1 页"的片段当作回答吐给用户。
+        low_relevance = _is_low_relevance(retrieval.top_score)
+        if low_relevance:
+            names = []
+            for hit in retrieval.hits[:3]:
+                name = hit.chunk.source.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+                if name not in names:
+                    names.append(f"{name}（第 {hit.chunk.page} 页）")
+            lines.append("")
+            lines.append(
+                "（重要提示：以上片段与问题相关性不高"
+                f"（最高相关度 {retrieval.top_score:.2f}，低于 {low_relevance_threshold():.2f} 阈值）。"
+                "请**不要**直接把片段当答案，而是如实告知：本地知识库中未找到直接依据，"
+                f"并说明这些片段可能属于哪个话题（命中：{'、'.join(names) or '无'}），"
+                "或请用户补充更具体的对象。）"
+            )
+
         return ToolResult(
             ok=True,
             content="\n".join(lines),
@@ -255,5 +336,7 @@ class KnowledgeBaseSearchTool(BaseTool):
                 "top_score": retrieval.top_score,
                 "latency_ms": round(retrieval.latency_ms, 1),
                 "index_size": self.index_size(),
+                "low_relevance": low_relevance,
+                "low_relevance_threshold": low_relevance_threshold(),
             },
         )

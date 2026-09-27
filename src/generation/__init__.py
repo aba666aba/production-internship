@@ -16,7 +16,9 @@ from src.generation.citation import (
     CitationReport,
     build_citations,
     citation_footnote,
+    is_thin_snippet,
     parse_citation_indices,
+    realign_citations,
     resolve_citations,
     strip_citation_markers,
     validate_citations,
@@ -67,6 +69,7 @@ __all__ = [
     "build_qa_prompt", "build_degraded_prompt",
     # 引用
     "build_citations", "resolve_citations", "validate_citations",
+    "realign_citations", "is_thin_snippet",
     "parse_citation_indices", "strip_citation_markers", "citation_footnote",
     "CitationReport",
     # LLM

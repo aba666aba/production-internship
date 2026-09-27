@@ -272,6 +272,8 @@ class RagAnswer:
     metrics: GenerationMetrics = field(default_factory=GenerationMetrics)
     degraded: bool = False
     notices: List[str] = field(default_factory=list)
+    #: 可疑引用明细（引用与内容对不上 / 无法定位来源），供评测与前端直接取用
+    suspicious: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -282,6 +284,7 @@ class RagAnswer:
             "metrics": self.metrics.to_dict(),
             "degraded": self.degraded,
             "notices": list(self.notices),
+            "suspicious": list(self.suspicious),
         }
 
     def to_json(self, **kwargs: Any) -> str:

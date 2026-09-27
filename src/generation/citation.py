@@ -27,6 +27,11 @@ from src.text_utils import jaccard, split_sentences, tokenize
 # 匹配 [1]、[1,2]、[1-3]、[1][2]
 _CITATION_GROUP_RE = re.compile(r"\[(\d+(?:\s*[,\-–]\s*\d+)*)\]")
 _CITATION_SINGLE_RE = re.compile(r"\[(\d+)\]")
+# 按句切分但保留分隔符（用于逐句改写引用编号时保持原文格式不变）
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[。！？!?；;])\s*")
+# 按引用标记组切分（用捕获组保留分隔符）：把"上文 + [n]"作为一个处理单元。
+# 不能用 look-behind —— Python 的 re 只支持定宽 look-behind，而编号长度不固定。
+_CITATION_SPLIT_RE = re.compile(r"(\[\d+(?:\s*[,\-–]\s*\d+)*\])")
 
 
 def parse_citation_indices(answer: str) -> List[int]:
@@ -218,3 +223,197 @@ def citation_footnote(citations: Sequence[Citation]) -> str:
     for citation in citations:
         lines.append(f"- [{citation.index}] {citation.label()}")
     return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# 引用校正：把 [n] 改指真正支撑该句的资料
+# --------------------------------------------------------------------------- #
+#: 片段正文（去掉标题式短词后）短于该长度，视为"薄片段"——几乎不含可用信息
+THIN_SNIPPET_CHARS = 30
+
+#: 判定"资料支撑该句"的最低词项蕴含度（句子词项有多大比例出现在资料中）
+SUPPORT_CONTAINMENT = 0.5
+#: 最低词项重叠数，避免短句偶然"全包含"被误判为强支撑
+MIN_SUPPORT_TERMS = 2
+
+
+def is_thin_snippet(text: str, *, min_chars: int = THIN_SNIPPET_CHARS) -> bool:
+    """片段是否"薄"——去掉标题式重复短词后信息量过小。
+
+    典型来源：PDF 页首标题块（整块正文只有一个"神经网络"），却因为与查询词
+    高度重合而拿到最高相似度（实测 0.9996），被模型当成首选引用，出现
+    "答案对了、引用指到几乎空的标题块"的现象。
+    """
+    terms = [t for t in tokenize(text or "")]
+    if not terms:
+        return True
+    # 去掉只出现一次的超短词后，剩下的字符量才代表真正可用信息
+    meaningful = "".join(t for t in terms if len(t) > 1) or "".join(terms)
+    return len(meaningful) < min_chars
+
+
+def _support(sentence_terms: Set[str], snippet: str) -> Tuple[float, float, int]:
+    """返回 (词项蕴含度, Jaccard, 重叠词数)：句子的词有多大比例能在资料里找到。"""
+    snippet_terms = set(tokenize(snippet or ""))
+    if not sentence_terms or not snippet_terms:
+        return 0.0, 0.0, 0
+    overlap = sentence_terms & snippet_terms
+    containment = len(overlap) / len(sentence_terms)
+    return containment, jaccard(sentence_terms, snippet_terms), len(overlap)
+
+
+def _best_supporter(
+    sentence_terms: Set[str],
+    citations: Sequence[Citation],
+    *,
+    exclude: Optional[Set[int]] = None,
+    min_containment: float = SUPPORT_CONTAINMENT,
+    min_terms: int = MIN_SUPPORT_TERMS,
+    prefer_thin: bool = False,
+) -> Optional[Tuple[float, float, int, Citation]]:
+    """在资料里找蕴含度最高的支撑来源；不达标返回 None。"""
+    excluded = exclude or set()
+    scored: List[Tuple[float, float, int, Citation]] = []
+    for citation in citations:
+        if citation.index in excluded:
+            continue
+        if is_thin_snippet(citation.snippet) and not prefer_thin:
+            continue
+        containment, jaccard_score, overlap = _support(sentence_terms, citation.snippet)
+        if containment < min_containment or overlap < min_terms:
+            continue
+        scored.append((containment, jaccard_score, overlap, citation))
+    if not scored:
+        return None
+    scored.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+    return scored[0]
+
+
+def realign_citations(
+    answer: str,
+    citations: Sequence[Citation],
+    *,
+    min_containment: float = SUPPORT_CONTAINMENT,
+    min_terms: int = MIN_SUPPORT_TERMS,
+    prefer_thin: bool = False,
+) -> Tuple[str, List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """把答案里的 ``[n]`` 改指**真正支撑该句**的资料。
+
+    动机（实测）：模型给的编号经常只反映"检索排序"，而不是"哪条资料支撑这句话"。
+    典型表现是首句引用 ``[1][2]``，而这两条是页首标题块（正文只有一个词），
+    这句话真正的出处是排在第 3、4 位的正文块。
+
+    做法：按句切分，对每个含 ``[n]`` 的句子，在所有资料里找**词项蕴含度**最高的一条；
+    蕴含度达标才改写编号，并把改动记录进 ``changes`` 供审计。语义等价改写的句子
+    无法靠词项匹配识别，这类会进 ``unsupported``（由调用方交给人工/评测复核）。
+
+    Args:
+        prefer_thin: 为 True 时允许把"薄片段"也当作支撑来源（默认不允许 ——
+            标题块不该成为结论依据）。
+
+    Returns:
+        ``(新答案, changes, unsupported)``；没有任何句子需要处理时原样返回。
+    """
+    citations = list(citations)
+    if not answer or not citations:
+        return answer, [], []
+
+    changes: List[Dict[str, Any]] = []
+    unsupported: List[Dict[str, Any]] = []
+    by_index = {c.index: c for c in citations}
+
+    def _replace(sentence: str) -> str:
+        """处理一段文本（形如「…结论。[1][2]」），返回改写后的文本。
+
+        判定规则（**保守优先**，宁可漏改也不改错）：
+
+        1. 被引资料里**至少有一条能支撑**该段（非薄片段 + 蕴含度达标）→ 不动；
+        2. 被引资料**全都不支撑**（标题式薄片段 / 蕴含度不足）→ 改指蕴含度最高的
+           资料（这才是实测那个"答案对、引用指向页首标题块"的真问题）；
+        3. 连"最佳支撑来源"都达不到阈值 → 不改写，记入 ``unsupported`` 交给人工复核
+           （语义等价改写靠词项匹配识别不了，不能瞎猜）。
+
+        注意：这里按**引用标记组**定位，不按句号切分 —— 句号切分会把 ``[1]``
+        这类标记甩到下一段，导致永远匹配不到资料（实测踩过）。
+        """
+        indices = parse_citation_indices(sentence)
+        if not indices:
+            return sentence
+
+        plain = _CITATION_GROUP_RE.sub("", sentence)
+        sentence_terms = set(tokenize(plain))
+        if not sentence_terms:
+            return sentence
+
+        cited = [by_index[i] for i in indices if i in by_index]
+        non_thin_cited = [c for c in cited if not is_thin_snippet(c.snippet)]
+        if any(
+            _support(sentence_terms, c.snippet)[0] >= min_containment
+            and _support(sentence_terms, c.snippet)[2] >= min_terms
+            for c in non_thin_cited
+        ):
+            return sentence                       # 规则 1：已有引用站得住，不动
+
+        best = _best_supporter(
+            sentence_terms, citations,
+            min_containment=min_containment, min_terms=min_terms, prefer_thin=prefer_thin,
+        )
+        if best is None:
+            if not cited:
+                return sentence
+            if not non_thin_cited:
+                reason = "检索到的资料均为标题式薄片段，无法判定来源"
+            else:
+                reason = "未找到与句子内容重叠足够的资料（可能为归纳/改写）"
+            unsupported.append({
+                "sentence": plain.strip(),
+                "reason": reason,
+                "indices": indices,
+            })
+            return sentence                       # 规则 3：不改，标疑
+
+        containment, jaccard_score, _overlap, citation = best
+        if indices == [citation.index]:
+            return sentence                       # 已指向唯一最佳来源（含薄片段被剔除的情形）
+
+        changes.append({
+            "sentence": plain.strip(),
+            "from": indices,
+            "to": citation.index,
+            "source": citation.label(),
+            "containment": round(containment, 4),
+            "jaccard": round(jaccard_score, 4),
+            "reason": "原编号所指资料不支撑该结论，已改指检索到的最佳支撑来源",
+        })
+        # 原标记**整体替换**为最佳来源：不能只换第一个，否则残留的 [2] 仍指向
+        # 不支撑结论的薄片段（实测：会变成「…[3][2]」这种一半对一半错的样子）
+        head = _CITATION_GROUP_RE.sub("", sentence).rstrip()
+        return f"{head}[{citation.index}]"        # 规则 2
+
+    rebuilt: List[str] = []
+    for line in answer.splitlines(keepends=True):
+        if not line.strip():
+            rebuilt.append(line)
+            continue
+        # 按引用标记组切分：marker 与它前面的文本合并成一段（"上文 + [n]"）
+        pieces = _CITATION_SPLIT_RE.split(line)
+        merged: List[str] = []
+        for piece in pieces:
+            if not piece:
+                continue
+            if _CITATION_GROUP_RE.fullmatch(piece) and merged:
+                merged[-1] += piece
+            else:
+                merged.append(piece)
+        rebuilt.append("".join(_replace(part) for part in merged))
+    new_answer = "".join(rebuilt)
+
+    # 复查编号合法性：改写后若出现超出范围的编号，回退原答案（保证绝不放坏数据出去）
+    if any(index not in by_index for index in parse_citation_indices(new_answer)):
+        return answer, [], unsupported
+    return new_answer, changes, unsupported
+
+
+def _markers_of(indices: Sequence[int]) -> str:
+    """把编号列表还原成连写标记，如 [1, 2] → ``[1][2]``。"""
+    return "".join(f"[{index}]" for index in indices)
