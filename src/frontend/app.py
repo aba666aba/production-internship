@@ -6,23 +6,45 @@
     中栏     对话窗口（流式打字机 + 引用 + 会话切换）
     右栏     Agent 推理轨迹树（Thought → Action → Observation）+ Token 指标
 
-启动::
+启动（在仓库根目录执行）::
 
     streamlit run src/frontend/app.py
+
+启动时会把仓库根目录注入 ``sys.path``，因此**不要求从哪个目录启动** ——
+``streamlit run`` 只把脚本所在目录（``src/frontend/``）放进 ``sys.path``，
+不注入 CWD，于是 ``from src.config import ...`` 会抛
+``ModuleNotFoundError: No module named 'src'``（实测踩坑，见开发交接指南第 7.16 节）。
 """
 
 from __future__ import annotations
 
+import sys
 import uuid
+from pathlib import Path
 from typing import Any, Optional
 
 import streamlit as st
 
-from src.config import settings
-from src.frontend.components.chat import render_history, stream_agent
-from src.frontend.components.sidebar import render_documents, render_health
-from src.frontend.components.trace import build_result_summary, build_trace_markdown
-from src.observability import MetricsCollector, TraceRecorder
+# 仓库根目录（本文件位于 <root>/src/frontend/app.py）：必须在导入 src.* 之前注入，
+# 否则在非仓库根目录、或父目录不在 sys.path 的环境里会直接 ModuleNotFoundError。
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.config import settings                                    # noqa: E402
+from src.frontend.components.chat import (                        # noqa: E402
+    render_history,
+    stream_agent,
+)
+from src.frontend.components.sidebar import (                     # noqa: E402
+    render_documents,
+    render_health,
+)
+from src.frontend.components.trace import (                       # noqa: E402
+    build_result_summary,
+    build_trace_markdown,
+)
+from src.observability import MetricsCollector, TraceRecorder     # noqa: E402
 
 st.set_page_config(
     page_title="智能科研助理",
@@ -189,6 +211,15 @@ def main() -> None:
         )
         if result is not None:
             st.session_state.last_trace = result.to_dict()
+        elif st.session_state.get("last_trace") is None:
+            # 流式过程没产出结果、且本次会话也没有任何轨迹：会话可能已过期或被清理
+            st.session_state.last_trace = {
+                "trace_id": "",
+                "stopped_reason": "no_result",
+                "iterations": 0,
+                "steps": [],
+                "error": "本次问答没有返回结果",
+            }
 
 
 if __name__ == "__main__":

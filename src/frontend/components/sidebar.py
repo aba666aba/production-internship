@@ -161,20 +161,33 @@ def render_health(agent: Optional[Any] = None) -> None:
     st.caption(device_line)
 
     ollama = health.get("ollama", {})
+    llm_installed = ollama.get("llm_model_installed")
     st.caption(
         f"Ollama：{'✅ 可用' if ollama.get('available') else '❌ 未启动'}"
-        f"（模型 `{ollama.get('llm_model', '?')}`，后端 `{ollama.get('llm_provider', 'auto')}`）"
+        f"（模型 `{ollama.get('llm_model', '?')}`"
+        f"{'，已安装' if llm_installed else '，⚠️ 未安装'}；"
+        f"后端 `{ollama.get('llm_provider', 'auto')}`）"
     )
 
     embedding = health.get("embedding", {})
+    semantic_ok = bool(embedding.get("semantic_ready"))
     st.caption(
-        f"语义 Embedding：{'✅' if embedding.get('semantic_ready') else '🟡 降级为离线哈希'}"
+        f"语义 Embedding：{'✅ 可用' if semantic_ok else '🟡 降级为离线哈希'}"
         f"（`{embedding.get('model', '?')}`）"
     )
+    # 降级原因必须显式展示：否则「界面能打开、检索其实不可用」仍是黑盒
+    reason = embedding.get("reason") or embedding.get("note") or ""
+    if reason and not semantic_ok:
+        st.warning(f"　↳ {reason}")
 
     store = health.get("vectorstore", {})
-    st.caption(f"向量库：`{store.get('documents', 0)}` 篇文档 / "
+    dim_note = ""
+    if store.get("dimension"):
+        dim_note = f"（{store['dimension']} 维 / {store.get('chunks', 0)} 块）"
+    st.caption(f"向量库：`{store.get('documents', 0)}` 篇文档{dim_note} / "
                f"{'就绪' if store.get('ready') else '缺失'}")
+    if health.get("index_compatible") is False:
+        st.error(f"　↳ 索引与当前 Embedding 维度不兼容：{health.get('rebuild_hint', '')}")
 
     agent_info = health.get("agent", {})
     if agent_info:

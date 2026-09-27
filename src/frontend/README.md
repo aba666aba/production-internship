@@ -35,9 +35,16 @@
 # 先建索引（可选；前端左栏也可一键建索引）
 python scripts/build_index.py
 
-# 启动前端
+# 启动前端（在任意目录、用相对或绝对路径都可以）
 streamlit run src/frontend/app.py
+streamlit run F:\path\to\production-internship\src\frontend\app.py
 ```
+
+> `app.py` 会在导入 `src.*` 之前把仓库根注入 `sys.path` —— `streamlit run` 只把**脚本所在目录**
+> 加进 `sys.path`，不含当前工作目录，所以不注入就会报
+> `ModuleNotFoundError: No module named 'src'`（见 `docs/开发交接指南.md` 第 7.16 节）。
+> 若模型/索引不在默认位置，建议在启动前设好环境变量（`EMBEDDING_MODEL` / `LLM_MODEL` 等），
+> 否则会看到左栏「系统状态」里的降级提示。
 
 默认访问地址：<http://localhost:8501>
 
