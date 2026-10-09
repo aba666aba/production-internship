@@ -200,10 +200,18 @@ class KnowledgeBaseSearchTool(BaseTool):
 
         citations: List[Dict[str, Any]] = [c.to_dict() for c in answer.citations]
         hits = list(getattr(answer.retrieval, "hits", []) or [])
+        citation_scores = [float(c.get("score") or 0.0) for c in citations]
         metadata: Dict[str, Any] = {
             "mode": "answer",
             "question": answer.question,
             "citations": citations,
+            # 引用校验的结构化结果：过去只留在 notices 文本里，Agent 与评测都取不到
+            "suspicious": list(getattr(answer, "suspicious", []) or []),
+            "citation_stats": {
+                "count": len(citations),
+                "min_score": round(min(citation_scores), 4) if citation_scores else 0.0,
+                "max_score": round(max(citation_scores), 4) if citation_scores else 0.0,
+            },
             "top_score": answer.metrics.top_score,
             "hit_count": answer.metrics.hit_count,
             "degraded": answer.degraded,

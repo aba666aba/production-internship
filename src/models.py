@@ -272,7 +272,10 @@ class RagAnswer:
     metrics: GenerationMetrics = field(default_factory=GenerationMetrics)
     degraded: bool = False
     notices: List[str] = field(default_factory=list)
-    #: 可疑引用明细（引用与内容对不上 / 无法定位来源），供评测与前端直接取用
+    #: 可疑引用明细（引用与内容对不上 / 无法定位来源），供评测与前端直接取用。
+    #: 来源有两处：validate_citations（句子与被引片段词项重叠过低）与
+    #: realign_citations（找不到支撑该结论的资料）。过去只把条数写进 notices 文本，
+    #: 结构化结果被丢弃，评测与前端都取不到。
     suspicious: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:

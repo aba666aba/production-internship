@@ -33,6 +33,7 @@ from src.generation.citation import (
     CitationReport,
     build_citations,
     citation_footnote,
+    filter_citations,
     realign_citations,
     resolve_citations,
     strip_citation_markers,
@@ -78,6 +79,10 @@ class RagConfig:
     cache_threshold: float = 0.92
     validate_citations: bool = True     # 是否自动筛查可疑引用
     realign_citations: bool = True      # 是否把 [n] 校正为真正支撑该结论的资料
+    # 引用列表的展示下限：低于该分数的检索条目视为噪声，不进引用列表。
+    # 实测相关性极低时仍会返回条目（相似度可低至 0.0014），它们只会污染来源列表。
+    # 置 0 可关闭该过滤（沿用旧行为）。
+    citation_min_score: float = 0.05
     retry_with_fallback: bool = True    # 三级降级时是否尝试备用客户端
 
     def to_dict(self) -> Dict[str, Any]:
@@ -89,6 +94,7 @@ class RagConfig:
             "low_relevance_threshold": self.low_relevance_threshold,
             "use_cache": self.use_cache,
             "realign_citations": self.realign_citations,
+            "citation_min_score": self.citation_min_score,
             "prompt_version": PROMPT_VERSION,
         }
 
@@ -96,6 +102,66 @@ class RagConfig:
 def _one_line(text: str, limit: int = 60) -> str:
     """把多行片段压成一行（用于 notices 里显示被校正的句子）。"""
     return " ".join((text or "").split())[:limit]
+
+
+def check_citations(
+    config: RagConfig,
+    text: str,
+    citations: Sequence[Citation],
+) -> Tuple[str, List[Citation], List[str], List[Dict[str, Any]]]:
+    """引用处理流水线：**① 校正编号 → ② 筛查可疑**（模块级函数，便于测试与复用）。
+
+    为什么做成模块级：它只依赖 ``config`` 与入参，不依赖流水线实例状态；
+    这样单元测试可以直接调用，不必构造整个 ``RagPipeline``。
+
+    返回 ``(校正后的答案文本, 引用列表, 提示信息, 可疑明细)``。
+
+    顺序说明：调用方应**先过滤噪声条目（filter_citations）再调本函数** ——
+    被过滤掉的低分条目不应该再作为"校正候选依据"，否则会把编号改指到噪声上。
+    """
+    citations = list(citations)
+    notices: List[str] = []
+    suspicious: List[Dict[str, Any]] = []
+    if not text or not citations:
+        return text, citations, notices, suspicious
+
+    report = resolve_citations(text, citations, keep_uncited=True)
+
+    # 引用校正：把 [n] 改指**真正支撑该句**的资料。
+    # 只按"检索排名"给编号会出现"答案对、引用指到页首标题块"的情况
+    # （实测：首句标 [1][2]，而这两条正文只有一个"神经网络"，真正的出处是排第 3 的正文块）。
+    if config.realign_citations:
+        aligned_text, changes, unsupported = realign_citations(text, report.citations)
+        if changes:
+            text = aligned_text
+            report = resolve_citations(text, citations, keep_uncited=True)
+            notices.append(
+                f"已校正 {len(changes)} 处引用编号，使其指向真正支撑该结论的资料。"
+            )
+            for change in changes:
+                notices.append(
+                    f"　引用校正：{_one_line(change['sentence'], 40)}… {change['from']} → "
+                    f"[{change['to']}] {change['source']}"
+                )
+        if unsupported:
+            suspicious.extend(unsupported)
+            notices.append(
+                f"有 {len(unsupported)} 处结论未能定位到明确来源，已标记为可疑引用。"
+            )
+
+    if config.validate_citations:
+        # 注意用 += ：这里若写成赋值，会把上面 realign 得到的 unsupported 明细
+        # 整个覆盖掉（实测踩过：标疑信息凭空消失）
+        suspicious += validate_citations(text, report.citations)
+    if suspicious:
+        reasons = sorted({item.get("reason", "") for item in suspicious if item.get("reason")})
+        detail = f"（{'；'.join(reasons)}）" if reasons else ""
+        notices.append(f"检测到 {len(suspicious)} 处引用可能不准确{detail}，建议核对来源。")
+    if report.invalid_indices:
+        notices.append(
+            f"模型引用了不存在的编号 {report.invalid_indices}，已自动剔除。"
+        )
+    return text, report.citations, notices, suspicious
 
 
 def auto_low_threshold(retriever: HybridRetriever, config: RagConfig) -> float:
@@ -241,55 +307,13 @@ class RagPipeline:
         text: str,
         citations: Sequence[Citation],
     ) -> Tuple[str, List[Citation], List[str], List[Dict[str, Any]]]:
-        """对一段答案做引用校正 + 可疑引用筛查。
-
-        返回 ``(校正后的答案文本, 引用列表, 提示信息, 可疑明细)``。
+        """对一段答案做引用校正 + 可疑引用筛查（实例方法，转发到模块级函数）。
 
         **必须同时用于"新生成"和"缓存命中"两条路径**：语义缓存只存答案文本与引用，
         如果只在生成路径做校正，缓存命中的答案是**上一次跑的旧文本**，
         用户会看到"明明修好了却还是错编号"（实测踩过：缓存命中时整段校正被跳过）。
         """
-        citations = list(citations)
-        notices: List[str] = []
-        suspicious: List[Dict[str, Any]] = []
-        if not text or not citations:
-            return text, citations, notices, suspicious
-
-        report = resolve_citations(text, citations, keep_uncited=True)
-
-        # 引用校正：把 [n] 改指**真正支撑该句**的资料。
-        # 只按"检索排名"给编号会出现"答案对、引用指到页首标题块"的情况
-        # （实测：首句标 [1][2]，而这两条正文只有一个"神经网络"，真正的出处是排第 3 的正文块）。
-        if self.config.realign_citations:
-            aligned_text, changes, unsupported = realign_citations(text, report.citations)
-            if changes:
-                text = aligned_text
-                report = resolve_citations(text, citations, keep_uncited=True)
-                notices.append(
-                    f"已校正 {len(changes)} 处引用编号，使其指向真正支撑该结论的资料。"
-                )
-                for change in changes:
-                    notices.append(
-                        f"　引用校正：{_one_line(change['sentence'], 40)}… {change['from']} → "
-                        f"[{change['to']}] {change['source']}"
-                    )
-            if unsupported:
-                suspicious.extend(unsupported)
-                notices.append(
-                    f"有 {len(unsupported)} 处结论未能定位到明确来源，已标记为可疑引用。"
-                )
-
-        if self.config.validate_citations:
-            # 注意用 += ：这里若写成赋值，会把上面 realign 得到的 unsupported 明细
-            # 整个覆盖掉（实测踩过：标疑信息凭空消失）
-            suspicious += validate_citations(text, report.citations)
-        if suspicious:
-            notices.append(f"检测到 {len(suspicious)} 处引用可能不准确，建议核对来源。")
-        if report.invalid_indices:
-            notices.append(
-                f"模型引用了不存在的编号 {report.invalid_indices}，已自动剔除。"
-            )
-        return text, report.citations, notices, suspicious
+        return check_citations(self.config, text, citations)
 
     def _collect(
         self,
@@ -304,11 +328,28 @@ class RagPipeline:
         retrieval_ms: float,
         error: str = "",
     ) -> RagAnswer:
-        """把生成状态汇总为最终答案对象。"""
+        """把生成状态汇总为最终答案对象。
+
+        引用处理流水线（**两步顺序固定，见 check_citations 的说明**）：
+        ① 校正编号 → ② 过滤低分/同页重复条目。
+        """
+        # 先过滤噪声：实测"相关性低"时噪声引用最多（Top-1 仅 0.15 时其余条目
+        # 相似度可低至 0.0014），它们既污染来源列表、也不该被当作校正的候选依据。
+        # 注意即使 degraded 也要过滤 —— 恰恰是降级时噪声最多。
+        citations = list(citations)
+        before = len(citations)
+        citations = filter_citations(citations, min_score=self.config.citation_min_score)
+        dropped = before - len(citations)
+        if dropped > 0:
+            notices = list(notices) + [
+                f"已过滤 {dropped} 条低相关或同页重复的来源"
+                f"（相似度下限 {self.config.citation_min_score:.2f}）。"
+            ]
+
         suspicious: List[Dict[str, Any]] = []
         if citations and not degraded:
-            state.text, citations, check_notices, suspicious = self.check_citations(
-                state.text, list(citations)
+            state.text, citations, check_notices, suspicious = check_citations(
+                self.config, state.text, citations
             )
             notices = list(notices) + check_notices
 
@@ -432,14 +473,24 @@ class RagPipeline:
         if cache_enabled and self.cache is not None:
             cached = self.cache.get(question)
             if cached is not None:
-                # 缓存里存的是**上一次**的答案文本与引用：必须同样过一遍引用校正，
-                # 否则修好的逻辑对缓存命中的问题完全不生效（实测踩过）。
-                cached_text, cached_citations, check_notices, cached_suspicious = (
-                    self.check_citations(
-                        cached.answer,
-                        [Citation.from_dict(c) for c in cached.citations],
-                    )
+                # 缓存里存的是**上一次**的答案文本与引用：必须同样过一遍
+                # ① 过滤噪声引用 ② 校正编号，否则修好的逻辑对缓存命中的问题完全不生效
+                # （实测踩过：缓存把旧编号一直返回，看起来像"改了对不上"）。
+                cached_citations = [Citation.from_dict(c) for c in cached.citations]
+                filtered_cached = filter_citations(
+                    cached_citations, min_score=self.config.citation_min_score
                 )
+                cached_notices = [f"命中语义缓存（相似度 {cached.similarity:.3f}），未重新生成。"]
+                dropped_cached = len(cached_citations) - len(filtered_cached)
+                if dropped_cached > 0:
+                    cached_notices.append(
+                        f"已过滤 {dropped_cached} 条低相关或同页重复的来源"
+                        f"（相似度下限 {self.config.citation_min_score:.2f}）。"
+                    )
+                cached_text, cached_citations, check_notices, cached_suspicious = (
+                    check_citations(self.config, cached.answer, filtered_cached)
+                )
+                cached_notices += check_notices
                 answer = RagAnswer(
                     question=question,
                     answer=cached_text,
@@ -454,10 +505,9 @@ class RagPipeline:
                         cached=True,
                         model=self.llm.name,
                         top_score=cached.similarity,
-                        hit_count=len(cached.citations),
+                        hit_count=len(cached_citations),
                     ),
-                    notices=[f"命中语义缓存（相似度 {cached.similarity:.3f}），未重新生成。"]
-                    + check_notices,
+                    notices=cached_notices,
                     suspicious=cached_suspicious,
                 )
                 self.logger.log_answer(answer, session_id=session_id)

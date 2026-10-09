@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from types import SimpleNamespace
 
 from src.generation.cache import SemanticCache, calibrated_threshold
 from src.generation.citation import (
     build_citations,
+    filter_citations,
     parse_citation_indices,
     resolve_citations,
     strip_citation_markers,
@@ -248,6 +250,194 @@ class TestCitations:
 
     def test_strip_citation_markers(self) -> None:
         assert strip_citation_markers("结论[1][2]如下") == "结论如下"
+
+    def test_filter_drops_low_score_noise(self) -> None:
+        """相关性极低的条目只会污染来源列表，应被剔除。"""
+        citations = build_citations([
+            _hit("c1", "注意力机制", page=1, score=0.87),
+            _hit("c2", "噪声条目", page=9, score=0.0049),
+            _hit("c3", "也是噪声", page=11, score=0.0014),
+        ])
+        kept = filter_citations(citations, min_score=0.05)
+        assert [c.chunk_id for c in kept] == ["c1"]
+
+    def test_filter_dedupes_same_page_keeping_best(self) -> None:
+        """同一文档同一页被多次命中时，只保留分数最高的一条。"""
+        citations = build_citations([
+            _hit("c1", "低分同页", page=37, score=0.28),
+            _hit("c2", "高分同页", page=37, score=0.75),
+            _hit("c3", "另一页", page=38, score=0.60),
+        ])
+        kept = filter_citations(citations, min_score=0.05)
+        assert [c.chunk_id for c in kept] == ["c2", "c3"]
+
+    def test_filter_preserves_indices(self) -> None:
+        """编号不能重排：答案正文的 [n] 与编号一一对应，重排会让引用指向错误来源。"""
+        citations = build_citations([
+            _hit("c1", "删掉这条", page=9, score=0.001),
+            _hit("c2", "保留这条", page=10, score=0.90),
+        ])
+        kept = filter_citations(citations, min_score=0.05)
+        assert [c.index for c in kept] == [2]
+        assert kept[0].chunk_id == "c2"
+
+    def test_filter_can_be_disabled(self) -> None:
+        """min_score=0 时退回旧行为：不丢弃任何条目。"""
+        citations = build_citations([
+            _hit("c1", "甲", page=1, score=0.001),
+            _hit("c2", "乙", page=2, score=0.002),
+        ])
+        assert len(filter_citations(citations, min_score=0.0, dedupe_page=False)) == 2
+
+
+class TestCitationQualityWiring:
+    """引用质量结果必须真的传到 RagAnswer，而不只是写进一句提示文本。"""
+
+    @staticmethod
+    def _pipeline(validate: bool = True):
+        from src.generation.rag_chain import RagConfig, RagPipeline
+
+        owner = SimpleNamespace(
+            config=RagConfig(validate_citations=validate, citation_min_score=0.05),
+            llm=SimpleNamespace(name="fake"),
+        )
+        return RagPipeline, owner
+
+    @staticmethod
+    def _retrieval(query: str):
+        from src.models import RetrievalResult
+
+        return RetrievalResult(query=query, hits=[], top_score=0.5)
+
+    def test_finalize_exposes_suspicious_details(self) -> None:
+        """引用与内容对不上时，明细要落在 RagAnswer.suspicious 上。"""
+        RagPipeline, owner = self._pipeline()
+        citations = build_citations([_hit("c1", "图像分类的注意力机制与准确率提升", score=0.9)])
+        state = SimpleNamespace(
+            text="合同法中违约责任条款的规定十分明确[1]", elapsed_ms=1.0,
+            prompt_tokens=1, completion_tokens=1, model="fake",
+        )
+
+        answer = RagPipeline._collect(
+            owner, state, SimpleNamespace(estimated_tokens=1), citations, [],
+            self._retrieval("q"), cached=False, degraded=False, retrieval_ms=0.0,
+        )
+
+        assert answer.suspicious, "可疑引用明细丢失了"
+        # 合并后引用流水线是「先校正（realign）→ 再语义校验（validate）」，
+        # 因此第一个明细可能来自 realign（"未找到与句子内容重叠足够的资料"），
+        # 也可能来自 validate（"引用内容与被引资料重叠度过低"）—— 两者都算正确，
+        # 这里只要求明细里出现与"引用/来源"相关的判定，且结构可读。
+        reasons = " ".join(item["reason"] for item in answer.suspicious)
+        assert ("引用内容" in reasons) or ("未找到与句子内容重叠" in reasons), reasons
+        # 明细可通过 to_dict 传递给上游（工具 metadata / 前端 / 评测）
+        assert answer.to_dict()["suspicious"] == answer.suspicious
+
+    def test_finalize_filters_noise_citations(self) -> None:
+        """低于下限的噪声引用不进最终引用列表，并留下提示。"""
+        RagPipeline, owner = self._pipeline(validate=False)
+        citations = build_citations([
+            _hit("c1", "相关内容", page=1, score=0.80),
+            _hit("c2", "噪声条目", page=9, score=0.004),
+        ])
+        state = SimpleNamespace(
+            text="结论[1][2]", elapsed_ms=1.0,
+            prompt_tokens=1, completion_tokens=1, model="fake",
+        )
+
+        answer = RagPipeline._collect(
+            owner, state, SimpleNamespace(estimated_tokens=1), citations, [],
+            self._retrieval("q"), cached=False, degraded=False, retrieval_ms=0.0,
+        )
+
+        assert [c.chunk_id for c in answer.citations] == ["c1"]
+        assert any("已过滤" in n for n in answer.notices)
+
+    def test_finalize_without_suspicious_stays_empty(self) -> None:
+        """引用对得上时不应误报，保持向后兼容。"""
+        RagPipeline, owner = self._pipeline()
+        citations = build_citations([_hit("c1", "注意力机制在图像分类任务上效果良好", score=0.9)])
+        state = SimpleNamespace(
+            text="注意力机制在图像分类任务上效果良好[1]", elapsed_ms=1.0,
+            prompt_tokens=1, completion_tokens=1, model="fake",
+        )
+
+        answer = RagPipeline._collect(
+            owner, state, SimpleNamespace(estimated_tokens=1), citations, [],
+            self._retrieval("q"), cached=False, degraded=False, retrieval_ms=0.0,
+        )
+
+        assert answer.suspicious == []
+
+    def test_finalize_filters_even_when_degraded(self) -> None:
+        """降级（相关性低）路径也必须过滤引用——实测此时噪声引用最多。
+
+        旧实现把过滤和解析一起放在 ``if not degraded`` 分支里，导致
+        「Top-1 仅 0.15、其余条目 0.0014」这种最需要清理的场景反而完全不清理。
+        """
+        RagPipeline, owner = self._pipeline(validate=False)
+        citations = build_citations([
+            _hit("c1", "还过得去的资料", page=1, score=0.15),
+            _hit("c2", "纯噪声", page=9, score=0.004),
+            _hit("c3", "也是噪声", page=11, score=0.0014),
+        ])
+        state = SimpleNamespace(
+            text="某个结论[1]", elapsed_ms=1.0,
+            prompt_tokens=1, completion_tokens=1, model="fake",
+        )
+
+        answer = RagPipeline._collect(
+            owner, state, SimpleNamespace(estimated_tokens=1), citations, [],
+            self._retrieval("q"), cached=False, degraded=True, retrieval_ms=0.0,
+        )
+
+        assert [c.chunk_id for c in answer.citations] == ["c1"]
+        assert any("已过滤 2 条" in n for n in answer.notices)
+
+    def test_cache_hit_filters_stale_noise(self) -> None:
+        """缓存命中分支也必须过滤引用。
+
+        缓存条目可能是过滤逻辑上线之前写入的（引用了大量低分噪声），
+        若命中分支直接返回，脏引用会绕过过滤一直出现在答案里。
+        """
+        from src.generation.cache import CacheEntry
+        from src.generation.rag_chain import RagConfig, RagPipeline
+        from src.models import RetrievalResult
+
+        stale = CacheEntry(
+            key="k1",
+            query="什么是BatchNormalization",
+            answer="结论[1][2]",
+            citations=[
+                {"index": 1, "chunk_id": "c1", "source": "p.pdf", "page": 42,
+                 "snippet": "还算相关", "score": 0.1557},
+                {"index": 2, "chunk_id": "c2", "source": "p.pdf", "page": 155,
+                 "snippet": "纯噪声", "score": 0.0049},
+            ],
+            retrieval=None,
+        )
+        stale.similarity = 1.0
+
+        class FakeCache:
+            @staticmethod
+            def get(_query: str):
+                return stale
+
+        owner = SimpleNamespace(
+            config=RagConfig(citation_min_score=0.05, use_cache=True),
+            llm=SimpleNamespace(name="fake"),
+            cache=FakeCache(),
+            logger=SimpleNamespace(log_answer=lambda *a, **k: None),
+            retriever=SimpleNamespace(
+                retrieve=lambda q: RetrievalResult(query=q, hits=[], top_score=1.0)
+            ),
+        )
+
+        answer = RagPipeline.ask(owner, "什么是BatchNormalization", session_id="s")
+
+        assert [c.chunk_id for c in answer.citations] == ["c1"]
+        assert any("命中语义缓存" in n for n in answer.notices)
+        assert any("已过滤 1 条" in n for n in answer.notices)
 
 
 class TestPrompts:
