@@ -241,9 +241,14 @@ def check_pipeline_wiring(checker: Checker, min_score: float) -> None:
     cites = build_citations([_hit("c1", "图像分类的注意力机制与准确率提升", score=0.9)])
     answer = _collect(RagPipeline, owner(), "合同法中违约责任条款的规定十分明确[1]",
                       cites, degraded=False, validate=True)
+    # 合并后引用流水线是「先校正 realign → 再语义校验 validate」，所以第一条明细可能来自
+    # realign（"未找到与句子内容重叠足够的资料"）或 validate（"引用内容与被引片段重叠过低"）；
+    # 两者都算正确判定，这里只要求"有明细且 reason 可读"。
+    reasons = " ".join(item.get("reason", "") for item in answer.suspicious)
     checker.check("引用与内容对不上时，明细落在 RagAnswer.suspicious",
-                  bool(answer.suspicious) and answer.suspicious[0]["reason"].startswith("引用内容"),
-                  f"{len(answer.suspicious)} 条")
+                  bool(answer.suspicious)
+                  and ("引用内容" in reasons or "未找到与句子内容重叠" in reasons),
+                  f"{len(answer.suspicious)} 条：{reasons[:60]}")
 
     clean = build_citations([_hit("c1", "注意力机制在图像分类任务上效果良好", score=0.9)])
     answer = _collect(RagPipeline, owner(), "注意力机制在图像分类任务上效果良好[1]",
