@@ -67,6 +67,13 @@ eval/_work/
 # 例外：检索三档对比的 Markdown 只有几 KB，是 `docs/系统评测报告.md` 正文数字的
 # 直接来源。此前被忽略，导致队友 clone 后只有文档里的数字、拿不到产物（实测踩坑）。
 !eval/results/retrieval_comparison.md
+# 例外：交付物 2 明确要求"含图表"，报告通过 ![]() 引用这些 PNG；不带图就没法交付。
+# 图片由 `python -m eval.scripts.make_charts` 从实测结果重新生成。
+!eval/results/chart_*.png
+# 例外：Agent 决策层指标（5.5.2）的结果文件，报告中"待补"的那两行数字就来自它。
+# 由 `python -m eval.scripts.eval_agent` 生成。
+!eval/results/agent_evaluation.json
+!eval/results/agent_evaluation.md
 .pytest_tmp/
 data/cache/
 data/logs/
