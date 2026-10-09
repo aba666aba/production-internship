@@ -133,7 +133,7 @@ production-internship/
 │   ├── results/                 #   评测结果与图表（自动生成）
 │   └── bad_cases/               #   5.5.3 Bad Case 分类与根因分析
 │
-├── tests/                       # 测试（412 项通过 / 0 失败，约 32 秒）
+├── tests/                       # 测试（414 项通过 / 0 失败，约 32 秒）
 │   ├── unit/                    #   检索 / 切分 / 向量库 / 引用 / 缓存 / OCR / GPU 后端
 │   │                            #   + test_tools.py / test_agent.py（模块三，164 项）
 │   │                            #   + test_observability.py / test_frontend_trace.py（模块四，14 项）
@@ -183,7 +183,7 @@ python scripts/stats_code.py      # 一键统计
 
 | 序号 | 交付物 | 对应位置 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | `src/`（后端 7,690 行 + Agent 5,680 行 + 前端 1,334 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 412 项测试全通过；Docker 构建待验证 |
+| 1 | 完整代码仓库 | `src/`（后端 7,690 行 + Agent 5,680 行 + 前端 1,334 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 414 项测试全通过；Docker 构建待验证 |
 | 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 后端与检索实测数据已填（16 篇真实语料 + 55 问答对）；Agent 侧指标与人工评分待补 |
 | 3 | 技术设计文档 | `docs/技术设计文档.md` | ✅ 后端 / Agent / 前端均已定稿（含踩坑与决策记录） |
 | 4 | 演示 PPT | `docs/演示PPT/演示PPT.pptx`（生成脚本 `scripts/make_ppt.py`） | ✅ 已生成 |
@@ -201,7 +201,7 @@ Agent 开发工程师负责的**模块三（Agent 决策层）已完成**（5,68
 前端工程师负责的**模块四（前端 + 可观测性）已完成**（1,334 行核心代码）：
 Streamlit 三栏界面（文档管理 / 流式对话 / 推理轨迹树）、会话管理、健康检查面板，
 外加不依赖 Streamlit 的可观测层（`TraceRecorder` / `MetricsCollector` / `health_check`）。
-全量回归：**412 项测试全部通过（0 失败 / 0 跳过）**。
+全量回归：**414 项测试全部通过（0 失败 / 0 跳过）**。
 
 > 跳过多寡取决于本机是否已缓存语义模型与安装 OCR 依赖：未缓存 `BAAI/bge-small-zh-v1.5`、
 > 未安装 `rapidocr-onnxruntime` 时会有 10 项跳过（7 + 3，见
@@ -209,7 +209,7 @@ Streamlit 三栏界面（文档管理 / 流式对话 / 推理轨迹树）、会�
 > 本机两者齐备，故 10 项均实际执行并通过。
 
 ```bash
-# 1. 运行全部测试（本机：412 项通过 / 0 跳过）
+# 1. 运行全部测试（本机：414 项通过 / 0 跳过）
 python -m pytest tests/
 
 # 2. 后端离线端到端验证（10 个环节，不需要模型）
@@ -327,7 +327,7 @@ ollama pull qwen2.5:1.5b
 #        LLM_PROVIDER=local、LLM_LOCAL_MODEL=<权重目录>
 #    4c) 都不装：生成侧自动退化为离线抽取式（链路仍可完整验证）
 
-# 5. 验证环境（本机：412 passed / 0 skipped）
+# 5. 验证环境（本机：414 passed / 0 skipped）
 python -m pytest tests/
 python scripts/verify_backend.py        # 后端离线链路验证（不需要模型）
 python scripts/verify_agent.py          # 模块三 Agent 端到端验证（47 项，不需要模型）
