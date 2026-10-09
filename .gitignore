@@ -74,6 +74,9 @@ eval/_work/
 # 由 `python -m eval.scripts.eval_agent` 生成。
 !eval/results/agent_evaluation.json
 !eval/results/agent_evaluation.md
+# 例外：并发与并行收益的结果文件（报告 5.1/5.2 节的数字来源，且 verify_all 会校验其存在）
+!eval/results/concurrency_evaluation.json
+!eval/results/concurrency_evaluation.md
 .pytest_tmp/
 data/cache/
 data/logs/
