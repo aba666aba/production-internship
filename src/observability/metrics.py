@@ -91,12 +91,26 @@ class MetricsCollector:
 
         stop_counter: Counter = Counter(r.get("stopped_reason") or "done" for r in self._results)
         tool_counter: Counter = Counter()
+        # 按工具分别统计 Token（对应《项目方案》5.4.2「每次 Agent 推理的 Token 消耗
+        # （按工具调用分别统计）」）：每步的 completion_tokens 是**该步决策**的开销，
+        # 因此把它归到该步调用的工具名下；不调工具的步归入 "(直接作答)"。
+        token_by_tool: Dict[str, Dict[str, int]] = {}
+        for r in self._results:
+            for step in (r.get("steps") or []):
+                if not isinstance(step, dict):
+                    continue
+                name = step.get("action") or "(直接作答)"
+                bucket = token_by_tool.setdefault(name, {"calls": 0, "tokens": 0})
+                if step.get("action"):
+                    bucket["calls"] += 1
+                bucket["tokens"] += int(step.get("completion_tokens") or 0)
         for r in self._results:
             for name in (r.get("used_tools") or []):
                 tool_counter[name] += 1
 
         calls_total = sum(tool_calls)
         failures_total = sum(tool_failures)
+        tokens_grand_total = sum(bucket["tokens"] for bucket in token_by_tool.values())
 
         return {
             "count": n,
@@ -105,6 +119,17 @@ class MetricsCollector:
                 "completion_total": int(sum(completion)),
                 "total": int(sum(total)),
                 "mean_total": round(mean(total), 1) if total else 0.0,
+                # 按工具拆分的"决策 Token"（各步之和，口径见上）
+                "by_tool": {
+                    name: {
+                        **bucket,
+                        "share": round(bucket["tokens"] / tokens_grand_total, 4)
+                        if tokens_grand_total else 0.0,
+                    }
+                    for name, bucket in sorted(
+                        token_by_tool.items(), key=lambda item: item[1]["tokens"], reverse=True
+                    )
+                },
             },
             "latency_ms": {
                 "mean": round(mean(latency), 1),

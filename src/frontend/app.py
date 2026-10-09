@@ -148,6 +148,14 @@ def render_trace_panel(trace_slot: Any, session_id: str) -> None:
                 f"- 工具成功率：**{tools.get('success_rate', 1.0):.1%}**"
                 f"（{tools.get('calls_total', 0)} 次调用 / {tools.get('failures_total', 0)} 失败）"
             )
+            # 按工具拆分 Token（《项目方案》5.4.2 要求"按工具调用分别统计"）
+            by_tool = tokens.get("by_tool") or {}
+            if by_tool:
+                detail = " ｜ ".join(
+                    f"`{name}` {bucket.get('tokens', 0)}（{bucket.get('share', 0):.0%}）"
+                    for name, bucket in list(by_tool.items())[:5]
+                )
+                st.caption(f"Token 按工具拆分：{detail}")
 
 
 # --------------------------------------------------------------------------- #

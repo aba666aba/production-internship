@@ -109,6 +109,39 @@ def test_metrics_collector_summary_text():
     assert "累计 Token" in collector.summary_text()
 
 
+def test_metrics_tokens_by_tool():
+    """按工具分别统计 Token（《项目方案》5.4.2 明确要求）。
+
+    每步的 completion_tokens 是该步决策的开销，归到该步调用的工具名下；
+    不调工具的收尾步归入 "(直接作答)"。此前只有总量与均值，取不到拆分。
+    """
+    collector = MetricsCollector()
+    collector.collect(_make_result(
+        prompt_tokens=100, completion_tokens=60,
+        steps=[
+            AgentStep(index=1, action="kb_search", observation="ok", ok=True,
+                      completion_tokens=25),
+            AgentStep(index=2, action="calculator", observation="256", ok=True,
+                      completion_tokens=15),
+            AgentStep(index=3, action="", observation="", ok=True, completion_tokens=20),
+        ],
+    ))
+
+    by_tool = collector.report()["tokens"]["by_tool"]
+    assert by_tool["kb_search"] == {"calls": 1, "tokens": 25, "share": 0.4167}
+    assert by_tool["calculator"]["tokens"] == 15
+    assert by_tool["(直接作答)"]["tokens"] == 20
+    assert abs(sum(item["share"] for item in by_tool.values()) - 1.0) < 0.01
+    assert list(by_tool)[0] == "kb_search"          # Token 多的排前面
+
+
+def test_metrics_tokens_by_tool_absent_without_steps():
+    """没有轨迹明细时不伪造拆分（避免把总量硬塞给某个工具）。"""
+    collector = MetricsCollector()
+    collector.collect(_make_result(steps=[]))
+    assert collector.report()["tokens"]["by_tool"] == {}
+
+
 # --------------------------------------------------------------------------- #
 # TraceRecorder
 # --------------------------------------------------------------------------- #
