@@ -134,7 +134,7 @@ production-internship/
 │   ├── results/                 #   评测结果与图表（自动生成）
 │   └── bad_cases/               #   5.5.3 Bad Case 分类与根因分析
 │
-├── tests/                       # 测试（414 项通过 / 0 失败，约 32 秒）
+├── tests/                       # 测试（417 项通过 / 0 失败，约 32 秒）
 │   ├── unit/                    #   检索 / 切分 / 向量库 / 引用 / 缓存 / OCR / GPU 后端
 │   │                            #   + test_tools.py / test_agent.py（模块三，164 项）
 │   │                            #   + test_observability.py / test_frontend_trace.py（模块四，14 项）
@@ -184,7 +184,7 @@ python scripts/stats_code.py      # 一键统计
 
 | 序号 | 交付物 | 对应位置 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | `src/`（后端 7,690 行 + Agent 5,680 行 + 前端 1,334 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 414 项测试全通过；Docker 构建待验证 |
+| 1 | 完整代码仓库 | `src/`（后端 7,690 行 + Agent 5,680 行 + 前端 1,334 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 417 项测试全通过；Docker 构建待验证 |
 | 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 后端与检索实测数据已填（16 篇真实语料 + 55 问答对）；Agent 侧指标与人工评分待补 |
 | 3 | 技术设计文档 | `docs/技术设计文档.md` | ✅ 后端 / Agent / 前端均已定稿（含踩坑与决策记录） |
 | 4 | 演示 PPT | `docs/演示PPT/演示PPT.pptx`（生成脚本 `scripts/make_ppt.py`） | ✅ 已生成 |
@@ -202,7 +202,7 @@ Agent 开发工程师负责的**模块三（Agent 决策层）已完成**（5,68
 前端工程师负责的**模块四（前端 + 可观测性）已完成**（1,334 行核心代码）：
 Streamlit 三栏界面（文档管理 / 流式对话 / 推理轨迹树）、会话管理、健康检查面板，
 外加不依赖 Streamlit 的可观测层（`TraceRecorder` / `MetricsCollector` / `health_check`）。
-全量回归：**414 项测试全部通过（0 失败 / 0 跳过）**。
+全量回归：**417 项测试全部通过（0 失败 / 0 跳过）**。
 
 > 跳过多寡取决于本机是否已缓存语义模型与安装 OCR 依赖：未缓存 `BAAI/bge-small-zh-v1.5`、
 > 未安装 `rapidocr-onnxruntime` 时会有 10 项跳过（7 + 3，见
@@ -213,7 +213,7 @@ Streamlit 三栏界面（文档管理 / 流式对话 / 推理轨迹树）、会�
 # 0. ★ 一键全量验证（25 项：代码可运行 + 三条链路自检 + 交付物齐备，约 1 分钟）
 python scripts/verify_all.py
 
-# 1. 运行全部测试（本机：414 项通过 / 0 跳过）
+# 1. 运行全部测试（本机：417 项通过 / 0 跳过）
 python -m pytest tests/
 
 # 2. 后端离线端到端验证（10 个环节，不需要模型）
@@ -245,13 +245,24 @@ python scripts/probe_real_pdfs.py
 # 10. 检索对比实验（分块策略表 + 检索三档表；--qa/--rebuild 见系统评测报告 3.0）
 python -m eval.scripts.eval_retrieval --data data/raw --qa eval/dataset/qa_pairs.jsonl --rebuild
 
-# 11. 引用质量链路验证（19 项，不需要模型）
-python scripts/verify_citation_quality.py
+# 11. Agent 决策层指标（5.5.2：工具选择准确率 / 轮次 / 延迟 / Token）
+python -m eval.scripts.eval_agent --llm scripted          # 离线秒级
+python -m eval.scripts.eval_agent --routing-only          # 只测路由判定
 
-# 12. RAG 端到端评测
+# 12. 评测图表（交付物 2 要求"含图表"）
+python -m eval.scripts.make_charts
+
+# 13. 多用户并发 + 并行调用延迟收益（5.4.4 / 5.5.2）
+python -m eval.scripts.eval_concurrency --section parallel   # 秒级
+python -m eval.scripts.eval_concurrency                      # 含真实并发压测（较慢）
+
+# 14. Docker 部署一致性（本机未装 Docker 也能跑）
+python scripts/verify_docker.py --start-app
+
+# 15. RAG 端到端评测
 python -m eval.scripts.eval_rag --llm ollama
 
-# 13. 启动前端（三栏界面；需先安装 streamlit）
+# 16. 启动前端（三栏界面；需先安装 streamlit）
 streamlit run src/frontend/app.py
 ```
 
@@ -331,7 +342,7 @@ ollama pull qwen2.5:1.5b
 #        LLM_PROVIDER=local、LLM_LOCAL_MODEL=<权重目录>
 #    4c) 都不装：生成侧自动退化为离线抽取式（链路仍可完整验证）
 
-# 5. 验证环境（本机：414 passed / 0 skipped）
+# 5. 验证环境（本机：417 passed / 0 skipped）
 python -m pytest tests/
 python scripts/verify_backend.py        # 后端离线链路验证（不需要模型）
 python scripts/verify_agent.py          # 模块三 Agent 端到端验证（47 项，不需要模型）

@@ -216,6 +216,24 @@ def check_eval_artifacts(report: Report) -> None:
         report.add("Agent 评测结果存在", False,
                    "缺 eval/results/agent_evaluation.json（跑 eval_agent 生成）")
 
+    concurrency = ROOT / "eval/results/concurrency_evaluation.json"
+    if concurrency.exists():
+        try:
+            data = json.loads(concurrency.read_text(encoding="utf-8"))
+            section_data = data.get("concurrency") or {}
+            parallel = data.get("parallel") or {}
+            isolation = (section_data.get("memory_isolation") or {}).get("ok")
+            report.add("并发评测：会话隔离与并行加速比",
+                       isolation is True and parallel.get("speedup") is not None,
+                       f"隔离={'通过' if isolation else '未测'}；"
+                       f"并行加速比={parallel.get('speedup')}×")
+        except Exception as exc:                                # noqa: BLE001
+            report.add("并发评测结果可解析", False, f"{type(exc).__name__}: {exc}")
+    else:
+        report.add("并发评测结果存在", False,
+                   "缺 eval/results/concurrency_evaluation.json"
+                   "（跑 eval_concurrency 生成）")
+
     qa = ROOT / "eval/dataset/qa_pairs.jsonl"
     if qa.exists():
         count = sum(1 for line in qa.read_text(encoding="utf-8").splitlines() if line.strip())
@@ -232,6 +250,17 @@ def check_frontend(report: Report) -> None:
     ])
     ok, detail = summarize_pytest(output)
     report.add("Streamlit 应用可渲染（三栏 + 一轮问答）", code == 0 and ok, detail)
+
+
+def check_deployment(report: Report) -> None:
+    section("9. 部署一致性（Dockerfile / compose / requirements 静态校验）")
+    code, output = run([sys.executable, "scripts/verify_docker.py"], timeout=300)
+    ok = code == 0 and "全部" in output and "项通过" in output
+    detail = tail(output, 2)
+    report.add("部署静态校验（18 项，无 Docker 环境可跑）", ok, detail)
+    if "本机未装 Docker" in output:
+        print("      ⚠ 本机未安装 Docker：该项只验证静态一致性 + 启动命令等价性，"
+              "不含真实 docker build")
 
 
 def main() -> int:
@@ -251,6 +280,7 @@ def main() -> int:
     check_deliverables(report)
     check_eval_artifacts(report)
     check_frontend(report)
+    check_deployment(report)
     return report.summary()
 
 

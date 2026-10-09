@@ -1,6 +1,6 @@
 # 测试
 
-> 负责人：**李俊贤 + 王子璇 + 刘丁夺**（联合测试）｜ 当前 **414 项通过，0 失败**（约 32 秒）
+> 负责人：**李俊贤 + 王子璇 + 刘丁夺**（联合测试）｜ 当前 **417 项通过，0 失败**（约 32 秒）
 
 ## 现状：实际存在的测试文件
 
@@ -16,8 +16,12 @@
 | `unit/test_agent.py` | **ReAct 循环**（输出解析/终止条件/收尾提醒/短路）、路由、执行器（并行/超时/重试/替代工具/死循环）、记忆（隔离/窗口/摘要）（93 项） | 王子璇 |
 | `unit/test_observability.py` | 轨迹记录完整性、指标聚合正确性、**健康检查降级判定与索引维度兼容性**（17 项） | 刘丁夺 |
 | `unit/test_frontend_trace.py` | 前端纯渲染函数（轨迹树 / 引用 / 结果摘要 Markdown） | 刘丁夺 |
+| `unit/test_citation_realign.py` | **引用编号校正**：薄片段（页首标题块）剔除、[n] 改指真正支撑该句的资料、定不了就标疑（13 项） | 刘丁夺 |
+| `unit/test_rag_citation_wiring.py` | 引用流水线接线：**缓存命中路径同样过校正**、配置开关、标疑明细落地（5 项） | 刘丁夺 |
+| `unit/test_frontend_chat_states.py` | 前端边界状态：空答案必出警告、未收到 done 必出说明、"生成中"提示、流式异常冒泡（6 项） | 刘丁夺 |
 | `e2e/test_pipeline.py` | 完整 RAG 链路与边缘场景 | 李俊贤 |
 | `e2e/test_frontend_app.py` | **前端界面可用性**：Streamlit 三栏渲染、一次问答的轨迹树/答案/引用落屏、轨迹与指标真正入账、新建会话清空轨迹（4 项；未装 streamlit 时自动跳过） | 刘丁夺 |
+| `e2e/test_concurrency.py` | **并发与会话隔离**（5.4.4）：8 线程同时用不同 session 跑 Agent，断言各自历史不串他人的问题；并发收集指标条数与 Token 不串账（3 项，离线秒级） | 刘丁夺 |
 
 > 模块三的测试全部用"脚本化 LLM"（按预设输出 ReAct JSON），
 > **不需要任何真实模型、网络或索引**，因此在任何机器上都能复现；
@@ -35,8 +39,8 @@
 | `unit/test_react_loop.py` / `unit/test_memory.py` / `unit/test_tools.py` | ReAct 循环、记忆、工具契约 | 王子璇 | ✅ 已合并为 `unit/test_agent.py` + `unit/test_tools.py` |
 | `unit/test_observability.py` | 轨迹记录完整性、指标聚合正确性 | 刘丁夺 | ✅ 已补（含降级与维度兼容性用例） |
 | `unit/test_frontend_trace.py` / `e2e/test_frontend_app.py` | 前端渲染与界面可用性 | 刘丁夺 | ✅ 已补 |
-| `e2e/test_agent_flow.py` | Agent 端到端：提问 → 路由 → 多工具 → 综合回答 | 王子璇 + 刘丁夺 | 🟡 Agent 侧已由 `scripts/verify_agent.py`（47 项检查）覆盖；前端侧已由 `e2e/test_frontend_app.py` 覆盖 |
-| `e2e/test_concurrency.py` | 多用户并发（方案 5.4.4 要求） | 刘丁夺 | 🚧 待补（前端为单进程 Streamlit，并发场景需起真实服务） |
+| `e2e/test_agent_flow.py` | Agent 端到端：提问 → 路由 → 多工具 → 综合回答 | 王子璇 + 刘丁夺 | ✅ Agent 侧由 `scripts/verify_agent.py`（47 项）覆盖、路由与工具选择由 `eval/scripts/eval_agent.py`（55 条实测）覆盖、前端侧由 `e2e/test_frontend_app.py` 覆盖 |
+| `e2e/test_concurrency.py` | 多用户并发（方案 5.4.4 要求） | 刘丁夺 | ✅ 已补（离线断言会话隔离 + 指标不串账；真实并发压测见 `eval/scripts/eval_concurrency.py`） |
 
 ## 边缘场景清单（方案 5.4.4 要求）
 
