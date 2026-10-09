@@ -11,8 +11,9 @@
 | 后端开发工程师（李俊贤） | [`docs/技术设计文档.md`](docs/技术设计文档.md) 第 0 节 | 模块一、二：检索层 + 生成层 | ✅ 已实现 |
 | 联合测试（三人） | [`docs/开发交接指南.md`](docs/开发交接指南.md) 第六节 | 模块五：`eval/`、`tests/` | 🟡 语料与评测集已就绪，Agent 侧指标待补 |
 
-**交接文档**：[`docs/开发交接指南.md`](docs/开发交接指南.md) —— 环境准备（15 分钟）、项目现状、任务清单、**常见坑**（含 12 条实测踩坑记录）、交付检查清单。
-**项目方案**：[`docs/项目方案.md`](docs/项目方案.md) —— 项目背景、痛点分析、技术架构、模块划分。
+**交付物与提交清单**：[`docs/交付物与提交清单.md`](docs/交付物与提交清单.md) —— ★ **提交/验收入口**：交什么、在哪、怎么验；一键验证 `python scripts/verify_all.py`（25 项）。
+**交接文档**：[`docs/开发交接指南.md`](docs/开发交接指南.md) —— 环境准备（15 分钟）、项目现状、任务清单、**常见坑**（含 18 条实测踩坑记录）、交付检查清单。
+**项目方案**：[`docs/项目方案.md`](docs/项目方案.md) —— 项目背景、痛点分析、技术架构、模块划分（课程要求来源）。
 **本机环境差异**：[`docs/本机环境与模型替换说明.md`](docs/本机环境与模型替换说明.md) —— 无 GPU 机器上的模型替换、需要改的参数、迁移清单。
 
 ---
@@ -209,6 +210,9 @@ Streamlit 三栏界面（文档管理 / 流式对话 / 推理轨迹树）、会�
 > 本机两者齐备，故 10 项均实际执行并通过。
 
 ```bash
+# 0. ★ 一键全量验证（25 项：代码可运行 + 三条链路自检 + 交付物齐备，约 1 分钟）
+python scripts/verify_all.py
+
 # 1. 运行全部测试（本机：414 项通过 / 0 跳过）
 python -m pytest tests/
 
@@ -219,7 +223,7 @@ python scripts/verify_backend.py
 python scripts/verify_agent.py
 python scripts/verify_agent.py --llm local --verbose   # 接本地小模型跑一轮真实 ReAct
 
-# 4. 引用质量链路验证（19 项，不需要模型；加 --llm ollama 追加真实问答观察）
+# 4. 引用质量链路验证（20 项，不需要模型；加 --llm ollama 追加真实问答观察）
 python scripts/verify_citation_quality.py
 
 # 5. 建/刷新索引（Agent 工具与前端默认读取 data/vectorstore）
