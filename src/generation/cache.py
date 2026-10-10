@@ -29,6 +29,7 @@ import numpy as np
 from src.models import Citation, RetrievalResult
 from src.retrieval.embeddings import Embedder
 from src.retrieval.vector_store import normalize_vectors
+from src.text_utils import best_effort_write
 
 
 @dataclass
@@ -242,17 +243,19 @@ class SemanticCache:
     # 持久化
     # ------------------------------------------------------------------ #
     def save(self) -> None:
+        """持久化缓存：**尽力而为**（只读挂载/磁盘满时不抛异常）。
+
+        缓存是纯优化 —— 写不进去只影响下次启动的命中率，不该打断当前问答。
+        """
         if not self.path:
             return
-        self.path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "index_fingerprint": self.index_fingerprint,
             "threshold": self.threshold,
             "entries": [e.to_dict() for e in self._entries.values()],
         }
-        self.path.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        best_effort_write(self.path, json.dumps(payload, ensure_ascii=False, indent=2),
+                          label="语义缓存")
 
     def load(self) -> None:
         if not self.path or not self.path.exists():

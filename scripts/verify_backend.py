@@ -23,6 +23,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+# 本脚本会打印 █ ✓ 等非 GBK 字符。Windows 下若输出被父进程用管道捕获
+# （如 `python scripts/verify_all.py`、IDE 运行面板），子进程 stdout 编码会
+# 退化成控制台代码页 cp936，遇到这些字符直接抛 UnicodeEncodeError，表现为
+# "链路已经全跑通、却在中途崩掉并以非 0 退出"。显式切 UTF-8 即可根治。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")   # type: ignore[union-attr]
+    except (AttributeError, OSError):
+        pass
+
 # 两篇示例"论文"，覆盖中英混排、专业术语、公式与表格
 SAMPLE_A = """# Attention-based Image Classification
 

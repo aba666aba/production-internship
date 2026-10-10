@@ -21,6 +21,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence
 import numpy as np
 
 from src.models import Citation, GenerationMetrics, RagAnswer, RetrievalResult
+from src.text_utils import best_effort_call, best_effort_write
 
 
 @dataclass
@@ -67,11 +68,17 @@ class RequestLogger:
     """请求日志记录器（JSONL 追加写）。"""
 
     def __init__(self, path: str | Path = "data/logs/rag_requests.jsonl",
-                 *, enabled: bool = True) -> None:
+                 *, enabled: bool = True, max_records: int = 200) -> None:
         self.path = Path(path)
         self.enabled = enabled
+        self.max_records = max(1, int(max_records))
+        #: 内存中的最近若干条日志 —— 文件不可写时仍然可用（评测与前端读的是内存列表）
+        self._memory: List[RequestLog] = []
         if self.enabled:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
+            best_effort_call(
+                lambda: self.path.parent.mkdir(parents=True, exist_ok=True),
+                label="请求日志目录",
+            )
 
     def log_answer(
         self,
@@ -108,29 +115,48 @@ class RequestLogger:
         return record
 
     def append(self, record: RequestLog) -> None:
+        """写一条日志：按 FIFO 记入内存，并**尽力**追加到文件。
+
+        文件写不进去（只读挂载 / 磁盘满 / 权限不足）时只警告一次并继续 ——
+        实测：容器把 data 挂成 :ro 时，这里抛出的 OSError 会冒泡把整个
+        `kb_search` 检索链路打挂，而"写不进日志"不该让问答失败。
+        """
         if not self.enabled:
             return
-        with self.path.open("a", encoding="utf-8") as handle:
-            handle.write(record.to_json() + "\n")
+        self._memory.append(record)
+        if self.max_records and len(self._memory) > self.max_records:
+            self._memory = self._memory[-self.max_records:]
+        best_effort_write(self.path, record.to_json() + "\n", mode="a", label="请求日志")
 
     def read_all(self, *, limit: Optional[int] = None) -> List[RequestLog]:
-        if not self.path.exists():
-            return []
+        """读取日志：文件里的 + **仅存在于内存**的（文件不可写时也能读到最近记录）。"""
         records: List[RequestLog] = []
-        with self.path.open("r", encoding="utf-8") as handle:
-            for line in handle:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    records.append(RequestLog.from_dict(json.loads(line)))
-                except Exception:
-                    continue
+        if self.path.exists():
+            try:
+                with self.path.open("r", encoding="utf-8") as handle:
+                    for line in handle:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            records.append(RequestLog.from_dict(json.loads(line)))
+                        except Exception:
+                            continue
+            except OSError:
+                records = []
+        seen = {record.request_id for record in records}
+        for record in self._memory:
+            if record.request_id not in seen:      # 文件写不进去时才补
+                records.append(record)
         return records[-limit:] if limit else records
 
     def clear(self) -> None:
+        self._memory.clear()
         if self.path.exists():
-            self.path.unlink()
+            try:
+                self.path.unlink()
+            except OSError:
+                pass
 
 
 # --------------------------------------------------------------------------- #

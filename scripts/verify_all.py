@@ -257,10 +257,11 @@ def check_deployment(report: Report) -> None:
     code, output = run([sys.executable, "scripts/verify_docker.py"], timeout=300)
     ok = code == 0 and "全部" in output and "项通过" in output
     detail = tail(output, 2)
-    report.add("部署静态校验（18 项，无 Docker 环境可跑）", ok, detail)
-    if "本机未装 Docker" in output:
-        print("      ⚠ 本机未安装 Docker：该项只验证静态一致性 + 启动命令等价性，"
-              "不含真实 docker build")
+    report.add("部署一致性（Dockerfile / compose / 依赖声明，离线）", ok, detail)
+    if "引擎未运行" in output or "引擎不在运行" in output:
+        print("      ⚠ Docker 引擎当前未运行：该项只验证静态一致性 + 启动命令等价性，"
+              "不含真实 docker build；引擎启动后可跑 `python scripts/verify_docker.py --run`"
+              "（真机构建 + 起容器 + 健康检查）")
 
 
 def main() -> int:

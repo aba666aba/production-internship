@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from src.agent import AgentResult
+from src.text_utils import best_effort_call, best_effort_write
 
 
 class TraceRecorder:
@@ -40,7 +41,10 @@ class TraceRecorder:
         self.max_records = max(1, int(max_records))
         self._records: List[Dict[str, Any]] = []
         if self.path is not None:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
+            best_effort_call(
+                lambda: self.path.parent.mkdir(parents=True, exist_ok=True),
+                label="轨迹目录",
+            )
 
     # ------------------------------------------------------------------ #
     # 写入
@@ -58,10 +62,15 @@ class TraceRecorder:
             self._records = self._records[-self.max_records:]
 
     def _persist(self, data: Dict[str, Any]) -> None:
+        """尽力追加到 JSONL；不可写时只保留内存记录（**不抛异常**）。
+
+        实测：容器把 data 目录挂成只读（`-v data:/app/data:ro`）时，这里抛出的
+        OSError 会冒泡打断调用方（例如前端的一轮问答）。
+        """
         if self.path is None:
             return
-        with self.path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(data, ensure_ascii=False) + "\n")
+        best_effort_write(self.path, json.dumps(data, ensure_ascii=False) + "\n",
+                          mode="a", label="推理轨迹")
 
     # ------------------------------------------------------------------ #
     # 读取

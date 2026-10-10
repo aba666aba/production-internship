@@ -3,6 +3,16 @@ import re
 import sys
 from pathlib import Path
 
+# 本脚本会打印 ✓ 等非 GBK 字符。Windows 下若通过管道被父进程捕获，
+# 子进程 stdout 编码会退化为控制台代码页（cp936），这些字符无法编码会直接
+# 抛 UnicodeEncodeError 让脚本"成功跑到最后却以非 0 退出"（verify_all 里
+# 表现为一项莫名其妙失败）。这里显式切到 UTF-8，无法编码的字符降级为替代符。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")   # type: ignore[union-attr]
+    except (AttributeError, OSError):
+        pass
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = [
     ROOT / "README.md",

@@ -75,7 +75,6 @@ class Checker:
                 print(f"  - {name}" + (f" —— {detail}" if detail else ""))
         else:
             print(f"结果：全部 {len(self.rows)} 项通过 ✓（静态一致 + 启动命令可用）")
-        print("⚠ 仍缺：真正执行 `docker build` / `docker compose up`（本机未装 Docker）")
         print("=" * 78)
         return 1 if failed else 0
 
@@ -87,8 +86,77 @@ def section(title: str) -> None:
     print("=" * 78)
 
 
+def run_docker(args: List[str], *, timeout: int = 3600) -> Tuple[int, str]:
+    """跑一条 docker 命令（长时间构建用），返回 (退出码, 输出尾部)。"""
+    try:
+        completed = subprocess.run(args, cwd=str(ROOT), capture_output=True, text=True,
+                                   encoding="utf-8", errors="replace", timeout=timeout)
+    except FileNotFoundError:
+        return 127, "未找到 docker 命令"
+    except subprocess.TimeoutExpired:
+        return 124, f"超时（>{timeout}s）"
+    return completed.returncode, (completed.stdout or "") + (completed.stderr or "")
+
+
+def tail(text: str, lines: int = 3) -> str:
+    parts = [line for line in (text or "").strip().splitlines() if line.strip()]
+    return " ｜ ".join(parts[-lines:])
+
+
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def docker_available() -> bool:
+    """Docker CLI 是否存在且**引擎真的在跑**（只看 CLI 会误判为可用）。"""
+    try:
+        completed = subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"],
+                                   capture_output=True, text=True, timeout=30,
+                                   encoding="utf-8", errors="replace")
+        return completed.returncode == 0 and bool((completed.stdout or "").strip())
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
+def check_daemon(checker: Checker) -> bool:
+    """检查 Docker CLI 与引擎状态，并给出镜像是否已构建。"""
+    section("0. Docker 环境探测（CLI + 引擎）")
+    try:
+        completed = subprocess.run(["docker", "version", "--format", "{{.Client.Version}}"],
+                                   capture_output=True, text=True, timeout=30,
+                                   encoding="utf-8", errors="replace")
+        cli = (completed.stdout or "").strip()
+    except Exception:                                       # noqa: BLE001
+        cli = ""
+    checker.check("docker CLI 可用", bool(cli), f"client {cli}" if cli else "未找到 docker 命令")
+
+    engine = docker_available()
+    if not engine:
+        print("      ⚠ 引擎未运行：静态校验仍可进行，但无法执行 docker build / docker run")
+        return False
+    info = subprocess.run(
+        ["docker", "info", "--format", "Server={{.ServerVersion}} OS={{.OperatingSystem}} "
+                                     "Driver={{.Driver}} CPUs={{.NCPU}}"],
+        capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace",
+    )
+    checker.check("Docker 引擎在运行", True, (info.stdout or "").strip()[:90])
+
+    images = subprocess.run(
+        ["docker", "images", "--format", "{{.Repository}}:{{.Tag}}"],
+        capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace",
+    )
+    built = "production-internship-app:local" in (images.stdout or "")
+    if built:
+        size = subprocess.run(
+            ["docker", "images", "production-internship-app:local", "--format", "{{.Size}}"],
+            capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace",
+        )
+        detail = f"已构建，体积 {(size.stdout or '').strip()}"
+    else:
+        detail = ("未构建：可执行 `docker build -f deploy/Dockerfile -t "
+                  "production-internship-app:local .`（首次约 15 分钟）")
+    checker.check("应用镜像已构建（production-internship-app:local）", built, detail)
+    return True
 
 
 def check_dockerfile(checker: Checker) -> Dict[str, str]:
@@ -267,15 +335,22 @@ def _port_is_free(port: int) -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Docker 部署静态校验（无 Docker 环境可用）")
+    parser = argparse.ArgumentParser(
+        description="部署校验：Docker 环境探测 + Dockerfile/compose 静态校验 + 等价命令实测"
+    )
     parser.add_argument("--start-app", action="store_true",
                         help="额外用 Dockerfile 的启动命令实测启动前端")
+    parser.add_argument("--build", action="store_true",
+                        help="Docker 引擎可用时**真跑** docker build（慢：首次约 15 分钟）")
+    parser.add_argument("--run", action="store_true",
+                        help="Docker 引擎可用时真跑容器并探活（需已构建镜像）")
     args = parser.parse_args()
 
     print("=" * 78)
-    print("部署校验（本机无 Docker：静态一致 + 等价命令实测）")
+    print("部署校验（Docker 静态一致 + 启动命令可用；有引擎时可加 --build/--run）")
     print("=" * 78)
     checker = Checker()
+    engine = check_daemon(checker)
     meta = check_dockerfile(checker)
     check_compose(checker)
     check_requirements(checker)
@@ -285,6 +360,40 @@ def main() -> int:
     else:
         print()
         print("（跳过等价命令实测；加 --start-app 可实测启动前端）")
+
+    if engine and args.build:
+        section("6. 真实 docker build（可能十几分钟）")
+        code, output = run_docker([
+            "docker", "build", "-f", "deploy/Dockerfile",
+            "-t", "production-internship-app:local", ".",
+        ])
+        checker.check("docker build 成功", code == 0, tail(output, 2))
+    elif engine and not args.build:
+        print()
+        print("（引擎可用；加 --build 可执行真实构建、加 --run 可起容器探活）")
+
+    if engine and args.run:
+        section("7. 真实容器探活（docker run + HEALTHCHECK）")
+        code, output = run_docker(
+            ["docker", "run", "-d", "--name", "sr-app-verify", "-p", "8597:8501",
+             "production-internship-app:local"]
+        )
+        if code != 0:
+            checker.check("容器启动", False, tail(output, 2))
+        else:
+            healthy = False
+            deadline = time.time() + 120
+            while time.time() < deadline:
+                probe = subprocess.run(
+                    ["docker", "inspect", "-f", "{{.State.Health.Status}}", "sr-app-verify"],
+                    capture_output=True, text=True, timeout=30,
+                    encoding="utf-8", errors="replace")
+                if (probe.stdout or "").strip() == "healthy":
+                    healthy = True
+                    break
+                time.sleep(5)
+            checker.check("容器 HEALTHCHECK 达到 healthy", healthy)
+            run_docker(["docker", "rm", "-f", "sr-app-verify"])
     return checker.summary()
 
 

@@ -134,7 +134,7 @@ production-internship/
 │   ├── results/                 #   评测结果与图表（自动生成）
 │   └── bad_cases/               #   5.5.3 Bad Case 分类与根因分析
 │
-├── tests/                       # 测试（417 项通过 / 0 失败，约 32 秒）
+├── tests/                       # 测试（421 项通过 / 0 失败，约 32 秒）
 │   ├── unit/                    #   检索 / 切分 / 向量库 / 引用 / 缓存 / OCR / GPU 后端
 │   │                            #   + test_tools.py / test_agent.py（模块三，164 项）
 │   │                            #   + test_observability.py / test_frontend_trace.py（模块四，14 项）
@@ -184,7 +184,7 @@ python scripts/stats_code.py      # 一键统计
 
 | 序号 | 交付物 | 对应位置 | 状态 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | `src/`（后端 7,690 行 + Agent 5,680 行 + 前端 1,334 行）、`scripts/`、`deploy/`、`requirements.txt` | 🟡 417 项测试全通过；Docker 构建待验证 |
+| 1 | 完整代码仓库 | `src/`（后端 7,690 行 + Agent 5,680 行 + 前端 1,334 行）、`scripts/`、`deploy/`、`requirements.txt` | ✅ 421 项测试全通过；**Docker 真机构建 + 容器健康检查已验证**（`python scripts/verify_docker.py --run`） |
 | 2 | 系统评测报告 | `docs/系统评测报告.md`、`eval/` | 🟡 后端与检索实测数据已填（16 篇真实语料 + 55 问答对）；Agent 侧指标与人工评分待补 |
 | 3 | 技术设计文档 | `docs/技术设计文档.md` | ✅ 后端 / Agent / 前端均已定稿（含踩坑与决策记录） |
 | 4 | 演示 PPT | `docs/演示PPT/演示PPT.pptx`（生成脚本 `scripts/make_ppt.py`） | ✅ 已生成 |
@@ -202,7 +202,7 @@ Agent 开发工程师负责的**模块三（Agent 决策层）已完成**（5,68
 前端工程师负责的**模块四（前端 + 可观测性）已完成**（1,334 行核心代码）：
 Streamlit 三栏界面（文档管理 / 流式对话 / 推理轨迹树）、会话管理、健康检查面板，
 外加不依赖 Streamlit 的可观测层（`TraceRecorder` / `MetricsCollector` / `health_check`）。
-全量回归：**417 项测试全部通过（0 失败 / 0 跳过）**。
+全量回归：**421 项测试全部通过（0 失败 / 0 跳过）**。
 
 > 跳过多寡取决于本机是否已缓存语义模型与安装 OCR 依赖：未缓存 `BAAI/bge-small-zh-v1.5`、
 > 未安装 `rapidocr-onnxruntime` 时会有 10 项跳过（7 + 3，见
@@ -213,7 +213,7 @@ Streamlit 三栏界面（文档管理 / 流式对话 / 推理轨迹树）、会�
 # 0. ★ 一键全量验证（25 项：代码可运行 + 三条链路自检 + 交付物齐备，约 1 分钟）
 python scripts/verify_all.py
 
-# 1. 运行全部测试（本机：417 项通过 / 0 跳过）
+# 1. 运行全部测试（本机：421 项通过 / 0 跳过）
 python -m pytest tests/
 
 # 2. 后端离线端到端验证（10 个环节，不需要模型）
@@ -256,8 +256,9 @@ python -m eval.scripts.make_charts
 python -m eval.scripts.eval_concurrency --section parallel   # 秒级
 python -m eval.scripts.eval_concurrency                      # 含真实并发压测（较慢）
 
-# 14. Docker 部署一致性（本机未装 Docker 也能跑）
-python scripts/verify_docker.py --start-app
+# 14. Docker 部署一致性（离线静态 20 项；装了 Docker 加 --run 做真实构建 + 起容器健康检查）
+python scripts/verify_docker.py
+python scripts/verify_docker.py --run     # 本机实测：21 项通过，容器 HEALTHCHECK 达 healthy
 
 # 15. RAG 端到端评测
 python -m eval.scripts.eval_rag --llm ollama
@@ -342,10 +343,12 @@ ollama pull qwen2.5:1.5b
 #        LLM_PROVIDER=local、LLM_LOCAL_MODEL=<权重目录>
 #    4c) 都不装：生成侧自动退化为离线抽取式（链路仍可完整验证）
 
-# 5. 验证环境（本机：417 passed / 0 skipped）
+# 5. 验证环境（本机：421 passed / 0 skipped）
+python scripts/verify_all.py            # 一键 27 项：测试 + 三条链路 + 文档 + 交付物 + 前端 + 部署
 python -m pytest tests/
 python scripts/verify_backend.py        # 后端离线链路验证（不需要模型）
 python scripts/verify_agent.py          # 模块三 Agent 端到端验证（47 项，不需要模型）
+python scripts/verify_docker.py --run   # 部署：静态一致性 + 真实 docker build + 起容器健康检查
 
 # 6. 建索引 + 检索（真实语料）；Agent 工具与前端默认读 data/vectorstore
 python scripts/build_index.py
@@ -365,7 +368,9 @@ streamlit run src/frontend/app.py
 > 本机已缓存该权重且 `transformers` 可用，因此**无需任何下载即可用上真语义检索**，
 > 左栏「系统状态」会显示 ✅。若确实降级为哈希，务必 `python scripts/build_index.py --rebuild`
 > 让索引维度与当前后端一致，否则向量检索会报维度不一致。
-> `deploy/Dockerfile` 的启动命令已可用（`src/frontend/app.py` 已实现），镜像构建待验证。
+> `deploy/Dockerfile` 已通过**真实构建与容器运行验证**（`python scripts/verify_docker.py --run`：
+> 镜像 `production-internship-app:local`，容器 `HEALTHCHECK` 达 healthy，`/_stcore/health` 返回 ok，
+> 容器内可访问宿主 Ollama）；镜像体积 12.3 GB，主因是默认装了 CUDA 版 torch，无 GPU 时可换 CPU 轮子瘦身。
 
 ## 七、提交规范
 

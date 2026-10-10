@@ -10,8 +10,84 @@
 from __future__ import annotations
 
 import re
+import sys
+import threading
 import unicodedata
-from typing import List, Sequence
+from pathlib import Path
+from typing import Callable, List, Sequence
+
+# --------------------------------------------------------------------------- #
+# 尽力而为的文件写入
+# --------------------------------------------------------------------------- #
+_WRITE_WARNED: set = set()
+_WRITE_LOCK = threading.Lock()
+
+
+def best_effort_write(
+    path: "str | Path",
+    content: str,
+    *,
+    mode: str = "w",
+    label: str = "",
+) -> bool:
+    """写文件，**失败只警告一次、绝不上抛**。
+
+    为什么需要（实测踩坑）：容器/生产环境常把数据目录挂成**只读**
+    （`-v data:/app/data:ro`），或磁盘满、权限不足。此时日志、轨迹、语义缓存
+    这些**非核心**落盘动作会抛 ``OSError: [Errno 30] Read-only file system``，
+    并一路冒泡把整个 `kb_search` 检索链路打挂 —— 而"写不进日志"显然不该让问答失败。
+
+    语义：能写就写，写不了就退化为**只保留内存中的记录**（调用方各自的环形缓冲/
+    内存字典仍然有效），并在 stderr 提示一次，避免每次请求刷屏。
+
+    Returns:
+        True 表示已写入；False 表示不可写（已降级，调用方无需处理）。
+    """
+    try:
+        target = Path(path)
+        if mode in {"w", "a"}:
+            target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open(mode, encoding="utf-8") as handle:
+            handle.write(content)
+        return True
+    except OSError as exc:
+        key = str(path)
+        with _WRITE_LOCK:
+            first_time = key not in _WRITE_WARNED
+            _WRITE_WARNED.add(key)
+        if first_time:
+            what = label or "记录"
+            print(
+                f"[best_effort_write] {what}无法写入 {path}（{exc.strerror or exc}），"
+                "已降级为仅保留内存记录；检索与问答功能不受影响。",
+                file=sys.stderr,
+            )
+        return False
+
+
+def best_effort_call(func: Callable[[], None], *, label: str = "") -> bool:
+    """:func:`best_effort_write` 的函数版：执行一个可能失败的落盘动作。"""
+    try:
+        func()
+        return True
+    except OSError as exc:
+        key = label or "call"
+        with _WRITE_LOCK:
+            first_time = key not in _WRITE_WARNED
+            _WRITE_WARNED.add(key)
+        if first_time:
+            print(
+                f"[best_effort_call] {label or '落盘动作'}失败（{exc.strerror or exc}），"
+                "已降级为仅保留内存状态。",
+                file=sys.stderr,
+            )
+        return False
+
+
+def reset_write_warnings() -> None:
+    """清空"已警告过"的路径集合（测试用）。"""
+    with _WRITE_LOCK:
+        _WRITE_WARNED.clear()
 
 # 英文/数字/术语：允许词内出现 - _ . 用于 attention-based、ResNet-50、PyTorch 2.0
 _LATIN_RE = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[._\-][A-Za-z0-9]+)*")

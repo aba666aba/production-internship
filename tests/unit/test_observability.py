@@ -315,3 +315,67 @@ def test_vectorstore_status_detects_dimension_mismatch(tmp_path, monkeypatch):
     # 维度一致时不误报；不传期望维度时不判定
     assert vectorstore_status(expected_dimension=512)["compatible"] is True
     assert vectorstore_status()["compatible"] is None
+
+
+# --------------------------------------------------------------------------- #
+# 只读文件系统：落盘失败不得打断问答（Docker 只读挂载实测踩坑）
+# --------------------------------------------------------------------------- #
+class TestReadOnlyFilesystemDegradation:
+    """容器把 data 目录挂成只读时（`-v data:/app/data:ro`），日志/轨迹/缓存写不进去。
+
+    旧行为：`OSError: [Errno 30] Read-only file system` 从 logging_utils 一路冒泡，
+    把整个 `kb_search` 检索链路打挂 —— 于是"写不进日志"变成"问答失败"。
+    新契约：落盘**尽力而为**，失败只警告一次，内存记录与问答功能照常。
+    """
+
+    @staticmethod
+    def _block_writes(monkeypatch):
+        """让所有落盘调用抛 OSError（模拟只读挂载 / 磁盘满 / 权限不足）。"""
+        import src.text_utils as text_utils
+
+        def _raise(*_args, **_kwargs):
+            raise OSError(30, "Read-only file system")
+
+        monkeypatch.setattr(text_utils, "_WRITE_WARNED", set())
+        monkeypatch.setattr(text_utils.Path, "open", _raise, raising=False)
+        monkeypatch.setattr(text_utils.Path, "mkdir", _raise, raising=False)
+
+    def test_request_logger_does_not_raise_and_keeps_memory(self, monkeypatch, tmp_path) -> None:
+        from src.generation.logging_utils import RequestLogger
+        from src.models import RagAnswer
+
+        self._block_writes(monkeypatch)
+        logger = RequestLogger(path=tmp_path / "logs" / "requests.jsonl")
+        record = logger.log_answer(RagAnswer(question="q", answer="a"), session_id="s")
+
+        assert record.request_id                      # 记录对象照常返回
+        assert len(logger.read_all()) == 1            # 内存里仍读得到这条
+        assert logger.read_all()[0].question == "q"
+
+    def test_trace_recorder_does_not_raise_and_keeps_memory(self, monkeypatch, tmp_path) -> None:
+        from src.observability import TraceRecorder
+
+        self._block_writes(monkeypatch)
+        recorder = TraceRecorder(str(tmp_path / "agent_traces.jsonl"))
+        data = recorder.record(_make_result())
+
+        assert data["answer"] == "测试答案"
+        assert recorder.count() == 1                  # 环形缓冲仍然有效
+        assert recorder.get("trace-001") is not None
+
+    def test_semantic_cache_save_does_not_raise(self, monkeypatch, tmp_path) -> None:
+        from src.generation.cache import SemanticCache
+        from src.retrieval.embeddings import HashEmbedder
+
+        self._block_writes(monkeypatch)
+        cache = SemanticCache(HashEmbedder(dimension=32), threshold=0.9,
+                              path=tmp_path / "cache.json")
+        cache.put("q", "a", citations=[], retrieval=None)
+        cache.save()                                  # 不抛异常即通过
+        assert cache.get("q") is not None             # 内存缓存照常命中
+
+    def test_best_effort_write_reports_failure(self, monkeypatch, tmp_path) -> None:
+        import src.text_utils as text_utils
+
+        self._block_writes(monkeypatch)
+        assert text_utils.best_effort_write(tmp_path / "x.txt", "hi") is False
