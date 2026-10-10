@@ -270,9 +270,19 @@ def check_publish_safety(report: Report) -> None:
     report.add("语料 PDF 未被 git 跟踪（公开仓库不合规托管）", not tracked_pdfs,
                f"跟踪了 {len(tracked_pdfs)} 个 PDF" if tracked_pdfs else "全部排除")
 
-    code, output = run([sys.executable, "scripts/scan_secrets.py"], timeout=300)
-    report.add("密钥 / 隐私扫描（跟踪文件 + 赋值式凭据）", code == 0,
-               tail(output, 2))
+    # 隐私/密钥扫描器属于**工作区级工具**（F:\WorkSpace\tools），刻意不放进本仓库：
+    # 它服务的是"我所有要推公开仓库的项目"，规则改一处对所有仓库生效。
+    # 因此这里要处理"工具不在本机"的情况 —— 队友 clone 本仓库时没有这个目录，
+    # 该检查应跳过而不是报失败（否则验收会被无关原因卡住）。
+    scanner = Path(r"F:\WorkSpace\tools\scan_secrets.py")
+    if scanner.exists():
+        code, output = run([sys.executable, str(scanner), str(ROOT), "--quiet",
+                            "--no-report"], timeout=300)
+        report.add("密钥 / 隐私扫描（工作区工具 tools\\scan_secrets.py）", code == 0,
+                   tail(output, 2))
+    else:
+        print(f"      ⚠ 未找到工作区级扫描器 {scanner}：跳过该项（不影响其余验收）")
+        print("        该工具不进本仓库，属个人工作区配套；缺失时请手动核对无密钥入库。")
 
 
 def check_frontend(report: Report) -> None:

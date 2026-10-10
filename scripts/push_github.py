@@ -73,12 +73,16 @@ def preflight() -> None:
     if dirty:
         print("      " + "；".join(dirty.splitlines()[:5]))
 
-    code = subprocess.run([sys.executable, "scripts/scan_secrets.py"], cwd=str(ROOT),
-                          capture_output=True, text=True, encoding="utf-8",
-                          errors="replace").returncode
-    print(f"  [{'✓' if code == 0 else '✗'}] 密钥扫描")
-    if code != 0:
-        problems.append("密钥扫描未通过")
+    scanner = Path(r"F:\WorkSpace\tools\scan_secrets.py")
+    if scanner.exists():
+        code = subprocess.run(
+            [sys.executable, str(scanner), str(ROOT), "--quiet", "--no-report"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace").returncode
+        print(f"  [{'✓' if code == 0 else '✗'}] 密钥/隐私扫描（工作区工具）")
+        if code != 0:
+            problems.append("密钥扫描未通过")
+    else:
+        print(f"  [!] 未找到工作区级扫描器 {scanner} —— 此项跳过，请手动确认无密钥入库")
 
     for extra in (".env", "deploy/.env"):
         exists = (ROOT / extra).exists()
