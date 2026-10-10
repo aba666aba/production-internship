@@ -242,8 +242,41 @@ def check_eval_artifacts(report: Report) -> None:
         report.add("评测集存在", False, "缺 eval/dataset/qa_pairs.jsonl")
 
 
+def check_publish_safety(report: Report) -> None:
+    """发布前安全检查：语料指纹齐全、PDF 未被跟踪、无硬编码凭据。
+
+    这几项存在的意义：仓库会被推到 GitHub，而语料 PDF 已在 .gitignore 中排除；
+    一旦规则失效（例如有人 `git add -f`），`.gitignore` 本身不会报错，必须靠断言拦住。
+    """
+    section("8. 发布安全（语料指纹 / PDF 未入库 / 无硬编码凭据）")
+
+    manifest = ROOT / "data/raw/MANIFEST.md"
+    if manifest.exists():
+        text = manifest.read_text(encoding="utf-8")
+        import re as _re
+
+        digests = _re.findall(r"\b[0-9a-f]{64}\b", text)
+        report.add("语料清单含 SHA256 指纹（可校验同一性）", len(digests) >= 16,
+                   f"{len(digests)} 条指纹")
+    else:
+        report.add("语料清单存在", False,
+                   "缺 data/raw/MANIFEST.md（跑 scripts/make_corpus_manifest.py 生成）")
+
+    tracked = subprocess.run(["git", "ls-files", "data/raw"], cwd=str(ROOT),
+                             capture_output=True, text=True, encoding="utf-8",
+                             errors="replace")
+    tracked_pdfs = [line for line in (tracked.stdout or "").splitlines()
+                    if line.strip().lower().endswith(".pdf")]
+    report.add("语料 PDF 未被 git 跟踪（公开仓库不合规托管）", not tracked_pdfs,
+               f"跟踪了 {len(tracked_pdfs)} 个 PDF" if tracked_pdfs else "全部排除")
+
+    code, output = run([sys.executable, "scripts/scan_secrets.py"], timeout=300)
+    report.add("密钥 / 隐私扫描（跟踪文件 + 赋值式凭据）", code == 0,
+               tail(output, 2))
+
+
 def check_frontend(report: Report) -> None:
-    section("8. 前端可启动（AppTest 无头渲染，不启服务器）")
+    section("9. 前端可启动（AppTest 无头渲染，不启服务器）")
     code, output = run([
         sys.executable, "-m", "pytest", "tests/e2e/test_frontend_app.py",
         f"--basetemp={PYTEST_BASETEMP}",
@@ -253,7 +286,7 @@ def check_frontend(report: Report) -> None:
 
 
 def check_deployment(report: Report) -> None:
-    section("9. 部署一致性（Dockerfile / compose / requirements 静态校验）")
+    section("10. 部署一致性（Dockerfile / compose / requirements 静态校验）")
     code, output = run([sys.executable, "scripts/verify_docker.py"], timeout=300)
     ok = code == 0 and "全部" in output and "项通过" in output
     detail = tail(output, 2)
@@ -280,6 +313,7 @@ def main() -> int:
     check_docs(report)
     check_deliverables(report)
     check_eval_artifacts(report)
+    check_publish_safety(report)
     check_frontend(report)
     check_deployment(report)
     return report.summary()

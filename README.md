@@ -122,7 +122,9 @@ production-internship/
 │   └── stats_code.py            #   代码量统计
 │
 ├── data/                        # 数据目录
-│   ├── raw/                     #   语料 PDF ✅ 已入库（16 个 / 89MB / 1263 页）
+│   ├── raw/                     #   语料 PDF ⚠️ 不入库（16 个 / 89MB / 1263 页）
+│   │                            #   仅入库 MANIFEST.md（文件名 + SHA256 指纹）；
+│   │                            #   语料从团队共享盘取回，按指纹校验同一性
 │   ├── processed/               #   切分后的文本块（运行产物，不入库）
 │   ├── vectorstore/             #   向量库持久化文件（运行产物，不入库）
 │   ├── cache/                   #   语义缓存（运行产物，不入库）
@@ -321,9 +323,14 @@ streamlit run src/frontend/app.py
 ## 六、快速开始
 
 ```bash
-# 1. 克隆仓库（语料已入库，clone 后即可复现评测）
+# 1. 克隆仓库
 git clone https://gitee.com/aba666aba/production-internship.git
 cd production-internship
+
+# 1b. 取回语料（**语料 PDF 不入库**：第三方版权材料，公开仓库不宜托管）
+#     从团队共享盘 / Gitee 全量镜像把 16 个 PDF 放入 data/raw/，
+#     然后按 data/raw/MANIFEST.md 的 SHA256 校验是同一批语料。
+#     只跑测试/前端而不做检索评测的话，这步可跳过（测试全部离线且自带样例语料）。
 
 # 2. 创建虚拟环境并安装依赖
 python -m venv .venv
@@ -344,7 +351,7 @@ ollama pull qwen2.5:1.5b
 #    4c) 都不装：生成侧自动退化为离线抽取式（链路仍可完整验证）
 
 # 5. 验证环境（本机：421 passed / 0 skipped）
-python scripts/verify_all.py            # 一键 27 项：测试 + 三条链路 + 文档 + 交付物 + 前端 + 部署
+python scripts/verify_all.py            # 一键 30 项：测试 + 三条链路 + 文档 + 交付物 + 前端 + 部署
 python -m pytest tests/
 python scripts/verify_backend.py        # 后端离线链路验证（不需要模型）
 python scripts/verify_agent.py          # 模块三 Agent 端到端验证（47 项，不需要模型）
