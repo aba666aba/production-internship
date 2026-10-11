@@ -24,6 +24,9 @@ from src.observability import health_check, vectorstore_status
 # 支持上传的文档扩展名
 _ALLOWED_TYPES = ["pdf", "docx", "txt", "md"]
 
+#: 文档列表滚动区高度（px）。只在这个局部用固定高度，避免整栏变滚动容器。
+DOC_LIST_HEIGHT = 260
+
 #: 模型选择器的取值前缀：`ollama:` 走本地 Ollama 服务，`local:` 走 transformers 直载。
 OLLAMA_PREFIX = "ollama:"
 LOCAL_PREFIX = "local:"
@@ -236,18 +239,21 @@ def render_documents() -> None:
     sources = status.get("document_sources", [])
     st.markdown(f"**已索引文档**（{status.get('documents', 0)} 篇）")
     if sources:
-        for index, source in enumerate(sources):
-            name = Path(source).name or source
-            col_name, col_del = st.columns([5, 1])
-            col_name.write(name)
-            if col_del.button("🗑", key=f"del_doc_{index}", help=f"删除 {name}"):
-                path = Path(source)
-                if path.exists():
-                    path.unlink()
-                with st.spinner("已删除，正在重建索引…"):
-                    _full_rebuild()
-                st.warning(f"已删除 {name} 并重建索引")
-                st.rerun()
+        # 列表放在固定高度的容器里：15 篇文档不会把页面撑长，滚这里即可。
+        # 注意只在**栏内**用容器（不要包住整栏），否则会破坏列布局。
+        with st.container(height=DOC_LIST_HEIGHT):
+            for index, source in enumerate(sources):
+                name = Path(source).name or source
+                col_name, col_del = st.columns([5, 1])
+                col_name.write(name)
+                if col_del.button("🗑", key=f"del_doc_{index}", help=f"删除 {name}"):
+                    path = Path(source)
+                    if path.exists():
+                        path.unlink()
+                    with st.spinner("已删除，正在重建索引…"):
+                        _full_rebuild()
+                    st.warning(f"已删除 {name} 并重建索引")
+                    st.rerun()
     else:
         st.caption("（暂无已索引文档，请上传语料后建索引）")
 

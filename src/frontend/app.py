@@ -183,16 +183,6 @@ def render_trace_panel(trace_slot: Any, session_id: str) -> None:
                 st.caption(f"Token 按工具拆分：{detail}")
 
 
-#: 三栏可视区高度（px）。固定值而非"按视口自适应"：Streamlit 容器只吃像素值，
-#: 浏览器视口高度在后端拿不到（要读它得额外注入前端脚本，为一个布局参数不值得）。
-#: 720px 在 1080p 与 900p 笔记本上都能完整显示三栏；更小的窗口只是多一个页面滚动条。
-PANEL_HEIGHT = 720
-
-
-def _panel_height() -> int:
-    """三栏可视区高度（px）。集中到常量，便于按屏幕调整。"""
-    return PANEL_HEIGHT
-
 
 # --------------------------------------------------------------------------- #
 # 主流程
@@ -208,12 +198,8 @@ def main() -> None:
 
     left, center, right = st.columns([1.1, 1.9, 1.1])
 
-    # 各栏固定的可视高度：页面头部（标题/说明）与底部输入框约占 260px，
-    # 剩下留给三栏；每栏内部独立滚动，页面本身不再被最长的那栏撑长。
-    panel_height = _panel_height()
-
     # ---- 左栏：生成模型 → 系统状态 → 文档管理 ----
-    with left, st.container(height=panel_height, border=False):
+    with left:
         # 模型选择器要先于 Agent 装配渲染：Agent 的 LLM 客户端在构造时定死
         llm_params = render_model_selector()
         agent = get_agent(
@@ -229,13 +215,13 @@ def main() -> None:
             st.rerun()
 
         st.divider()
-        render_health(agent)          # 状态是常看信息，放上面
+        render_health(agent)
         st.divider()
-        render_documents()            # 文档列表可能很长，靠栏内滚动查看
+        render_documents()            # 文档列表内部自带局部滚动
 
     # ---- 中栏：会话控制 + 对话历史 ----
     session_id = current_session_id()
-    with center, st.container(height=panel_height, border=False):
+    with center:
         render_session_controls(agent)
         st.divider()
         if agent is None:
@@ -244,7 +230,7 @@ def main() -> None:
             render_history(agent, session_id)
 
     # ---- 右栏：轨迹树 + 指标 ----
-    with right, st.container(height=panel_height, border=False):
+    with right:
         trace_slot = st.empty()
         render_trace_panel(trace_slot, session_id)
 
