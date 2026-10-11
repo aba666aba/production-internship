@@ -5,7 +5,7 @@
     python scripts/verify_all.py            # 全部检查（约 1 分钟，无需模型与网络）
     python scripts/verify_all.py --fast     # 跳过最慢的检索评测复现
 
-检查项（9 组，共 29 项，按交付物组织）：
+检查项（9 组，共 24 项，按交付物组织）：
 
 1. **代码可运行**：全量测试 `tests/`（离线、不依赖模型与网络）
 2. **后端链路**：`scripts/verify_backend.py`（10 个环节）
