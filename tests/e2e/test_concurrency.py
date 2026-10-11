@@ -8,7 +8,7 @@
 
 设计原则：**离线、秒级、不依赖模型**（用脚本化 LLM + 假检索工具），
 因此可以进常规测试套件；带真实模型的并发压测见
-`python -m eval.scripts.eval_concurrency`（结果写入 `eval/results/concurrency_evaluation.md`）。
+并发评测结果见 `eval/results/concurrency_evaluation.md`（会话隔离与并行加速比）。
 """
 
 from __future__ import annotations

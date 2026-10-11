@@ -8,11 +8,15 @@ from pathlib import Path
 
 import pytest
 
-# 提交包根 / 仓库根：源码在 code/ 下，测试与源码分离存放，需显式注入 sys.path。
-# 摆放方式变过两次（摊平 → 新建文件夹/code），所以用共享定位器而不是本地写死，
-# 否则每次搬迁都要在 conftest / 各评测脚本 / 验证脚本里同步改多处。
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _package_paths import code_root, package_root  # noqa: E402
+# 仓库根定位：源码在 src/，测试在 tests/，脚本在 scripts/，评价脚本在 eval/scripts/。
+# 这些目录可以整体挪动（放包根或包内子目录），因此路径一律用共享定位器解析，
+# 而不是在每处写死相对层级。
+_HERE = Path(__file__).resolve()
+for _candidate in (_HERE.parents[1] / "scripts", _HERE.parent, _HERE.parents[1]):
+    if (_candidate / "paths.py").is_file():
+        sys.path.insert(0, str(_candidate))
+        break
+from paths import code_root, package_root  # noqa: E402
 
 PACKAGE = package_root(Path(__file__).resolve().parent) or Path(__file__).resolve().parent.parent
 ROOT = code_root(Path(__file__).resolve().parent) or (PACKAGE / 'code')

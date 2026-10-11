@@ -39,6 +39,8 @@ from src.frontend.components.chat import (                        # noqa: E402
 from src.frontend.components.sidebar import (                     # noqa: E402
     render_documents,
     render_health,
+    render_model_selector,
+    split_llm_choice,
 )
 from src.frontend.components.trace import (                       # noqa: E402
     build_result_summary,
@@ -57,12 +59,35 @@ st.set_page_config(
 # --------------------------------------------------------------------------- #
 # 资源缓存与状态初始化
 # --------------------------------------------------------------------------- #
-@st.cache_resource
-def get_agent() -> Optional[Any]:
-    """装配 Agent（跨 rerun 复用，避免重复加载索引与模型）。"""
-    from src.agent import build_agent
+#: 模型选择器尚未渲染时的默认取值（与侧边栏下拉框的取值格式一致）
+DEFAULT_LLM_CHOICE = "auto"
 
-    return build_agent()
+
+@st.cache_resource
+def get_agent(provider: str = "auto", model: str = "", local_model: str = "") -> Optional[Any]:
+    """装配 Agent（跨 rerun 复用，避免重复加载索引与模型）。
+
+    为什么把模型参数并入缓存键：Agent 内部持有的 LLM 客户端是**构造时定死**的，
+    侧边栏切换模型后必须重建 Agent 才会生效 —— 只改 session_state 不会换模型。
+    这里让 `st.cache_resource` 按参数分别缓存，切回旧模型时也能直接命中缓存。
+    """
+    from src.agent import build_agent
+    from src.generation import build_llm_client
+
+    kwargs: dict[str, Any] = {"provider": provider}
+    if model:
+        kwargs["model"] = model
+    if local_model:
+        kwargs["local_model"] = local_model
+    else:
+        kwargs["local_model"] = settings.model.local_model
+    kwargs["base_url"] = settings.model.ollama_base_url
+
+    try:
+        llm = build_llm_client(**kwargs)
+    except Exception:                                  # noqa: BLE001 - 让 Agent 自行降级选择后端
+        llm = None
+    return build_agent(llm=llm)
 
 
 def init_state() -> None:
@@ -158,30 +183,59 @@ def render_trace_panel(trace_slot: Any, session_id: str) -> None:
                 st.caption(f"Token 按工具拆分：{detail}")
 
 
+#: 三栏可视区高度（px）。固定值而非"按视口自适应"：Streamlit 容器只吃像素值，
+#: 浏览器视口高度在后端拿不到（要读它得额外注入前端脚本，为一个布局参数不值得）。
+#: 720px 在 1080p 与 900p 笔记本上都能完整显示三栏；更小的窗口只是多一个页面滚动条。
+PANEL_HEIGHT = 720
+
+
+def _panel_height() -> int:
+    """三栏可视区高度（px）。集中到常量，便于按屏幕调整。"""
+    return PANEL_HEIGHT
+
+
 # --------------------------------------------------------------------------- #
 # 主流程
 # --------------------------------------------------------------------------- #
 def main() -> None:
     init_state()
-    agent = get_agent()
-    session_id = current_session_id()
 
     st.title("🔬 智能科研助理")
     st.caption(
         "基于 RAG + Agent 的论文知识库问答系统 —— "
-        "左栏管理语料，中栏提问，右栏实时观察 Agent 的推理决策过程。"
+        "左栏管理语料与选择模型，中栏提问，右栏实时观察 Agent 的推理决策过程。"
     )
 
     left, center, right = st.columns([1.1, 1.9, 1.1])
 
-    # ---- 左栏：文档管理 + 系统状态 ----
-    with left:
-        render_documents()
+    # 各栏固定的可视高度：页面头部（标题/说明）与底部输入框约占 260px，
+    # 剩下留给三栏；每栏内部独立滚动，页面本身不再被最长的那栏撑长。
+    panel_height = _panel_height()
+
+    # ---- 左栏：生成模型 → 系统状态 → 文档管理 ----
+    with left, st.container(height=panel_height, border=False):
+        # 模型选择器要先于 Agent 装配渲染：Agent 的 LLM 客户端在构造时定死
+        llm_params = render_model_selector()
+        agent = get_agent(
+            llm_params.get("provider", "auto"),
+            llm_params.get("model", ""),
+            llm_params.get("local_model", ""),
+        )
+
+        # 切换模型 → 重建 Agent。只改 session_state 不会换模型，必须让缓存失效后重跑。
+        changed = st.session_state.get("agent_llm_signature") != llm_params
+        if changed:
+            st.session_state.agent_llm_signature = llm_params
+            st.rerun()
+
         st.divider()
-        render_health(agent)
+        render_health(agent)          # 状态是常看信息，放上面
+        st.divider()
+        render_documents()            # 文档列表可能很长，靠栏内滚动查看
 
     # ---- 中栏：会话控制 + 对话历史 ----
-    with center:
+    session_id = current_session_id()
+    with center, st.container(height=panel_height, border=False):
         render_session_controls(agent)
         st.divider()
         if agent is None:
@@ -190,7 +244,7 @@ def main() -> None:
             render_history(agent, session_id)
 
     # ---- 右栏：轨迹树 + 指标 ----
-    with right:
+    with right, st.container(height=panel_height, border=False):
         trace_slot = st.empty()
         render_trace_panel(trace_slot, session_id)
 

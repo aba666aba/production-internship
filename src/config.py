@@ -25,29 +25,48 @@ from typing import Any, Dict
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 def _resolve_data_dir() -> Path:
-    """数据目录：按包内摆放依次探测，找到一个已存在的 ``data`` 就用它。
+    """数据目录：按包内摆放依次探测，**优先选真正装着语料/索引的那一个**。
 
-    交付包的摆放方式变过两次，这里都要认：
+    交付包摆放变过多次，以下都要认：
 
-    - ``<包根>/data``：``code/`` 与 ``data/`` 同级（提交包摊平布局）；
-    - ``<包根>/code/data``：数据放在仓库内部（旧布局）；
-    - ``<包根>/新建文件夹/data``：``code/`` 又被收进交付子目录时，包根上移一层。
+    - ``<仓库>/data``：数据在仓库内部（现行布局：``code/data/raw`` 与 ``code/data/vectorstore``）；
+    - ``<包根>/data``：``code/`` 与 ``data/`` 同级（曾用布局）；
+    - ``<包根>/新建文件夹/data``：``code/`` 被收进交付子目录时的包根。
 
-    判据是"目录存在"，不是"目录里有内容" —— 但要注意：**仓库内那个空的 ``data/``
-    会先被命中**，因此顺序上把"仓库外、层级更深"的候选放在前面，
-    避免交付包里明明有 ``data/vectorstore`` 却因为仓库里有个空 ``data/`` 而读不到索引。
+    **判据必须是"里面有东西"，不能只判"目录存在"**（实测踩坑）：
+    本机残留过一个空的 ``<包根>/data/``，只判存在会把仓库里真实的 895 块索引
+    整片忽略掉 —— 界面显示"向量库：0 篇文档 / 缺失"，而索引其实好好的。
+
+    打分规则：含 ``vectorstore`` 子目录得 3 分（最能证明"这就是数据目录"），
+    含 ``raw`` 得 2 分，目录内有任何文件得 1 分；同分时按候选顺序取先者。
     """
-    for candidate in (
-        BASE_DIR.parent.parent / "data",      # code/ 位于交付子目录内 → 包根在两级之上
-        BASE_DIR.parent / "data",             # code/ 与 data/ 同级
+    candidates = (
+        BASE_DIR / "data",                    # 仓库内（现行布局，最稳）
+        BASE_DIR.parent / "data",             # 与仓库同级
+        BASE_DIR.parent.parent / "data",      # 仓库在交付子目录内 → 包根上移
         BASE_DIR.parent / "新建文件夹" / "data",
-        BASE_DIR / "data",                    # 数据在仓库内部（旧布局）
-    ):
-        if candidate.is_dir() and any(candidate.iterdir()):
-            return candidate
-    for candidate in (BASE_DIR.parent / "data", BASE_DIR / "data"):
-        if candidate.is_dir():
-            return candidate
+    )
+
+    def score(path: Path) -> int:
+        if not path.is_dir():
+            return -1
+        points = 0
+        if (path / "vectorstore").is_dir():
+            points += 3
+        if (path / "raw").is_dir():
+            points += 2
+        try:
+            if any(path.iterdir()):
+                points += 1
+        except OSError:
+            pass
+        return points
+
+    best = max(candidates, key=score)
+    if score(best) > 0:
+        return best
+    # 所有候选都为空（首次运行、还没放语料）：退回**仓库内**的 data/，让后续
+    # 建索引/上传语料都落在仓库里 —— 而不是落到某个历史遗留的空目录去。
     return BASE_DIR / "data"
 
 

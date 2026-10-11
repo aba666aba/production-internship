@@ -10,6 +10,9 @@
 from __future__ import annotations
 
 import shutil
+import urllib.error
+import urllib.request
+import json as _json
 from pathlib import Path
 from typing import Any, Optional
 
@@ -21,6 +24,12 @@ from src.observability import health_check, vectorstore_status
 # 支持上传的文档扩展名
 _ALLOWED_TYPES = ["pdf", "docx", "txt", "md"]
 
+#: 模型选择器的取值前缀：`ollama:` 走本地 Ollama 服务，`local:` 走 transformers 直载。
+OLLAMA_PREFIX = "ollama:"
+LOCAL_PREFIX = "local:"
+#: 选择器里"自动"这一项的取值（沿用 settings 的 auto 逻辑）
+AUTO_CHOICE = "auto"
+
 
 @st.cache_resource
 def cached_embedder(model: str = ""):
@@ -28,6 +37,121 @@ def cached_embedder(model: str = ""):
     from src.retrieval import get_embedder
 
     return get_embedder(model or settings.model.embedding_model)
+
+
+# --------------------------------------------------------------------------- #
+# 生成模型列表（供侧边栏模型选择器使用）
+# --------------------------------------------------------------------------- #
+def _ollama_models(base_url: str, timeout: float = 2.0) -> list[str]:
+    """列出本机 Ollama 已安装的模型；服务未启动或超时则返回空列表。
+
+    为什么要单独探测：`auto` 只看"服务是否可用 + 配置里的那个模型在不在"，
+    界面上无法知道还有哪些模型可选。这里直接问 Ollama 的 `/api/tags`，
+    超时取得很短（2 秒）—— 服务没起时不能让界面卡住。
+    """
+    try:
+        with urllib.request.urlopen(f"{base_url.rstrip('/')}/api/tags", timeout=timeout) as response:
+            payload = _json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+        return []
+    names = [
+        str(item.get("name", "")).strip()
+        for item in (payload.get("models") or [])
+        if isinstance(item, dict)
+    ]
+    return sorted(name for name in names if name)
+
+
+def _local_models() -> list[str]:
+    """本机已缓存的 transformers 生成模型（取不到就退回配置里的默认值）。"""
+    from src.retrieval.embeddings import model_available_locally
+
+    candidates = [settings.model.local_model]
+    # 常见的同族权重：用户手动下过 7B 也能在这里出现
+    for extra in ("Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen2.5-7B-Instruct"):
+        if extra not in candidates:
+            candidates.append(extra)
+    available = []
+    for name in candidates:
+        try:
+            if model_available_locally(name):
+                available.append(name)
+        except Exception:                          # noqa: BLE001 - 探测失败不应影响界面
+            continue
+    return available or [settings.model.local_model]
+
+
+@st.cache_resource
+def cached_llm_choices(ollama_base_url: str) -> tuple[str, ...]:
+    """模型选择器的候选项。缓存起来 —— 每次 rerun 都探测会让界面变卡。"""
+    choices: list[str] = []
+    # 1) Ollama 在用/或已配置的那个模型排最前（默认就是它，符合预期）
+    preferred = settings.model.llm_model
+    ollama = _ollama_models(ollama_base_url)
+    if preferred and preferred not in ollama:
+        ollama = [preferred, *ollama]
+    choices.extend(f"{OLLAMA_PREFIX}{name}" for name in ollama)
+    # 2) 本地 transformers 权重
+    choices.extend(f"{LOCAL_PREFIX}{name}" for name in _local_models())
+    # 3) 兜底：只有离线抽取式可用时也得有得选
+    if not choices:
+        choices.append(f"{LOCAL_PREFIX}{settings.model.local_model}")
+    return tuple(choices)
+
+
+def default_llm_choice(choices: tuple[str, ...]) -> str:
+    """选择器默认项：优先 Ollama 的服务清单，其次本地缓存，最后取第一项。"""
+    if f"{OLLAMA_PREFIX}{settings.model.llm_model}" in choices:
+        return f"{OLLAMA_PREFIX}{settings.model.llm_model}"
+    for choice in choices:
+        if choice.startswith(OLLAMA_PREFIX):
+            return choice
+    return choices[0] if choices else AUTO_CHOICE
+
+
+def split_llm_choice(choice: str) -> dict[str, str]:
+    """把选择器的取值拆成 ``build_llm_client`` 能用的参数。
+
+    - `ollama:qwen2.5:7b`  → provider=ollama, model=qwen2.5:7b
+    - `local:Qwen/Qwen2.5-1.5B-Instruct` → provider=local, local_model=...
+    - `auto` → 交给 settings 的自动选择逻辑
+    """
+    if choice.startswith(OLLAMA_PREFIX):
+        return {"provider": "ollama", "model": choice[len(OLLAMA_PREFIX):]}
+    if choice.startswith(LOCAL_PREFIX):
+        return {"provider": "local", "local_model": choice[len(LOCAL_PREFIX):]}
+    return {"provider": "auto"}
+
+
+def render_model_selector() -> dict[str, str]:
+    """侧边栏「生成模型」选择器，返回给 `build_llm_client` 的参数。
+
+    切换模型时清掉 Agent 缓存并 rerun —— Agent 与它持有的 LLM 客户端是一体的，
+    不重建的话界面选了也没用（这也是"改了没反应"最常见的坑）。
+    """
+    choices = cached_llm_choices(settings.model.ollama_base_url)
+    default = default_llm_choice(choices)
+
+    st.subheader("🧠 生成模型")
+    selected = st.selectbox(
+        "生成模型",
+        options=list(choices),
+        index=list(choices).index(default) if default in choices else 0,
+        key="llm_choice",
+        label_visibility="collapsed",
+        help=(
+            "Ollama 走本地模型服务（推荐，质量更好）；local: 前缀是 transformers 直载权重"
+            "（无需服务，但首次加载较慢）。切换后会自动重建 Agent。"
+        ),
+    )
+
+    params = split_llm_choice(selected)
+    if params.get("provider") == "local":
+        st.caption("⚠️ transformers 直载：首次推理需加载权重，等待较久")
+    elif params.get("provider") == "ollama":
+        st.caption(f"Ollama 服务：`{settings.model.ollama_base_url}`")
+    return params
+
 
 
 def _raw_dir() -> Path:

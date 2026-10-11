@@ -179,7 +179,7 @@ class KnowledgeBaseSearchTool(BaseTool):
         if pipeline is None:
             raise ToolError(
                 f"RAG 链路构造失败：{self._build_error or '未知原因'}",
-                suggestion="请检查 data/vectorstore 索引是否存在，或先运行 python -m eval.scripts.eval_retrieval 建索引。",
+                suggestion="请检查 data/vectorstore 索引是否存在，或先运行 python scripts/build_index.py 建立索引。",
             )
 
         normalized_mode = (mode or "answer").strip().lower()

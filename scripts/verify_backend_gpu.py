@@ -36,6 +36,7 @@ import shutil
 import sys
 import tempfile
 import time
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -98,7 +99,9 @@ from src.retrieval import (  # noqa: E402
     model_available_locally,
     reciprocal_rank_fusion,
 )
-from eval.scripts.make_corpus import CORPUS, DIRECTION, write_corpus  # noqa: E402
+#: 合成语料生成器在 scripts/ 下（它被本脚本真实依赖：GPU 验证需要不依赖真实 PDF 的输入）
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from make_corpus import CORPUS, DIRECTION, write_corpus  # noqa: E402
 
 
 def section(title: str) -> None:

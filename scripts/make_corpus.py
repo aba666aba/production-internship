@@ -20,8 +20,8 @@ DDIM 的确定性采样加速、CLIP 的对比预训练等）。**数值为示�
 
 用法::
 
-    python -m eval.scripts.make_corpus                      # 写入 data/raw/
-    python -m eval.scripts.make_corpus --out eval/_work/raw  # 指定输出目录
+    python scripts/make_corpus.py                       # 写入 data/raw/
+    python scripts/make_corpus.py --out data/_work/raw   # 指定输出目录
 """
 
 from __future__ import annotations

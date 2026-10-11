@@ -75,24 +75,15 @@ code/                              # 本仓库（交付物 1）：能跑起来�
 │   ├── results/                   #   评测结果：JSON / Markdown / 人工评分表 / 4 张图表
 │   └── bad_cases/                 #   Bad Case 分析报告
 ├── tests/                         # 448 项测试（unit + e2e）
-├── scripts/                       # 运维与验证脚本（一键 29 项 / 建索引 / 语料指纹 / 模型下载）
+├── scripts/                       # 运维与验证脚本（一键验证 / 建索引 / 语料指纹 / 模型下载）
 ├── deploy/                        # Docker 一键部署（Dockerfile / compose / .env.example）
-└── data/                          # 语料与运行产物（PDF 与索引不入库，随交付包提供）
+└── data/                          # 语料与运行产物（PDF 与索引不入库）
     ├── raw/                       #   15 篇 CNKI 论文 + MANIFEST.md（文件名/大小/SHA256）
     ├── vectorstore/               #   索引：index.faiss / chunks.json / documents.json
     ├── processed/                 #   切分中间产物（可重建）
     ├── cache/                     #   语义缓存 + 模型权重缓存
     └── logs/                      #   RAG 请求日志与 Agent 轨迹
 ```
-
-> **交付文档在哪**：本仓库**不含**交付文档。它们与 `code/` **同级并列**放在提交包根目录，
-> 且为 Word 格式：`系统评测报告.docx`、`技术设计文档.docx`、`用户使用手册.docx`、
-> `交付物与提交清单.docx`（图片均已内嵌，拷到任何机器都不会断链）；演示 PPT 按需放在同级。
->
-> 这些 Word 由 Markdown 源文件经 `scripts/md_to_docx.py` 生成。改内容时先改 md，
-> 再执行 `python scripts/md_to_docx.py <md> -o <docx>`（md 与图片不在同一目录时，
-> 用 `--image-base` 指定图片所在目录）。`code/` 允许放在包根或包内子目录 ——
-> 脚本与代码都靠"向上定位含 `src/` 的目录"自适应，不依赖固定层级。
 
 ## 三、快速开始
 
@@ -125,8 +116,25 @@ python -c "from src.agent import build_agent; print(build_agent().run('EFFNet �
 [Environment]::SetEnvironmentVariable("HF_HOME", "D:\HuggingFace", "User")
 ```
 
-### 语义模型获取（首次运行需要，约 2 GB）
+### 生成模型的选择
 
+后端选择顺序为 **Ollama（服务可用时）→ 本地 transformers（权重已缓存）→ 云端（配了 Key）
+→ 离线抽取式**，由 `settings.model.llm_provider = "auto"` 统一决策。三种指定方式：
+
+```powershell
+# 界面：左栏顶部「生成模型」下拉框（ollama: / local: 前缀区分后端），切换即重建 Agent
+# 环境变量（启动前设置，前端与命令行都生效）
+$env:LLM_MODEL = "qwen2.5:1.5b"                     # Ollama 模型名
+$env:LLM_PROVIDER = "ollama"                        # ollama | local | remote | extractive | noop
+$env:LLM_LOCAL_MODEL = "Qwen/Qwen2.5-7B-Instruct"   # transformers 直载用哪个权重
+# 脚本参数
+python scripts/verify_agent.py --llm ollama --model qwen2.5:1.5b
+```
+
+> 4GB 显存下实测：`qwen2.5:7b` 约 9 token/s（单轮 20~35 秒），`qwen2.5:1.5b` 约 74 token/s
+> （单轮 5~10 秒）但中文理解明显更弱。演示求快用 1.5B，求质量用 7B。
+
+### 语义模型获取（首次运行需要，约 2 GB）
 代码默认**不联网下载权重**（`allow_download=False`），缺模型时自动降级为离线哈希；
 要跑真实语义检索，按下面任一方式取回模型：
 
@@ -144,7 +152,7 @@ print(embedder.is_semantic, embedder.dimension)      # 语义后端为 True，�
 > 按同样方式放进 `data/cache/models/m3e-base/`。
 
 > 选型对比（同语料：`bge-large-zh` vs `m3e-base` vs `bge-small-zh` vs 离线哈希）
-> 完整数据见提交包内 `eval/results/embedding_comparison.md`，结论见评测报告 3.2 节：
+> 完整数据见 `eval/results/embedding_comparison.md`（结论同步写入《系统评测报告》3.2 节）：
 > 4GB 显存下 m3e-base 编码快 3.5 倍、参数显存只占 1/3，而 Rerank 档 MRR 仅差 0.0044。
 
 ## 四、小组角色与模块对应
@@ -156,17 +164,20 @@ print(embedder.is_semantic, embedder.dimension)      # 语义后端为 True，�
 | 前端开发工程师 | **刘丁夺** | `Frontend` | Web 界面 + 可视化 + 系统集成联调 | `src/frontend`、`src/observability` |
 | 联合测试 | **李俊贤 + 王子璇 + 刘丁夺** | `QA` | 评测集 + 性能评估 + Bad Case 分析 + 文档 | `eval/`、`tests/`、交付文档 |
 
-## 五、5 项交付物对照
+## 五、任务书模块 × 代码落点
 
-| 序号 | 交付物 | 对应位置 | 验证方式 |
-| --- | --- | --- | --- |
-| 1 | 完整代码仓库 | 本仓库 `code/`：`src/`（模块一~四）+ `eval/`（模块五）+ `tests/` + `scripts/` + `deploy/` + `data/` + README / requirements / pytest.ini | `python -m pytest tests`（448 项）｜`python scripts/verify_all.py`（29 项）｜`git log --oneline` |
-| 2 | 系统评测报告 | 与 `code/` 同级：`系统评测报告.md`（图表与 Bad Case 数据源见 `code/eval/results/`） | 第 3 节检索三档 + 4 张图；第 4 节 Agent 指标；第 7 节 Bad Case 四类 |
-| 3 | 技术设计文档 | 与 `code/` 同级：`技术设计文档.md`、`架构图.png/.svg` | 架构图、模块接口、配置参数表 |
-| 4 | 演示 PPT | 与 `code/` 同级：`演示PPT.pptx`（14 页） | 含背景 / 技术架构 / 功能演示 / 踩坑记录 / 优化对比 |
-| 5 | 用户使用手册 | 与 `code/` 同级：`用户使用手册.md` + 3 张界面截图 | 安装部署、界面说明、FAQ 四类 |
+课程方案分五个模块推进，各模块在本仓库的落点与规模如下（对应关系供查阅代码时定位）：
 
-> 交付文档与 `code/` **同级并列**放在提交包根目录；本仓库只放"跑得起来的内容"。
+| 模块 | 要求要点 | 代码落点 | 规模 | 验证入口 |
+| --- | --- | --- | --- | --- |
+| 模块一 · 文档处理与检索 | 多格式加载、分块策略对比、向量化存储、混合检索与重排序 | `src/ingestion/`、`src/retrieval/` | 1,345 + 2,910 行 | `pytest tests/unit/test_ingestion.py tests/unit/test_retrieval.py` |
+| 模块二 · RAG 生成 | Prompt 工程、流式输出、引用溯源、缓存与降级、请求日志 | `src/generation/` | 2,749 行 | `pytest tests/unit/test_generation.py tests/unit/test_citation_realign.py` |
+| 模块三 · Agent 决策 | 手写 ReAct、8 个工具、路由与错误恢复、记忆管理 | `src/agent/`、`src/tools/` | 2,450 + 2,977 行 | `pytest tests/unit/test_agent.py tests/unit/test_tools.py` |
+| 模块四 · 系统集成与前端 | RAG+Agent 融合、可观测性、Streamlit 三栏界面、端到端联调 | `src/frontend/`、`src/observability/`、`src/models.py` | 679 + 474 + 873 行 | `pytest tests/e2e` |
+| 模块五 · 评测与交付 | 评测集、性能评估、Bad Case 与迭代优化、部署 | `eval/`、`deploy/` | 评测脚本 3,156 行 | `python scripts/verify_all.py` |
+
+> 另有 `src/text_utils.py`（中英混排分词、归一化、Token 估算）与 `src/config.py`
+> （全局配置）作为公共支撑，被上述模块共用。
 
 ## 六、已实现的能力
 
@@ -439,10 +450,11 @@ indexer, stats = build_index(["data/raw"], store_directory="data/vectorstore",
 
 ### 9.3 交付验证结果
 
-模块五的评测脚本与结果就在本仓库的 `eval/` 下（结构与复现命令见 `eval/README.md`）；
-完整交付包内另备 `scripts/`（一键全量验证 29 项、三条链路自检、Docker 一致性）与
-`tests/`。实测结论为 **29/29 全部通过**、**448 项测试通过 / 0 失败**，
-检索 Hit@5 0.9828 / MRR 0.8920、Agent 工具选择准确率 94.12%，详细数据见《系统评测报告》。
+模块五的评测脚本与结果在 `eval/` 下（结构与复现命令见 `eval/README.md`）；
+`scripts/` 提供一键全量验证、三条链路自检与 Docker 一致性检查；`tests/` 覆盖 unit 与 e2e。
+
+实测结论：`verify_all.py` **29/29 全部通过**、`pytest tests` **448 项通过 / 0 失败**，
+检索 Hit@5 0.9828、MRR 0.8920，Agent 工具选择准确率 94.12%。
 
 ## 十、实测能力数据（当前语料：15 篇 CNKI 期刊论文）
 
@@ -498,7 +510,6 @@ git push
 - 默认分支：`master`
 - 跟踪范围：`src/` + `eval/` + `tests/` + `scripts/` + `deploy/` + `README.md` + `requirements.txt`
   + `pytest.ini` + `.gitignore` / `.gitattributes`
-- 忽略规则：[`.gitignore`](.gitignore) —— 以下内容**随交付包提供但不入库**：
-  语料 PDF（第三方版权材料）、向量索引与切分产物（可由语料重建）、
-  模型权重缓存（体积过大）、语义缓存与运行日志；
-  语料清单 `data/raw/MANIFEST.md`（文件名 + 大小 + SHA256）入库，用于校验语料同一性
+- 忽略规则：[`.gitignore`](.gitignore) —— 以下内容**不入库**（可重建，或不宜进公开仓库）：
+  语料 PDF（第三方版权材料）、向量索引与切分产物、模型权重缓存、语义缓存与运行日志；
+  语料清单 `data/raw/MANIFEST.md`（文件名 + 大小 + SHA256）**入库**，用于校验语料同一性

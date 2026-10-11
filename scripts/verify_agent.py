@@ -344,7 +344,7 @@ def main() -> int:
 
         # BC-D01 回归：问某篇论文的作者是谁时，答案在正文里，必须走检索而非元信息工具
         author_decision = router.route("小麦三种叶部病害检测这篇论文的作者是谁，发表在什么期刊？")
-        checker.check("元信息工具的对象约束（问作者时改走检索）",
+        checker.check("元信息工具的对象约束（该场景改走检索）",
                       author_decision.tool == "kb_search" and author_decision.question_type != "metadata",
                       f"实际路由 = {author_decision.tool}")
         # 解释型问题（含"计算量"字样）不能被判成算式

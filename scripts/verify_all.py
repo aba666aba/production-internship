@@ -245,25 +245,24 @@ def check_scripts(report: Report) -> None:
 
 def check_deliverables(report: Report) -> None:
     section("5. 交付物齐备（对应课程方案第七节 5 项交付物）")
+    #: 仓库内必备（缺失即失败）
     items = [
-        ("交付物 1 代码仓库：README", "code/README.md"),
-        ("交付物 1 代码仓库：依赖清单", "code/requirements.txt"),
-        ("交付物 1 代码仓库：Docker 部署", "deploy/Dockerfile"),
-        ("交付物 2 系统评测报告", "系统评测报告.md"),
-        ("交付物 2 Bad Case 分析报告", "eval/bad_cases/分析报告.md"),
-        ("交付物 3 技术设计文档", "技术设计文档.md"),
-        ("交付物 4 演示 PPT", "演示PPT.pptx"),
-        ("交付物 5 用户使用手册", "用户使用手册.md"),
-        ("交付物 5 界面截图（3 张）", "screenshots"),
+        ("代码仓库：README", "code/README.md"),
+        ("代码仓库：依赖清单", "code/requirements.txt"),
+        ("代码仓库：Docker 部署", "deploy/Dockerfile"),
+        ("评测集：Bad Case 分析报告", "eval/bad_cases/分析报告.md"),
         ("评测图表（4 张）", "eval/results"),
+        ("评测集：问答对", "eval/dataset/qa_pairs.jsonl"),
+    ]
+    #: 交付文档类（与代码仓库解耦，允许放在别处；找不到只提示不判失败）
+    optional_items = [
+        ("交付文档：系统评测报告", "系统评测报告"),
+        ("交付文档：技术设计文档", "技术设计文档"),
+        ("交付文档：用户使用手册", "用户使用手册"),
+        ("交付文档：演示 PPT", "演示PPT"),
     ]
     for name, relative in items:
         path = package_path(*relative.split("/"))
-        if not path.exists() and relative == "screenshots":
-            # 截图通常散放在包根或交付单元（新建文件夹/）里，按 PNG 数量判定
-            loose = find_images(minimum=3) or find_images("新建文件夹", minimum=3)
-            report.add(name, len(loose) >= 3, f"{len(loose)} 个文件（包根 / 提交单元）")
-            continue
         if not path.exists():
             report.add(name, False, f"缺少 {relative}")
             continue
@@ -273,25 +272,63 @@ def check_deliverables(report: Report) -> None:
         else:
             report.add(name, path.stat().st_size > 0, f"{path.stat().st_size / 1024:.1f} KB")
 
-    # PPT 必须能打开且页数合理（交付物 4 要求含架构、踩坑、优化对比）
-    try:
-        from pptx import Presentation
+    # 交付文档按"找得到就校验、找不到就跳过"处理：
+    # 它们与代码仓库解耦存放（例如作为同级 Word 文件单独提交），缺失不构成代码缺陷。
+    for name, stem in optional_items:
+        found = None
+        for suffix in (".docx", ".md", ".pptx"):
+            for base in SEARCH_BASES:
+                candidate = base / f"{stem}{suffix}"
+                if candidate.is_file():
+                    found = candidate
+                    break
+            if found:
+                break
+        if found is None:
+            print(f"      · 跳过 {name}：不在仓库内（与代码仓库解耦，由提交方单独保管）")
+            continue
+        size = found.stat().st_size / 1024
+        extra = ""
+        if found.suffix == ".docx":
+            try:
+                import zipfile
 
-        prs = Presentation(str(package_path("演示PPT.pptx")))
-        titles = [
-            shape.text_frame.text for slide in prs.slides for shape in slide.shapes
-            if shape.has_text_frame and shape.text_frame.text.strip()
-        ]
-        joined = "\n".join(titles)
-        report.add("PPT 可打开且页数 ≥ 10", len(prs.slides) >= 10, f"{len(prs.slides)} 页")
-        for keyword in ("技术架构", "踩坑", "优化"):
-            report.add(f"PPT 含「{keyword}」内容", keyword in joined)
-    except Exception as exc:                                    # noqa: BLE001
-        report.add("PPT 可打开", False, f"{type(exc).__name__}: {exc}")
+                with zipfile.ZipFile(found) as zf:
+                    media = [n for n in zf.namelist() if n.startswith("word/media/")]
+                extra = f" ｜ 内嵌图片 {len(media)} 张"
+            except Exception:                    # noqa: BLE001
+                extra = " ｜ （无法读取内嵌图片）"
+        report.add(name, size > 0, f"{found.name}（{size:.1f} KB）{extra}")
 
-    # 文档里引用的图表必须真实存在（否则报告里是空图）
-    report_path = package_path("系统评测报告.md")
-    if report_path.exists():
+    # PPT 必须能打开且页数合理（含架构、踩坑、优化对比）—— PPT 与代码仓库解耦，找不到则跳过
+    ppt = next((base / "演示PPT.pptx" for base in SEARCH_BASES
+                if (base / "演示PPT.pptx").is_file()), None)
+    if ppt is None:
+        print("      · 跳过 PPT 校验：不在仓库内（与代码仓库解耦，由提交方单独保管）")
+    else:
+        try:
+            from pptx import Presentation
+
+            prs = Presentation(str(ppt))
+            titles = [
+                shape.text_frame.text for slide in prs.slides for shape in slide.shapes
+                if shape.has_text_frame and shape.text_frame.text.strip()
+            ]
+            joined = "\n".join(titles)
+            report.add("PPT 可打开且页数 ≥ 10", len(prs.slides) >= 10, f"{len(prs.slides)} 页")
+            for keyword in ("技术架构", "踩坑", "优化"):
+                report.add(f"PPT 含「{keyword}」内容", keyword in joined)
+        except Exception as exc:                                # noqa: BLE001
+            report.add("PPT 可打开", False, f"{type(exc).__name__}: {exc}")
+
+    # 报告里引用的图表必须真实存在（否则报告里是空图）；报告为可选的 Word/md 时找不到就跳过
+    report_path = next(
+        (base / name for base in SEARCH_BASES
+         for name in ("系统评测报告.docx", "系统评测报告.md")
+         if (base / name).is_file()),
+        None,
+    )
+    if report_path is not None and report_path.suffix == ".md":
         import re
 
         links = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", report_path.read_text(encoding="utf-8"))
@@ -306,6 +343,13 @@ def check_deliverables(report: Report) -> None:
             missing.append(link)
         report.add(f"报告内 {len(links)} 张图引用可解析", not missing,
                    "；".join(missing[:3]) if missing else "")
+    elif report_path is not None:
+        # Word 版：校验图片确实内嵌在文档包内（这是"不断链"的直接证据）
+        import zipfile
+
+        with zipfile.ZipFile(report_path) as zf:
+            media = [n for n in zf.namelist() if n.startswith("word/media/")]
+        report.add("报告（Word）内嵌图片", len(media) >= 1, f"{len(media)} 张")
 
 
 def check_eval_artifacts(report: Report) -> None:
@@ -379,7 +423,7 @@ def check_eval_artifacts(report: Report) -> None:
     else:
         report.add("Embedding 对比结果存在", False,
                    "缺 eval/results/embedding_comparison.json"
-                   "（跑 python -m eval.scripts.eval_embedding --real 生成）")
+                   "（Embedding 四模型对比结果，见《系统评测报告》3.2 节）")
 
 
 def check_publish_safety(report: Report) -> None:

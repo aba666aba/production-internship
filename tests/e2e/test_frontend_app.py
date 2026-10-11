@@ -28,7 +28,7 @@ pytestmark = pytest.mark.skipif(
 # AppTest.from_file 的相对路径是相对**调用方文件**解析的，这里直接用绝对路径
 #: 前端入口在**代码仓库**里（`code/src/frontend/app.py`），而仓库可能位于包根下
 #: 的 `code/`，也可能在包内子目录（如 `新建文件夹/code/`）——由共享定位器解析。
-from _package_paths import code_root  # noqa: E402
+from paths import code_root  # noqa: E402
 
 _APP_ROOT = code_root(Path(__file__).resolve().parent)
 if _APP_ROOT is None:
