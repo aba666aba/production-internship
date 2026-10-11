@@ -74,7 +74,7 @@ code/                              # 本仓库（交付物 1）：能跑起来�
 │   ├── scripts/                   #   评测脚本：检索/Embedding/生成/Agent/答案质量/并发/图表
 │   ├── results/                   #   评测结果：JSON / Markdown / 人工评分表 / 4 张图表
 │   └── bad_cases/                 #   Bad Case 分析报告
-├── tests/                         # 448 项测试（unit + e2e）
+├── tests/                         # 466 项测试（unit + e2e）
 ├── scripts/                       # 运维与验证脚本（一键验证 / 建索引 / 语料指纹 / 模型下载）
 ├── deploy/                        # Docker 一键部署（Dockerfile / compose / .env.example）
 └── data/                          # 语料与运行产物（PDF 与索引不入库）
@@ -453,7 +453,7 @@ indexer, stats = build_index(["data/raw"], store_directory="data/vectorstore",
 模块五的评测脚本与结果在 `eval/` 下（结构与复现命令见 `eval/README.md`）；
 `scripts/` 提供一键全量验证、三条链路自检与 Docker 一致性检查；`tests/` 覆盖 unit 与 e2e。
 
-实测结论：`verify_all.py` **29/29 全部通过**、`pytest tests` **448 项通过 / 0 失败**，
+实测结论：`verify_all.py` **24 项全部通过**、`pytest tests` **466 项通过 / 0 失败**，
 检索 Hit@5 0.9828、MRR 0.8920，Agent 工具选择准确率 94.12%。
 
 ## 十、实测能力数据（当前语料：15 篇 CNKI 期刊论文）
