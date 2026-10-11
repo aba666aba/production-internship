@@ -49,6 +49,8 @@ yarn-error.log*
 #   data/vectorstore/  向量索引与文档指纹清单（由 build_index 重建）
 #   data/processed/    切分中间产物
 data/raw/*.pdf
+# 例外：语料清单（文件名 + 大小 + SHA256）入库，用于校验语料同一性
+!data/raw/MANIFEST.md
 data/cache/
 data/vectorstore/*
 data/processed/*
@@ -159,3 +161,14 @@ eval/**/__pycache__/
 
 # ---- 密钥扫描器的报告（工作区工具生成，勿入库）----
 privacy_scan_*.txt
+
+# ---- 模型权重缓存（781 MB，不入库；D:\HuggingFace 有 BGE/Qwen 的等价副本）----
+# 例外保留在本地的原因：m3e-base 是报告 3.2 节「Embedding 四模型对比」的实验资产，
+# 删了就无法复现那张对比表；但它体积过大，不进公开仓库。
+data/cache/models/
+
+# ---- 测试与字节码缓存 ----
+.pytest_cache/
+.pytest_tmp*/
+**/__pycache__/
+*.pyc

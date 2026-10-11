@@ -25,8 +25,26 @@ from typing import Any, Dict
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 def _resolve_data_dir() -> Path:
-    """数据目录：优先用仓库同级的 ``data``（提交包里源码与数据分开存放），
-    否则退回仓库内的 ``data``（旧布局），两种布局都能跑起来。"""
+    """数据目录：按包内摆放依次探测，找到一个已存在的 ``data`` 就用它。
+
+    交付包的摆放方式变过两次，这里都要认：
+
+    - ``<包根>/data``：``code/`` 与 ``data/`` 同级（提交包摊平布局）；
+    - ``<包根>/code/data``：数据放在仓库内部（旧布局）；
+    - ``<包根>/新建文件夹/data``：``code/`` 又被收进交付子目录时，包根上移一层。
+
+    判据是"目录存在"，不是"目录里有内容" —— 但要注意：**仓库内那个空的 ``data/``
+    会先被命中**，因此顺序上把"仓库外、层级更深"的候选放在前面，
+    避免交付包里明明有 ``data/vectorstore`` 却因为仓库里有个空 ``data/`` 而读不到索引。
+    """
+    for candidate in (
+        BASE_DIR.parent.parent / "data",      # code/ 位于交付子目录内 → 包根在两级之上
+        BASE_DIR.parent / "data",             # code/ 与 data/ 同级
+        BASE_DIR.parent / "新建文件夹" / "data",
+        BASE_DIR / "data",                    # 数据在仓库内部（旧布局）
+    ):
+        if candidate.is_dir() and any(candidate.iterdir()):
+            return candidate
     for candidate in (BASE_DIR.parent / "data", BASE_DIR / "data"):
         if candidate.is_dir():
             return candidate

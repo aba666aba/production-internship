@@ -18,68 +18,81 @@
 ## 二、目录结构
 
 ```text
-code/                              # 本仓库（交付物 1）：能跑起来的源码 + 评测 + 依赖 + README
+code/                              # 本仓库（交付物 1）：能跑起来的全部内容
 ├── README.md                      # 项目总览（本文件，唯一 README）
 ├── requirements.txt               # Python 依赖
+├── pytest.ini                     # pytest 配置（testpaths = tests）
 ├── .gitignore / .gitattributes
-├── eval/                          # 模块五 · 评测与交付（见 eval/README.md）
-│   ├── dataset/                   #   58 条问答对（含人工复核的 gold_ids）+ 语料清单
+├── src/                           # 全部源码（模块一~四）
+│   ├── config.py                  #   全局配置：模型、检索参数、阈值、数据目录解析
+│   ├── models.py                  #   跨模块统一数据结构（Document/Chunk/Citation/RagAnswer…）
+│   ├── text_utils.py              #   中英混排分词、归一化、句子切分、Token 估算
+│   ├── ingestion/                 #   模块一 · 文档加载与切分
+│   │   ├── loaders/base.py        #     PDF 三后端 / Word / TXT·MD + 批量导入（进度、重试）
+│   │   ├── ocr.py                 #     图片型 PDF 的 OCR（RapidOCR，纯 CPU）
+│   │   └── splitters/strategies.py  #  固定 / 递归 / 语义三种分块策略
+│   ├── retrieval/                 #   模块一 · 混合检索与重排序
+│   │   ├── embeddings.py          #     Embedding 适配层（四种后端自动降级）
+│   │   ├── vector_store.py        #     FAISS / numpy / Chroma 同接口
+│   │   ├── indexer.py             #     索引器（批量向量化 + 增量更新）
+│   │   ├── bm25.py / rrf.py       #     手写 BM25（倒排表）/ 手写 RRF 融合
+│   │   ├── reranker.py            #     交叉编码器 / 启发式重排
+│   │   ├── mmr.py                 #     MMR 多样性重排（可选，默认关闭）
+│   │   ├── hybrid.py              #     混合检索管道（四档预设）
+│   │   └── metrics.py             #     Hit@k / MRR / Recall / Precision / NDCG
+│   ├── generation/                #   模块二 · RAG 生成
+│   │   ├── prompts/templates.py   #     四段式 Prompt 与上下文动态拼接
+│   │   ├── llm_client.py          #     五种生成后端（Ollama / transformers / OpenAI 兼容 / 抽取式 / 失败桩）
+│   │   ├── citation.py            #     `[n]` 引用解析、重定位与可疑引用筛查
+│   │   ├── cache.py               #     语义缓存（相似度匹配 + LRU + 索引指纹失效）
+│   │   ├── logging_utils.py       #     JSONL 请求日志 + 质量自评
+│   │   └── rag_chain.py           #     主链路与三级降级、流式事件
+│   ├── agent/                     #   模块三 · Agent 决策
+│   │   ├── react_loop.py          #     手写 ReAct 核心循环（解析容错 + 四种终止条件）
+│   │   ├── router.py              #     工具选择路由（规则表 / 单意图短路）
+│   │   ├── executor.py            #     并行调用、超时、重试、替代工具、死循环检测
+│   │   └── memory.py              #     会话隔离 / 滑动窗口 / 摘要压缩
+│   ├── tools/                     #   模块三 · 工具集（8 个）
+│   │   ├── base.py / _corpus.py   #     工具基类与 JSON Schema 校验 / 语料访问层
+│   │   ├── kb_search.py           #     知识库检索（answer / context 双模式）
+│   │   ├── paper_meta.py          #     论文元信息（标题/作者/年份/DOI/摘要/关键词）
+│   │   ├── paper_compare.py       #     论文对比（维度化对照表 + 页码溯源）
+│   │   ├── keyword_extract.py     #     关键词提取（离线 tf×词长×位置算法）
+│   │   ├── summarizer.py          #     结构化摘要（背景-方法-结果-结论）
+│   │   ├── current_time.py        #     当前时间
+│   │   ├── calculator.py          #     计算器（ast 白名单求值，支持中文算式）
+│   │   └── web_search.py          #     联网搜索（离线自动禁用）
+│   ├── observability/             #   模块四 · 可观测性
+│   │   ├── tracer.py              #     推理轨迹记录（环形缓冲 + JSONL 持久化）
+│   │   ├── metrics.py             #     Token / 延迟 / 工具成功率 / 停止原因聚合
+│   │   └── health.py              #     健康检查（设备 / Ollama / Embedding / 向量库 / Agent）
+│   └── frontend/                  #   模块四 · Streamlit 前端
+│       ├── app.py                 #     三栏编排 + 会话管理 + Agent 装配
+│       └── components/            #     chat.py 流式对话 / sidebar.py 文档管理+健康 / trace.py 轨迹树
+├── eval/                          # 模块五 · 评测与交付（详见 eval/README.md）
+│   ├── dataset/                   #   58 条问答对（含人工复核 gold_ids）+ 语料清单
 │   ├── scripts/                   #   评测脚本：检索/Embedding/生成/Agent/答案质量/并发/图表
 │   ├── results/                   #   评测结果：JSON / Markdown / 人工评分表 / 4 张图表
 │   └── bad_cases/                 #   Bad Case 分析报告
-└── src/                           # 全部源码（模块一~四）
-    ├── config.py                  #   全局配置：模型、检索参数、阈值、数据目录解析
-    ├── models.py                  #   跨模块统一数据结构（Document/Chunk/Citation/RagAnswer…）
-    ├── text_utils.py              #   中英混排分词、归一化、句子切分、Token 估算
-    ├── ingestion/                 #   模块一 · 文档加载与切分
-    │   ├── loaders/base.py        #     PDF 三后端 / Word / TXT·MD + 批量导入（进度、重试）
-    │   ├── ocr.py                 #     图片型 PDF 的 OCR（RapidOCR，纯 CPU）
-    │   └── splitters/strategies.py  #  固定 / 递归 / 语义三种分块策略
-    ├── retrieval/                 #   模块一 · 混合检索与重排序
-    │   ├── embeddings.py          #     Embedding 适配层（四种后端自动降级）
-    │   ├── vector_store.py        #     FAISS / numpy / Chroma 同接口
-    │   ├── indexer.py             #     索引器（批量向量化 + 增量更新）
-    │   ├── bm25.py / rrf.py       #     手写 BM25（倒排表）/ 手写 RRF 融合
-    │   ├── reranker.py            #     交叉编码器 / 启发式重排
-    │   ├── mmr.py                 #     MMR 多样性重排（可选，默认关闭）
-    │   ├── hybrid.py              #     混合检索管道（四档预设）
-    │   └── metrics.py             #     Hit@k / MRR / Recall / Precision / NDCG
-    ├── generation/                #   模块二 · RAG 生成
-    │   ├── prompts/templates.py   #     四段式 Prompt 与上下文动态拼接
-    │   ├── llm_client.py          #     五种生成后端（Ollama / transformers / OpenAI 兼容 / 抽取式 / 失败桩）
-    │   ├── citation.py            #     `[n]` 引用解析、重定位与可疑引用筛查
-    │   ├── cache.py               #     语义缓存（相似度匹配 + LRU + 索引指纹失效）
-    │   ├── logging_utils.py       #     JSONL 请求日志 + 质量自评
-    │   └── rag_chain.py           #     主链路与三级降级、流式事件
-    ├── agent/                     #   模块三 · Agent 决策
-    │   ├── react_loop.py          #     手写 ReAct 核心循环（解析容错 + 四种终止条件）
-    │   ├── router.py              #     工具选择路由（规则表 / 单意图短路）
-    │   ├── executor.py            #     并行调用、超时、重试、替代工具、死循环检测
-    │   └── memory.py              #     会话隔离 / 滑动窗口 / 摘要压缩
-    ├── tools/                     #   模块三 · 工具集（8 个）
-    │   ├── base.py / _corpus.py   #     工具基类与 JSON Schema 校验 / 语料访问层
-    │   ├── kb_search.py           #     知识库检索（answer / context 双模式）
-    │   ├── paper_meta.py          #     论文元信息（标题/作者/年份/DOI/摘要/关键词）
-    │   ├── paper_compare.py       #     论文对比（维度化对照表 + 页码溯源）
-    │   ├── keyword_extract.py     #     关键词提取（离线 tf×词长×位置算法）
-    │   ├── summarizer.py          #     结构化摘要（背景-方法-结果-结论）
-    │   ├── current_time.py        #     当前时间
-    │   ├── calculator.py          #     计算器（ast 白名单求值，支持中文算式）
-    │   └── web_search.py          #     联网搜索（离线自动禁用）
-    ├── observability/             #   模块四 · 可观测性
-    │   ├── tracer.py              #     推理轨迹记录（环形缓冲 + JSONL 持久化）
-    │   ├── metrics.py             #     Token / 延迟 / 工具成功率 / 停止原因聚合
-    │   └── health.py              #     健康检查（设备 / Ollama / Embedding / 向量库 / Agent）
-    └── frontend/                  #   模块四 · Streamlit 前端
-        ├── app.py                 #     三栏编排 + 会话管理 + Agent 装配
-        └── components/            #     chat.py 流式对话 / sidebar.py 文档管理+健康 / trace.py 轨迹树
+├── tests/                         # 448 项测试（unit + e2e）
+├── scripts/                       # 运维与验证脚本（一键 29 项 / 建索引 / 语料指纹 / 模型下载）
+├── deploy/                        # Docker 一键部署（Dockerfile / compose / .env.example）
+└── data/                          # 语料与运行产物（PDF 与索引不入库，随交付包提供）
+    ├── raw/                       #   15 篇 CNKI 论文 + MANIFEST.md（文件名/大小/SHA256）
+    ├── vectorstore/               #   索引：index.faiss / chunks.json / documents.json
+    ├── processed/                 #   切分中间产物（可重建）
+    ├── cache/                     #   语义缓存 + 模型权重缓存
+    └── logs/                      #   RAG 请求日志与 Agent 轨迹
 ```
 
-> **仓库边界**：本仓库装"能跑起来的源码 + 模块五评测 + 依赖 + 本文档"。
-> 完整交付包中 `code/` 与 `deploy/`（Docker 一键部署）及各交付文档（评测报告 /
-> 技术设计文档 / 使用手册 / 演示 PPT / 架构图 / 界面截图）同级摆放；一键验证与
-> 建索引等运维脚本（`scripts/`）、测试用例（`tests/`）与语料产物（`data/`）在完整包内、
-> 不在本仓库。因此 `git clone` 本仓库即可读代码、建索引、起服务，并复现模块五的评测。
+> **交付文档在哪**：本仓库**不含**交付文档。它们与 `code/` **同级并列**放在提交包根目录，
+> 且为 Word 格式：`系统评测报告.docx`、`技术设计文档.docx`、`用户使用手册.docx`、
+> `交付物与提交清单.docx`（图片均已内嵌，拷到任何机器都不会断链）；演示 PPT 按需放在同级。
+>
+> 这些 Word 由 Markdown 源文件经 `scripts/md_to_docx.py` 生成。改内容时先改 md，
+> 再执行 `python scripts/md_to_docx.py <md> -o <docx>`（md 与图片不在同一目录时，
+> 用 `--image-base` 指定图片所在目录）。`code/` 允许放在包根或包内子目录 ——
+> 脚本与代码都靠"向上定位含 `src/` 的目录"自适应，不依赖固定层级。
 
 ## 三、快速开始
 
@@ -147,11 +160,13 @@ print(embedder.is_semantic, embedder.dimension)      # 语义后端为 True，�
 
 | 序号 | 交付物 | 对应位置 | 验证方式 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | 本仓库 `code/`（`src/` + `eval/` + `README.md` + `requirements.txt`）；`scripts/`、`tests/`、`deploy/` 随完整交付包提供 | `git log --oneline`；测试与验证结果见《系统评测报告》 |
-| 2 | 系统评测报告 | 包根 `系统评测报告.md`、`eval/results/`（4 张图表） | 第 3 节检索三档 + 图表；第 4 节 Agent 指标；第 7 节 Bad Case 四类 |
-| 3 | 技术设计文档 | 包根 `技术设计文档.md`、`架构图.png/.svg` | 架构图、模块接口、配置参数表 |
-| 4 | 演示 PPT | 包根 `演示PPT.pptx`（14 页） | 含背景 / 技术架构 / 功能演示 / 踩坑记录 / 优化对比 |
-| 5 | 用户使用手册 | 包根 `用户使用手册.md` + 3 张界面截图 | 安装部署、界面说明、FAQ 四类 |
+| 1 | 完整代码仓库 | 本仓库 `code/`：`src/`（模块一~四）+ `eval/`（模块五）+ `tests/` + `scripts/` + `deploy/` + `data/` + README / requirements / pytest.ini | `python -m pytest tests`（448 项）｜`python scripts/verify_all.py`（29 项）｜`git log --oneline` |
+| 2 | 系统评测报告 | 与 `code/` 同级：`系统评测报告.md`（图表与 Bad Case 数据源见 `code/eval/results/`） | 第 3 节检索三档 + 4 张图；第 4 节 Agent 指标；第 7 节 Bad Case 四类 |
+| 3 | 技术设计文档 | 与 `code/` 同级：`技术设计文档.md`、`架构图.png/.svg` | 架构图、模块接口、配置参数表 |
+| 4 | 演示 PPT | 与 `code/` 同级：`演示PPT.pptx`（14 页） | 含背景 / 技术架构 / 功能演示 / 踩坑记录 / 优化对比 |
+| 5 | 用户使用手册 | 与 `code/` 同级：`用户使用手册.md` + 3 张界面截图 | 安装部署、界面说明、FAQ 四类 |
+
+> 交付文档与 `code/` **同级并列**放在提交包根目录；本仓库只放"跑得起来的内容"。
 
 ## 六、已实现的能力
 
@@ -481,7 +496,9 @@ git push
 
 - 远程仓库：<https://gitee.com/aba666aba/production-internship.git>
 - 默认分支：`master`
-- 跟踪范围：`src/`（59）+ `eval/`（评测集 / 脚本 / 结果 / Bad Case）+ `README.md`
-  + `eval/README.md` + `requirements.txt` + `.gitignore` / `.gitattributes`
-- 忽略规则：[`.gitignore`](.gitignore) —— 语料 PDF、向量库、语义缓存、日志与运行产物均不入库
-  （第三方版权材料不上公开仓库；这些内容都可由语料重新生成）
+- 跟踪范围：`src/` + `eval/` + `tests/` + `scripts/` + `deploy/` + `README.md` + `requirements.txt`
+  + `pytest.ini` + `.gitignore` / `.gitattributes`
+- 忽略规则：[`.gitignore`](.gitignore) —— 以下内容**随交付包提供但不入库**：
+  语料 PDF（第三方版权材料）、向量索引与切分产物（可由语料重建）、
+  模型权重缓存（体积过大）、语义缓存与运行日志；
+  语料清单 `data/raw/MANIFEST.md`（文件名 + 大小 + SHA256）入库，用于校验语料同一性
