@@ -52,12 +52,22 @@ def _make_repo(root: Path, *, repo_data: dict[str, bool], sibling_data: dict[str
     return repo
 
 
-def _probe(repo: Path) -> tuple[Path, bool, int]:
-    """在临时布局里导入 config，返回 (DATA_DIR, 是否有索引, PDF 数)。"""
+def _probe(repo: Path, env: dict[str, str] | None = None) -> tuple[Path, bool, int]:
+    """在临时布局里导入 config，返回 (DATA_DIR, 是否有索引, PDF 数)。
+
+    子进程环境会**剔掉 SR_DATA_DIR / DSH_DATA_DIR**：否则外部设置了这两个变量时，
+    整套"按布局探测"的用例都会被环境变量短路，测不到真正的探测逻辑。
+    """
+    import os
+
+    child_env = {k: v for k, v in os.environ.items()
+                 if k not in ("SR_DATA_DIR", "DSH_DATA_DIR")}
+    if env:
+        child_env.update(env)
     result = subprocess.run(
         [sys.executable, "-c", PROBE.format(src=str(repo))],
         cwd=str(repo), capture_output=True, text=True, encoding="utf-8",
-        errors="replace", timeout=120,
+        errors="replace", timeout=120, env=child_env,
     )
     assert result.returncode == 0, f"探针执行失败：{result.stderr[-800:]}"
     data_dir, has_index, pdfs = result.stdout.strip().splitlines()[-1].split("|")
@@ -104,6 +114,42 @@ class TestDataDirResolution:
                           sibling_data={"vectorstore": True, "raw": True})
         data_dir, has_index, _ = _probe(repo)
         assert data_dir == tmp_path / "data"
+        assert has_index
+
+
+class TestEnvironmentOverride:
+    """显式配置优先于自动探测 —— 容器部署（`/app/data`）依赖这一点。"""
+
+    def test_env_var_wins_over_detection(self, tmp_path: Path) -> None:
+        """仓库内有索引，但显式指定了别的目录 → 必须听环境变量。"""
+        repo = _make_repo(tmp_path, repo_data={"vectorstore": True, "raw": True},
+                          sibling_data={})
+        explicit = tmp_path / "explicit"
+        explicit.mkdir()
+        data_dir, has_index, _ = _probe(repo, env={"SR_DATA_DIR": str(explicit)})
+        assert data_dir == explicit, "环境变量没被优先采用"
+        assert not has_index        # 显式目录里没有索引，这也说明它确实没去猜
+
+    def test_container_layout_value_is_reused(self, tmp_path: Path) -> None:
+        """容器里数据目录是 /app/data：显式给出时就该原样采用。"""
+        repo = _make_repo(tmp_path, repo_data={"vectorstore": True}, sibling_data={})
+        data_dir, _, _ = _probe(repo, env={"SR_DATA_DIR": "/app/data"})
+        assert str(data_dir).replace("\\", "/") == "/app/data"
+
+    def test_dsh_data_dir_alias(self, tmp_path: Path) -> None:
+        """兼容别名 DSH_DATA_DIR（早期版本用过这个名字）。"""
+        repo = _make_repo(tmp_path, repo_data={}, sibling_data={})
+        alias = tmp_path / "via-alias"
+        alias.mkdir()
+        data_dir, _, _ = _probe(repo, env={"DSH_DATA_DIR": str(alias)})
+        assert data_dir == alias
+
+    def test_blank_env_var_falls_back_to_detection(self, tmp_path: Path) -> None:
+        """空字符串/空白不该被当成有效配置 —— 否则会把数据目录变成当前目录。"""
+        repo = _make_repo(tmp_path, repo_data={"vectorstore": True, "raw": True},
+                          sibling_data={})
+        data_dir, has_index, _ = _probe(repo, env={"SR_DATA_DIR": "   "})
+        assert data_dir == repo / "data"
         assert has_index
 
 

@@ -24,24 +24,35 @@ from typing import Any, Dict
 # ---- 路径 ----
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+#: 数据目录的环境变量名。**容器与正式部署应显式设置它** —— 容器里布局是固定的
+#: （`/app` + `/app/data` 挂载），显式指定既准确又能表达意图，不必依赖"猜目录"。
+DATA_DIR_ENV = "SR_DATA_DIR"
+
+
 def _resolve_data_dir() -> Path:
-    """数据目录：按包内摆放依次探测，**优先选真正装着语料/索引的那一个**。
+    """数据目录：**环境变量优先，其次按布局探测**。
 
-    交付包摆放变过多次，以下都要认：
+    优先级：
 
-    - ``<仓库>/data``：数据在仓库内部（现行布局：``code/data/raw`` 与 ``code/data/vectorstore``）；
-    - ``<包根>/data``：``code/`` 与 ``data/`` 同级（曾用布局）；
-    - ``<包根>/新建文件夹/data``：``code/`` 被收进交付子目录时的包根。
+    1. ``SR_DATA_DIR``（或 ``DSH_DATA_DIR``）环境变量 —— 部署时显式指定，最可靠；
+       容器里应设为 ``/app/data``（Dockerfile 已建好该目录，compose 再把 volume 挂上去）。
+    2. 仓库内的 ``<仓库>/data``（本地开发的常见情形，索引就在仓库里）。
+    3. 包内其他历史候选位置（``<包根>/data``、交付子目录下的 ``data``）。
 
-    **判据必须是"里面有东西"，不能只判"目录存在"**（实测踩坑）：
-    本机残留过一个空的 ``<包根>/data/``，只判存在会把仓库里真实的 895 块索引
-    整片忽略掉 —— 界面显示"向量库：0 篇文档 / 缺失"，而索引其实好好的。
-
-    打分规则：含 ``vectorstore`` 子目录得 3 分（最能证明"这就是数据目录"），
-    含 ``raw`` 得 2 分，目录内有任何文件得 1 分；同分时按候选顺序取先者。
+    探测阶段**按"像不像数据目录"打分**，而不是只判目录是否存在。实测踩坑：本机残留过
+    一个空的 ``<包根>/data/``，只判存在会把它选中，于是仓库里真实的 895 块索引被整片
+    忽略 —— 界面显示"向量库：0 篇文档 / 缺失"，而索引其实好好的。
+    打分：含 ``vectorstore`` 得 3 分、含 ``raw`` 得 2 分、目录内有任何文件得 1 分。
     """
+    import os
+
+    for name in (DATA_DIR_ENV, "DSH_DATA_DIR"):
+        raw = os.environ.get(name)
+        if raw and raw.strip():
+            return Path(raw.strip()).expanduser()
+
     candidates = (
-        BASE_DIR / "data",                    # 仓库内（现行布局，最稳）
+        BASE_DIR / "data",                    # 仓库内（本地开发布局）
         BASE_DIR.parent / "data",             # 与仓库同级
         BASE_DIR.parent.parent / "data",      # 仓库在交付子目录内 → 包根上移
         BASE_DIR.parent / "新建文件夹" / "data",

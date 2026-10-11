@@ -1,8 +1,20 @@
 # 智能科研助理 —— 一键部署编排
-# 使用：docker compose up -d
+#
+# 使用（在 deploy/ 目录下执行）：
+#   cp .env.example .env
+#   docker compose up -d
 # 首次启动后需在 ollama 容器内拉取模型：
 #   docker compose exec ollama ollama pull qwen2.5:7b
 #   docker compose exec ollama ollama pull bge-large-zh
+#
+# 目录约定（与 compose 的相对路径一致，改动布局时请同步这三处）：
+#   <提交包根>/
+#     ├── code/          ← 构建上下文（源码仓库，含 src/ requirements.txt data/）
+#     └── deploy/        ← 本文件所在目录
+#
+# 注意：相对路径是相对**本文件所在目录**解析的。若把 deploy/ 放到别处（例如放进
+# code/ 内部），需相应改为 `context: ../`、`dockerfile: ./Dockerfile`、
+# `- ../data:/app/data`。可用 `docker compose config` 检查解析结果。
 
 services:
   ollama:
@@ -24,7 +36,7 @@ services:
 
   app:
     build:
-      # 构建上下文 = 提交包里的 code/（源码仓库），Dockerfile 在包根的 deploy/ 下
+      # 构建上下文 = 提交包根下的 code/（源码仓库），Dockerfile 与本文件同在 deploy/
       context: ../code
       dockerfile: ../deploy/Dockerfile
     container_name: sr-app
@@ -35,8 +47,12 @@ services:
     environment:
       # 容器内通过服务名访问 Ollama，覆盖 .env 中的 localhost
       OLLAMA_BASE_URL: http://ollama:11434
+      # 容器内数据目录固定为 /app/data（Dockerfile 已建好，下方 volume 挂上去）。
+      # 显式指定而非依赖自动探测：镜像里布局是确定的，写死反而更准、更能表达意图。
+      SR_DATA_DIR: /app/data
     volumes:
-      - ../data:/app/data          # 文献与向量库持久化（数据不出本机）
+      # 语料与向量库持久化到包根的 data/（数据不出本机）；容器内一律 /app/data
+      - ../data:/app/data
     depends_on:
       - ollama
     restart: unless-stopped
