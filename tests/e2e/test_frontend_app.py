@@ -94,7 +94,19 @@ def _app_test(monkeypatch):
 
     def fake_build(*args, **kwargs):
         agent = real_build(*args, **kwargs)     # 真实装配：工具/记忆都是真的
-        agent.stream = into_stream              # 只把事件流换成预置脚本
+
+        def stream(question, session_id=""):
+            # 与真实 agent.stream() 对齐的一点：把本轮问答写进记忆。
+            # 为什么必须写：中栏历史以**记忆**为唯一来源渲染（render_history），
+            # 而流式结束后会 rerun 一次（用于刷新右栏轨迹面板），此时 chat_input 的值
+            # 已被消费、不会再走提交分支 —— 记忆里没有这一轮，中栏就会空白（实测踩过）。
+            if agent.memory is not None:
+                agent.memory.add_question(session_id, question, trace_id=TRACE_ID)
+                agent.memory.add_answer(session_id, ANSWER, trace_id=TRACE_ID,
+                                        stopped_reason="done")
+            yield from into_stream(question, session_id)
+
+        agent.stream = stream                # 事件流换成预置脚本（记忆照写）
         return agent
 
     monkeypatch.setattr(agent_module, "build_agent", fake_build)

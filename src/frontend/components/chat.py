@@ -50,35 +50,25 @@ def citation_dicts(citations: Any) -> list:
 
 
 def render_history(agent: Optional[ReActAgent], session_id: str) -> None:
-    """渲染指定会话的历史消息（从 Agent 记忆读取，保证与上下文一致）。"""
+    """渲染指定会话的历史消息（以 Agent 记忆为唯一来源，保证与上下文一致）。
+
+    引用单独补：`memory.add_answer()` 只写答案文本，不带引用，因此答案末尾的
+    「参考文献」列表由 `session_state.citations` 提供，附加到**最后一条** assistant
+    消息上（更早的轮次只显示答案正文，避免把历史引用的编号与当前答案混淆）。
+    """
     if agent is None or agent.memory is None:
         return
     turns = agent.memory.history(session_id)
-    for turn in turns:
+    answers = [i for i, turn in enumerate(turns) if turn.role != "user"]
+    last_answer = answers[-1] if answers else -1
+    stored = (st.session_state.get("citations") or {}).get(session_id) or []
+
+    for index, turn in enumerate(turns):
         role = "user" if turn.role == "user" else "assistant"
         with st.chat_message(role):
             st.markdown(turn.content or "（空消息）")
-
-
-def render_last_turn() -> None:
-    """渲染最近一轮问答（用户消息 + 答案 + 引用）。
-
-    为什么需要单独记一份：流式结束后会 rerun 一次（好让右栏轨迹面板读到刚写入的
-    ``last_trace``、把"暂无推理轨迹"的占位提示替换掉），而 rerun 时 ``st.chat_input``
-    的值已被消费，脚本不会再走"提交"分支 —— 没有这里的恢复，整轮内容会消失，
-    中栏只剩标题与下拉框（实测踩过：加了 rerun 之后既有测试立刻变红）。
-    """
-    turns = st.session_state.get("turns") or []
-    if not turns:
-        return
-    turn = turns[-1]
-    with st.chat_message("user"):
-        st.markdown(turn.get("question", ""))
-    with st.chat_message("assistant"):
-        answer = turn.get("answer") or ""
-        st.markdown(answer if answer.strip() else "_（本轮没有返回答案，详见右栏轨迹）_")
-        if turn.get("citations"):
-            st.markdown(build_citations_markdown(turn["citations"]))
+            if index == last_answer and stored:
+                st.markdown(build_citations_markdown(stored))
 
 
 def stream_agent(

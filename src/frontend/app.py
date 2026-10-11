@@ -35,7 +35,6 @@ from src.config import settings                                    # noqa: E402
 from src.frontend.components.chat import (                        # noqa: E402
     citation_dicts,
     render_history,
-    render_last_turn,
     stream_agent,
 )
 from src.frontend.components.sidebar import (                     # noqa: E402
@@ -106,10 +105,11 @@ def init_state() -> None:
         st.session_state.current_session = "default"
     if "last_trace" not in st.session_state:
         st.session_state.last_trace = None
-    if "turns" not in st.session_state:
-        #: 本轮会话的问答对（rerun 后用于恢复中栏内容；与 Agent 记忆互补：
-        #: 记忆是跨轮的完整上下文，这里只负责"当前页面要显示什么"）
-        st.session_state.turns = []
+    if "citations" not in st.session_state:
+        #: 每个会话最近一轮答案的引用列表（按 session_id 存）。
+        #: 记忆里只有答案文本，所以引用要单独记；渲染时由 render_history 附加到最后一条
+        #: assistant 消息上。只存引用不存答案本体，避免与记忆重复渲染。
+        st.session_state.citations = {}
 
 
 def current_session_id() -> str:
@@ -233,8 +233,9 @@ def main() -> None:
         if agent is None:
             st.error("Agent 装配失败，请检查环境后重启应用。")
         else:
+            # 只从 Agent 记忆渲染：记忆里同时有 user 与 assistant 两条，
+            # 额外再渲染一次本轮内容会造成同一轮出现两遍（实测踩过）
             render_history(agent, session_id)
-            render_last_turn()          # 本轮提问与答案（rerun 后靠它恢复）
 
     # ---- 右栏：轨迹树 + 指标 ----
     with right:
@@ -265,12 +266,8 @@ def main() -> None:
         )
         if result is not None:
             st.session_state.last_trace = result.to_dict()
-            # 记下本轮问答：rerun 后要重渲染中栏内容
-            st.session_state.turns = [
-                *st.session_state.get("turns", []),
-                {"question": prompt, "answer": result.answer or "",
-                 "citations": citation_dicts(result.citations)},
-            ]
+            # 引用单独存一份：记忆里只有答案正文（见 chat.render_history 的说明）
+            st.session_state.citations[session_id] = citation_dicts(result.citations)
         elif st.session_state.get("last_trace") is None:
             # 流式过程没产出结果、且本次会话也没有任何轨迹：会话可能已过期或被清理
             st.session_state.last_trace = {
@@ -283,8 +280,9 @@ def main() -> None:
 
         # 再 rerun 一次，让 `render_trace_panel()`（在 main() 靠前执行）用**刚写入的**
         # last_trace 重新渲染，占位提示才会被真正替换掉。
-        # 注意：rerun 后本轮不会再进入本分支（chat_input 的值已消费），因此用户消息与
-        # 答案必须从上面的 `turns` 里恢复 —— 否则整轮内容会凭空消失（实测踩过）。
+        # rerun 后本轮不会再进入本分支（chat_input 的值已消费），中栏内容由
+        # `render_history()` 从 Agent 记忆恢复 —— 记忆里 user/assistant 两条都已在
+        # 流式过程中写入，因此不会丢内容。
         st.rerun()
 
 
