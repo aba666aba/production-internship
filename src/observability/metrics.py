@@ -91,7 +91,7 @@ class MetricsCollector:
 
         stop_counter: Counter = Counter(r.get("stopped_reason") or "done" for r in self._results)
         tool_counter: Counter = Counter()
-        # 按工具分别统计 Token（对应《项目方案》5.4.2「每次 Agent 推理的 Token 消耗
+        # 按工具分别统计 Token（对应课程方案5.4.2「每次 Agent 推理的 Token 消耗
         # （按工具调用分别统计）」）：每步的 completion_tokens 是**该步决策**的开销，
         # 因此把它归到该步调用的工具名下；不调工具的步归入 "(直接作答)"。
         token_by_tool: Dict[str, Dict[str, int]] = {}

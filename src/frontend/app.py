@@ -1,6 +1,6 @@
 """模块四 · Streamlit 前端主入口。
 
-三栏布局（对应方案 5.4 与开发交接指南第 5.1 节）：:
+三栏布局（对应方案 5.4）：:
 
     左栏     文档上传与管理 / 系统健康状态
     中栏     对话窗口（流式打字机 + 引用 + 会话切换）
@@ -13,7 +13,7 @@
 启动时会把仓库根目录注入 ``sys.path``，因此**不要求从哪个目录启动** ——
 ``streamlit run`` 只把脚本所在目录（``src/frontend/``）放进 ``sys.path``，
 不注入 CWD，于是 ``from src.config import ...`` 会抛
-``ModuleNotFoundError: No module named 'src'``（实测踩坑，见开发交接指南第 7.16 节）。
+``ModuleNotFoundError: No module named 'src'``（实测踩坑，自注入仓库根后已解决）。
 """
 
 from __future__ import annotations
@@ -148,7 +148,7 @@ def render_trace_panel(trace_slot: Any, session_id: str) -> None:
                 f"- 工具成功率：**{tools.get('success_rate', 1.0):.1%}**"
                 f"（{tools.get('calls_total', 0)} 次调用 / {tools.get('failures_total', 0)} 失败）"
             )
-            # 按工具拆分 Token（《项目方案》5.4.2 要求"按工具调用分别统计"）
+            # 按工具拆分 Token（课程方案5.4.2 要求"按工具调用分别统计"）
             by_tool = tokens.get("by_tool") or {}
             if by_tool:
                 detail = " ｜ ".join(

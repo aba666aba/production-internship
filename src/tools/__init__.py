@@ -103,8 +103,11 @@ def build_default_registry(
 
         llm = build_llm_client()
 
-    target.register(KnowledgeBaseSearchTool(pipeline), replace=True)
-    target.register(PaperMetadataTool(retriever), replace=True)
+    kb_tool = KnowledgeBaseSearchTool(pipeline)
+    target.register(kb_tool, replace=True)
+    # 把 kb_search 交给 paper_meta：模型误用元信息工具（常忘记传 paper）时，
+    # 工具可自动委托检索，保证用户仍拿到基于正文的答案，而不是空回答。
+    target.register(PaperMetadataTool(retriever, search_tool=kb_tool), replace=True)
     target.register(PaperCompareTool(retriever, llm=llm), replace=True)
     target.register(KeywordExtractTool(), replace=True)
     target.register(StructuredSummarizerTool(retriever, llm=llm), replace=True)

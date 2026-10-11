@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -37,6 +38,7 @@ from src.generation.citation import (
     realign_citations,
     resolve_citations,
     strip_citation_markers,
+    keep_best_source,
     validate_citations,
 )
 from src.generation.llm_client import (
@@ -70,6 +72,11 @@ class RagConfig:
     max_chunks: Optional[int] = 5       # 最多纳入几条资料（None 表示不限）
     context_order: str = "relevance"    # relevance | source
     temperature: float = 0.1
+    # 采样参数（Top-p / Top-k）。方案 5.2.1 要求对比 Temperature / Top-p / Top-k 三个参数，
+    # 因此三个都显式暴露为配置项 —— 此前 top_p / top_k 只存在于 llm_client 的默认值里，
+    # 评测脚本改了环境变量也传不进来，导致"参数对比实验"实际上三组跑的是同一套参数。
+    top_p: float = 0.9
+    top_k: int = 40
     max_tokens: int = 2048
     # 二级降级的阈值。为 None 时按检索配置自动推断（见 _auto_low_threshold）——
     # 因为不同档位的分数不可直接比较：重排分约 0~1，而 RRF 融合分上限约
@@ -83,6 +90,9 @@ class RagConfig:
     # 实测相关性极低时仍会返回条目（相似度可低至 0.0014），它们只会污染来源列表。
     # 置 0 可关闭该过滤（沿用旧行为）。
     citation_min_score: float = 0.05
+    # 主导来源过滤：答案的结论由单一文献支撑时，剔除检索顺带召回的其他论文来源
+    # （实测：用三篇无关论文的页码去支撑 Pipe-YOLO 的训练超参）。置 False 可关闭。
+    citation_source_filter: bool = True
     retry_with_fallback: bool = True    # 三级降级时是否尝试备用客户端
 
     def to_dict(self) -> Dict[str, Any]:
@@ -91,10 +101,13 @@ class RagConfig:
             "max_chunks": self.max_chunks,
             "context_order": self.context_order,
             "temperature": self.temperature,
+            "top_p": self.top_p,
+            "top_k": self.top_k,
             "low_relevance_threshold": self.low_relevance_threshold,
             "use_cache": self.use_cache,
             "realign_citations": self.realign_citations,
             "citation_min_score": self.citation_min_score,
+            "citation_source_filter": self.citation_source_filter,
             "prompt_version": PROMPT_VERSION,
         }
 
@@ -102,6 +115,51 @@ class RagConfig:
 def _one_line(text: str, limit: int = 60) -> str:
     """把多行片段压成一行（用于 notices 里显示被校正的句子）。"""
     return " ".join((text or "").split())[:limit]
+
+
+def _normalize_for_repeat_check(text: str) -> str:
+    """句子归一化：用于重复判定（忽略空白、引用编号与标点差异）。"""
+    cleaned = re.sub(r"\[\d+(?:\s*[,\-–]\s*\d+)*\]", "", text or "")
+    cleaned = re.sub(r"[\s\u3000]+", "", cleaned)
+    cleaned = re.sub(r"[，。；：、,.;:!！?？\"'“”‘’（）()【】\[\]—\-…·]", "", cleaned)
+    return cleaned
+
+
+def dedupe_repeats(text: str, *, min_chars: int = 12,
+                   max_repeat: int = 1) -> Tuple[str, int]:
+    """去掉**重复输出的句子/段落**（同一句话只保留首次出现）。
+
+    背景（实测）：小模型在上下文里出现多段高度相似资料时，会整段重复输出 ——
+    最严重的一条把同一条来源重复了 54 次，答案不可用、Token 与耗时都被放大几十倍。
+
+    规则：按句子切分后归一化（去空白、去引用标记与标点），归一化结果相同且长度达到
+    ``min_chars`` 的句子，最多保留前 ``max_repeat`` 次；列表编号（如 ``14. ``）不参与比较。
+
+    返回 ``(去重后的文本, 删除的句子数)``；未发现重复时原样返回。
+    """
+    if not text:
+        return text, 0
+    pieces = re.split(r"(?<=[。！？；!?;])|\n", text)
+    kept: List[str] = []
+    seen: Dict[str, int] = {}
+    removed = 0
+    for piece in pieces:
+        if not piece.strip():
+            continue
+        body = re.sub(r"^\s*(\d+[.、)]|[-*•])\s*", "", piece.strip())
+        key = _normalize_for_repeat_check(body)
+        if len(key) >= min_chars and seen.get(key, 0) >= max_repeat:
+            removed += 1
+            continue
+        if len(key) >= min_chars:
+            seen[key] = seen.get(key, 0) + 1
+        kept.append(piece.strip())
+    if removed == 0:
+        return text, 0
+    joined = "\n".join(kept)
+    if not joined.endswith(("。", "！", "？", "；", ".", "!", "?")):
+        joined += "。"
+    return joined, removed
 
 
 def check_citations(
@@ -330,10 +388,17 @@ class RagPipeline:
     ) -> RagAnswer:
         """把生成状态汇总为最终答案对象。
 
-        引用处理流水线（**两步顺序固定，见 check_citations 的说明**）：
-        ① 校正编号 → ② 过滤低分/同页重复条目。
+        引用处理流水线（**顺序固定**）：
+        ① 去重重复句 → ② 过滤低分/同页重复条目 → ③ 剔除跨论文顺带召回的来源 →
+        ④ 校正编号 → ⑤ 筛查可疑引用。
         """
-        # 先过滤噪声：实测"相关性低"时噪声引用最多（Top-1 仅 0.15 时其余条目
+        # ① 重复输出兜底：小模型在相似资料堆叠时会整段重复（实测最严重的一条重复 54 次）。
+        # 放在最前面，避免重复内容干扰后续的引用校正与统计。
+        state.text, repeats = dedupe_repeats(state.text)
+        if repeats > 0:
+            notices = list(notices) + [f"已去除 {repeats} 处重复表述，只保留首次出现的结论。"]
+
+        # ② 先过滤噪声：实测"相关性低"时噪声引用最多（Top-1 仅 0.15 时其余条目
         # 相似度可低至 0.0014），它们既污染来源列表、也不该被当作校正的候选依据。
         # 注意即使 degraded 也要过滤 —— 恰恰是降级时噪声最多。
         citations = list(citations)
@@ -345,6 +410,17 @@ class RagPipeline:
                 f"已过滤 {dropped} 条低相关或同页重复的来源"
                 f"（相似度下限 {self.config.citation_min_score:.2f}）。"
             ]
+
+        # ③ 主导来源过滤：剔除"顺带被检索进来"的其他论文页码
+        # （实测：用三篇无关论文的页码去支撑 Pipe-YOLO 的训练超参）。
+        if self.config.citation_source_filter and citations:
+            citations, removed = keep_best_source(state.text, citations)
+            if removed:
+                names = "、".join(sorted({Path(c.source).name for c in removed}))
+                notices = list(notices) + [
+                    f"已剔除 {len(removed)} 条与结论无关的其他文献来源（{names}）："
+                    f"答案的结论由单一文献支撑，其余条目属检索顺带召回。"
+                ]
 
         suspicious: List[Dict[str, Any]] = []
         if citations and not degraded:
@@ -415,6 +491,8 @@ class RagPipeline:
                     messages,
                     temperature=self.config.temperature,
                     max_tokens=self.config.max_tokens,
+                    top_p=self.config.top_p,
+                    top_k=self.config.top_k,
                 )
                 for piece in iterator:
                     state.append(piece)
@@ -610,6 +688,8 @@ class RagPipeline:
                     messages,
                     temperature=self.config.temperature,
                     max_tokens=self.config.max_tokens,
+                    top_p=self.config.top_p,
+                    top_k=self.config.top_k,
                 )
                 for piece in iterator:
                     state.append(piece)

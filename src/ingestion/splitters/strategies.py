@@ -107,13 +107,22 @@ def _iter_pages(document: Document) -> List[Tuple[int, str]]:
 
 
 def _build_chunks(
-    pieces: Sequence[Tuple[str, int]],
+    pieces: Sequence[Any],
     document: Document,
     stats: SplitStats,
+    page_default: int = 0,
 ) -> List[Chunk]:
     """把 (文本, 页码) 片段转为 Chunk 列表并填充统计。"""
     chunks: List[Chunk] = []
-    for local_index, (text, page) in enumerate(pieces):
+    for local_index, piece in enumerate(pieces):
+        # 先判类型再取长度：字符串的 len 也可能 ≥3（"abc"），按长度分支会误判
+        if isinstance(piece, (tuple, list)) and len(piece) >= 3:
+            text, start_page, end_page = str(piece[0]), int(piece[1]), int(piece[2])
+        elif isinstance(piece, (tuple, list)) and len(piece) == 2:
+            text, start_page = str(piece[0]), int(piece[1])
+            end_page = start_page
+        else:
+            text, start_page, end_page = str(piece), int(page_default), int(page_default)
         text = text.strip()
         if not text:
             continue
@@ -122,11 +131,14 @@ def _build_chunks(
                 text=text,
                 doc_id=document.doc_id,
                 source=document.source,
-                page=page,
+                page=start_page,
                 index=local_index,
                 strategy=stats.strategy,
                 chunk_size=stats.chunk_size,
                 title=document.metadata.get("title", ""),
+                # BC-C02：记录页码区间，供引用展示"第 x–y 页"
+                page_range=[start_page, end_page],
+                cross_page=end_page > start_page > 0,
             )
         )
     _fill_stats(chunks, stats)
@@ -182,14 +194,14 @@ def split_fixed(
     """固定大小切分：按字符数滑窗，用于对比 chunk_size 的影响。"""
     st = stats or SplitStats(strategy="fixed", chunk_size=chunk_size,
                              doc_id=document.doc_id, source=document.source)
-    pieces: List[Tuple[str, int]] = []
+    pieces: List[Tuple[str, int, int]] = []
     for page, page_text in _iter_pages(document):
         protected, store = _protect_atomic_blocks(normalize_text(page_text))
         page_pieces = _window(protected, chunk_size, overlap, page)
         for text, pg in page_pieces:
             restored, kept = _restore_atomic_blocks(text, store)
             st.atomic_kept += kept
-            pieces.append((restored, pg))
+            pieces.append((restored, pg, pg))
     st.notes.append(f"滑窗 {chunk_size} 字符 / 重叠 {overlap} 字符")
     return _build_chunks(pieces, document, st)
 
@@ -237,30 +249,53 @@ def split_recursive(
     """递归字符切分：优先保持段落与句子完整。"""
     st = stats or SplitStats(strategy="recursive", chunk_size=chunk_size,
                              doc_id=document.doc_id, source=document.source)
-    pieces: List[Tuple[str, int]] = []
+    pieces: List[Tuple[str, int, int]] = []
     for page, page_text in _iter_pages(document):
         protected, store = _protect_atomic_blocks(normalize_text(page_text))
         raw_pieces = _recursive_split(protected, separators, chunk_size)
-        merged = _merge_with_overlap(raw_pieces, chunk_size, overlap)
-        for text in merged:
-            restored, kept = _restore_atomic_blocks(text, store)
+        # 先按页内做重叠合并（得到 三元组），再做原子块还原，保持页码信息不丢
+        merged = _merge_with_overlap(raw_pieces, chunk_size, overlap, page)
+        for piece_text, start_page, end_page in merged:
+            restored, kept = _restore_atomic_blocks(piece_text, store)
             st.atomic_kept += kept
-            pieces.append((restored, page))
+            pieces.append((restored, start_page, end_page))
     st.notes.append(f"分隔符优先级 {len(separators)} 级，目标 {chunk_size} 字符")
     return _build_chunks(pieces, document, st)
 
 
-def _merge_with_overlap(pieces: Sequence[str], size: int, overlap: int) -> List[str]:
-    """给相邻块添加重叠尾部，保持上下文连续。"""
-    if overlap <= 0 or len(pieces) <= 1:
-        return [p for p in pieces if p.strip()]
-    out: List[str] = []
-    for i, piece in enumerate(pieces):
-        if i == 0:
-            out.append(piece)
+def _merge_with_overlap(
+    pieces: Sequence[Any], size: int, overlap: int, page: int = 0
+) -> List[Tuple[str, int, int]]:
+    """给相邻块添加重叠尾部，保持上下文连续，并**传播页码区间**。
+
+    返回 ``(文本, 起始页, 结束页)``。BC-C02：重叠会让当前块带上"上一块的尾部"，
+    若上一块来自上一页，本块就跨页了 —— 只用起始页展示会让引用指向错误的页。
+    兼容入参为纯字符串序列（此时页码统一取 ``page``）。
+    """
+    items: List[Tuple[str, int, int]] = []
+    for piece in pieces:
+        if isinstance(piece, str):
+            items.append((piece, page, page))
+        elif len(piece) >= 3:                       # (text, start, end)
+            items.append((str(piece[0]), int(piece[1]), int(piece[2])))
+        elif len(piece) == 2:                       # (text, page)
+            items.append((str(piece[0]), int(piece[1]), int(piece[1])))
+        else:
             continue
-        tail = out[-1][-overlap:] if out else ""
-        out.append((tail + " " + piece).strip() if tail else piece)
+
+    if overlap <= 0 or len(items) <= 1:
+        return [(text, start, end) for text, start, end in items if text.strip()]
+
+    out: List[Tuple[str, int, int]] = []
+    for index, (piece, start, end) in enumerate(items):
+        if index == 0:
+            out.append((piece, start, end))
+            continue
+        previous_text, previous_start, _ = out[-1]
+        tail = previous_text[-overlap:] if previous_text else ""
+        merged = f"{tail} {piece}".strip() if tail else piece
+        merged_start = min(previous_start, start) if previous_start > 0 and start > 0 else (start or previous_start)
+        out.append((merged, merged_start, max(end, start)))
     return out
 
 
@@ -310,10 +345,10 @@ def split_semantic(
             units.extend("".join(group) for group in groups if "".join(group).strip())
 
         # ---- 第二层：贪心合并到 chunk_size ----
-        for text in _pack_groups(units, chunk_size, overlap):
-                restored, kept = _restore_atomic_blocks(text, store)
+        for piece_text, start_page, end_page in _pack_groups(units, chunk_size, overlap, page):
+                restored, kept = _restore_atomic_blocks(piece_text, store)
                 st.atomic_kept += kept
-                pieces.append((restored, page))
+                pieces.append((restored, start_page, end_page))
     st.notes.append(
         "基于句子嵌入的语义断点 + 贪心合并" if embedder is not None
         else "无 embedding，退化为段落+句边界启发式"
@@ -341,7 +376,7 @@ def _semantic_grouping(sentences: Sequence[str], embedder: Any, threshold: float
     return groups
 
 
-def _pack_groups(groups: Sequence[Any], size: int, overlap: int) -> List[str]:
+def _pack_groups(groups: Sequence[Any], size: int, overlap: int, page: int = 0) -> List[Tuple[str, int, int]]:
     """把句子（或语义组）打包到不超过 size 的块中。"""
     units: List[str] = []
     for group in groups:
@@ -369,7 +404,7 @@ def _pack_groups(groups: Sequence[Any], size: int, overlap: int) -> List[str]:
             buffer = unit
     if buffer:
         packed.append(buffer)
-    return _merge_with_overlap([p for p in packed if p.strip()], size, overlap)
+    return _merge_with_overlap([p for p in packed if p.strip()], size, overlap, page)
 
 
 # --------------------------------------------------------------------------- #

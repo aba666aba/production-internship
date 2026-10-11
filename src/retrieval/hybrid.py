@@ -24,6 +24,7 @@ import numpy as np
 
 from src.models import Chunk, RetrievalResult, RetrievedChunk
 from src.retrieval.bm25 import BM25Index
+from src.retrieval.mmr import maximal_marginal_relevance
 from src.retrieval.embeddings import Embedder, get_embedder
 from src.retrieval.reranker import BaseReranker, build_reranker
 from src.retrieval.rrf import RRF_K_DEFAULT, dedupe_hits, reciprocal_rank_fusion
@@ -45,6 +46,16 @@ PRESETS: Dict[str, Dict[str, Any]] = {
         "label": "③ 混合检索 + Rerank",
         "use_bm25": True,
         "use_reranker": True,
+    },
+    # ④ 在 ③ 之上叠加 MMR 多样性重排（Bad Case BC-A02 的改进项）。
+    # 单独成档而不是直接改 ③ 的默认值：保留原有三档结果的可比性，
+    # 同时让"MMR 是否真的有用"可以被同一套指标验证。
+    "hybrid_rerank_mmr": {
+        "label": "④ 混合 + Rerank + MMR 多样性",
+        "use_bm25": True,
+        "use_reranker": True,
+        "use_mmr": True,
+        "mmr_lambda": 0.7,
     },
 }
 
@@ -86,6 +97,13 @@ class RetrievalConfig:
             "bm25_weight": self.bm25_weight,
             "vector_weight": self.vector_weight,
         }
+
+
+    # ---- MMR 多样性重排（Bad Case BC-A02）----
+    # 跨文档归纳题需要多篇论文的证据，纯相关性排序会把 Top-N 全给同一篇论文的相邻段落。
+    # 打开后：重排/融合结果再走一次 MMR 贪心选择（相关性 vs 多样性的权衡）。
+    use_mmr: bool = False
+    mmr_lambda: float = 0.7
 
 
 class HybridRetriever:
@@ -213,6 +231,14 @@ class HybridRetriever:
             hits = dedupe_hits(candidates, top_k=n)
 
         hits = [h for h in hits if h.score >= cfg.min_score] if cfg.min_score > 0 else hits
+
+        # ---- 第三层（可选）：MMR 多样性重排 ----
+        # 放在相关性过滤之后：先去掉噪声，再在合格的候选里做"覆盖不同论文"的取舍。
+        if cfg.use_mmr and len(hits) > 1:
+            hits = maximal_marginal_relevance(
+                hits, self.embedder, top_n=n, lambda_=cfg.mmr_lambda, query=query
+            )
+
         latency_ms = (time.perf_counter() - start) * 1000
 
         return RetrievalResult(

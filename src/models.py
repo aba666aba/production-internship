@@ -9,7 +9,8 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 
 def _stable_id(*parts: str, length: int = 16) -> str:
@@ -36,8 +37,26 @@ class Document:
 
     @classmethod
     def create(cls, text: str, source: str = "", **metadata: Any) -> "Document":
+        """构造文档，并生成**与环境无关**的稳定 ``doc_id``。
+
+        ``doc_id`` 用**绝对路径**参与哈希，而不是调用方传进来的字符串
+        （踩坑记录）：调用方可能传相对路径（`data/raw/x.pdf`）也可能传绝对路径
+        （`F:\\...\\data\\raw\\x.pdf`），两者会让同一份文档得到不同的 `doc_id`，
+        而 `chunk_id = hash(doc_id + index + text)`，于是**同一语料在不同工作目录下
+        重建索引会产生完全不同的 chunk_id**。
+
+        后果很隐蔽：外部按旧 `chunk_id` 标注的评测金标准（`gold_ids`）会全部对不上，
+        检索评测静默退回关键词匹配，指标看着照常输出却已不是同一套口径。
+        因此这里统一按规范化绝对路径生成 id，保证"同一份文件 → 同一组 chunk_id"。
+        """
+        identity = source
+        if source:
+            try:
+                identity = str(Path(source).resolve())
+            except OSError:                      # 路径异常时退回原字符串，不阻断加载
+                identity = source
         return cls(
-            doc_id=_stable_id(source, text[:4096]),
+            doc_id=_stable_id(identity, text[:4096]),
             text=text,
             source=source,
             metadata=metadata,
@@ -110,6 +129,38 @@ class Chunk:
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
+
+    @property
+    def page_range(self) -> Tuple[int, int]:
+        """块的页码区间 ``(起始页, 结束页)``（BC-C02）。
+
+        跨页块（重叠部分来自上一页、或尾句来自下一页）在切分阶段记录；
+        缺失时退化为 ``(page, page)``。只用 ``page`` 展示会让引用指向
+        一页"其实不含该结论依据"的内容。
+        """
+        span = (self.metadata or {}).get("page_range")
+        if isinstance(span, (list, tuple)) and len(span) == 2:
+            try:
+                start, end = int(span[0]), int(span[1])
+                if start > 0 and end >= start:
+                    return start, end
+            except (TypeError, ValueError):
+                pass
+        page = int(self.page or 0)
+        return page, page
+
+    @property
+    def is_cross_page(self) -> bool:
+        """该块是否跨页（起始页 ≠ 结束页）。"""
+        start, end = self.page_range
+        return start > 0 and end > start
+
+    def page_label(self) -> str:
+        """面向引用展示的页码文案：跨页时显示区间。"""
+        start, end = self.page_range
+        if start <= 0:
+            return "页码未知"
+        return f"第 {start} 页" if end <= start else f"第 {start}–{end} 页"
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Chunk":

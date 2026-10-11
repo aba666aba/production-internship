@@ -41,6 +41,8 @@ from src.retrieval.hybrid import (
     build_retriever,
 )
 from src.retrieval.indexer import IndexStats, Indexer, build_index, content_hash
+from src.retrieval.mmr import DEFAULT_LAMBDA as MMR_DEFAULT_LAMBDA
+from src.retrieval.mmr import maximal_marginal_relevance
 from src.retrieval.metrics import (
     RetrievalMetrics,
     compare_metrics,
@@ -80,6 +82,7 @@ __all__ = [
     # 检索管道
     "HybridRetriever", "RetrievalConfig", "build_retriever", "PRESETS",
     # 索引
+    "maximal_marginal_relevance", "MMR_DEFAULT_LAMBDA",
     "Indexer", "IndexStats", "build_index", "content_hash",
     # 向量库
     "BaseVectorStore", "NumpyVectorStore", "FaissVectorStore", "ChromaVectorStore",

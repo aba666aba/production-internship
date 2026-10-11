@@ -248,8 +248,13 @@ class ToolExecutor:
                 threads.append((call, thread))
 
             budget = self._call_wait_budget()
+            deadline = time.monotonic() + budget
             for call, thread in threads:
-                thread.join(timeout=budget)
+                # 整批**共享**一个等待预算：早完成的线程会把时间让给其他线程。
+                # 若每个线程各自 join(budget)，max_parallel=3 时最坏等待会变成 3×budget，
+                # 与"这一批工具总共最多等 budget 秒"的设计意图不符。
+                remaining = max(0.0, deadline - time.monotonic())
+                thread.join(timeout=remaining)
                 if thread.is_alive():
                     collected[id(call)] = ToolExecution(
                         call=call,

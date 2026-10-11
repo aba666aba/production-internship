@@ -917,7 +917,8 @@ def build_llm_client(
             → 云端（若配置了 Key）→ 离线抽取式。
 
     注意：``auto`` 不会为本地 transformers 路径联网下载模型 —— 必须先用
-    ``python -m scripts.fetch_via_mirror``（或 fetch_models）把权重下到本地。
+    ``python -m scripts.fetch_models``（``--check`` 只看本地是否有，``--small`` /
+    ``--large`` 按显存档位下载，国内自动走 hf-mirror.com）把权重下到本地。
     """
     if provider == "extractive":
         return ExtractiveGenerator(**kwargs)

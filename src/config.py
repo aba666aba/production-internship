@@ -23,13 +23,25 @@ from typing import Any, Dict
 
 # ---- 路径 ----
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
+
+def _resolve_data_dir() -> Path:
+    """数据目录：优先用仓库同级的 ``data``（提交包里源码与数据分开存放），
+    否则退回仓库内的 ``data``（旧布局），两种布局都能跑起来。"""
+    for candidate in (BASE_DIR.parent / "data", BASE_DIR / "data"):
+        if candidate.is_dir():
+            return candidate
+    return BASE_DIR / "data"
+
+
+DATA_DIR = _resolve_data_dir()
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 VECTORSTORE_DIR = DATA_DIR / "vectorstore"
 CACHE_DIR = DATA_DIR / "cache"
 LOG_DIR = DATA_DIR / "logs"
-EVAL_DIR = BASE_DIR / "eval"
+#: 评测目录：提交包里 eval/ 在仓库同级；旧布局下在仓库内
+_parallel_eval = BASE_DIR.parent / "eval"
+EVAL_DIR = _parallel_eval if _parallel_eval.is_dir() else BASE_DIR / "eval"
 
 
 def _env(name: str, default: str) -> str:
@@ -68,7 +80,7 @@ class ModelConfig:
     # Ollama 的短名（bge-large-zh）。原因：本机这类模型是从 HF 缓存加载的，缓存目录名
     # 是 `models--BAAI--bge-large-zh-v1.5`，只有全名才能被 model_available_locally() 命中。
     # 写短名会导致"本地明明有模型却判定为没有 → 去问 Ollama → 也没有 → 静默降级为
-    # 离线哈希"，实测踩过这个坑（见 docs/开发交接指南.md 第 7.13 节）。
+    # 离线哈希"，实测踩过这个坑（回归测试见 tests/unit/test_index_embedder_consistency.py）。
     # 若确实要用 Ollama 提供的 Embedding，把它改成 Ollama 里已 pull 的模型名即可。
     embedding_model: str = "BAAI/bge-large-zh-v1.5"
     reranker_model: str = "BAAI/bge-reranker-base"
@@ -77,7 +89,7 @@ class ModelConfig:
     # auto | ollama | local | remote | extractive | noop
     llm_provider: str = "auto"
     # provider=local 时 transformers 直接加载的模型：HF 模型名或**本地目录**
-    # （无 GPU 或离线环境可指向已下载的权重目录，见 docs/本机环境与模型替换说明.md）
+    # （无 GPU 或离线环境可指向已下载的权重目录，环境变量 LLM_LOCAL_MODEL 亦可覆盖）
     local_model: str = "Qwen/Qwen2.5-1.5B-Instruct"
     # 降级备用：云端 OpenAI 兼容接口（如阿里云 DashScope）
     # ⚠️ 开启后问题与检索到的文献片段会离开本机，涉密文档请保持关闭

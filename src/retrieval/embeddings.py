@@ -718,6 +718,11 @@ def known_embedding_dimension(model: str) -> int:
     }.get(model.split(":")[0], 0)
 
 
+#: 最近一次"语义模型加载失败"的真实异常文本（用于让降级提示可诊断）。
+#: 放在可变容器里，避免在 get_embedder 里用 global。
+_LOAD_ERROR: Dict[str, str] = {"message": ""}
+
+
 def get_embedder(
     model: str = "bge-large-zh",
     *,
@@ -744,6 +749,8 @@ def get_embedder(
         allow_download: 允许联网下载模型权重（首次使用真实模型时需置 True）。
         allow_hash_fallback: 全部不可用时是否降级为离线 HashEmbedder。
     """
+    _LOAD_ERROR["message"] = ""      # 每次调用重新收集，避免沿用上一次的旧错误
+
     if prefer == "hash":
         return HashEmbedder(dimension=hash_dimension)
 
@@ -772,14 +779,19 @@ def get_embedder(
                     use_fp16=kwargs.get("use_fp16", True),
                     local_files_only=not allow_download,
                 )
-            except Exception:
+            except Exception as exc:
+                # 记住真实异常，供最终的降级提示使用。
+                # 否则"模型加载失败"只会表现为一行"已降级为离线哈希"，排查时毫无线索
+                # （实测踩坑：torch 版本低于 transformers 要求，只有自己另写脚本才定位到）。
+                _LOAD_ERROR["message"] = f"{type(exc).__name__}: {exc}"
                 if prefer == "transformers":
                     raise
 
         if usable and prefer in (None, "local", "st") and sentence_transformers_available():
             try:
                 return SentenceTransformerEmbedder(model, device=kwargs.get("device"))
-            except Exception:
+            except Exception as exc:
+                _LOAD_ERROR["message"] = f"{type(exc).__name__}: {exc}"
                 if prefer == "st":
                     raise
 
@@ -812,16 +824,21 @@ def get_embedder(
                 "无法在本进程内加载"
             )
         elif ollama_model_installed(model, base_url):
-            reason = f"语义模型 {model} 加载失败"
+            reason = f"Ollama 可用且已安装 {model}，但本地语义模型 {model} 加载失败"
         elif ollama_available(base_url):
             reason = (
-                f"Ollama 服务可用但没有模型 {model}（可执行 `ollama pull {model}`），"
-                "本地也没有可直接加载的语义权重"
+                f"语义模型 {model} 加载失败；Ollama 服务可用但没有模型 {model}"
+                f"（可执行 `ollama pull {model}`）"
             )
         else:
-            reason = f"无法加载语义模型 {model}，且未检测到可用的 Ollama 服务"
+            reason = f"语义模型 {model} 加载失败，且未检测到可用的 Ollama 服务"
     else:
         reason = f"未指定可用后端（prefer={prefer}）"
+
+    detail = _LOAD_ERROR["message"]
+    if detail:
+        # 把真实异常并入原因：降级行为保留（评测可继续），但原因必须可见
+        reason = f"{reason}；加载异常：{detail}"
 
     if allow_hash_fallback:
         _warn_fallback_once(reason)

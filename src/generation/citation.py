@@ -278,6 +278,84 @@ SUPPORT_CONTAINMENT = 0.5
 MIN_SUPPORT_TERMS = 2
 
 
+def keep_best_source(
+    answer: str,
+    citations: Sequence[Citation],
+    *,
+    min_containment: float = SUPPORT_CONTAINMENT,
+    min_terms: int = MIN_SUPPORT_TERMS,
+) -> Tuple[List[Citation], List[Citation]]:
+    """只保留**主导来源**论文的引用，剔除"顺带被检索进来"的其他论文页码。
+
+    背景（实测）：检索会把多篇论文里写法相近的片段一起召回（例如多篇论文都写了
+    查准率与召回率公式），生成时这些片段都会进 Prompt 的编号表，最终来源列表里就会出现
+    "用声呐回波、采茶机、车型检测三篇论文的页码去支撑 Pipe-YOLO 的训练超参"这类错引。
+
+    做法：对答案里的每个句子计算各条引用的词项蕴含度，得到该句的支撑来源；
+    统计每个来源论文被多少句真正支撑，只保留支撑最多的那篇（含并列）的引用，
+    同时**保留未被任何来源支撑的引用**（这类条目会由 ``validate_citations`` 单独标为可疑，
+    这里不替它下结论）。
+
+    返回 ``(保留的引用, 被剔除的引用)``；两列表的并集即原列表（不重排、不改编号）。
+    """
+    citations = list(citations)
+    if not answer or len(citations) < 2:
+        return citations, []
+
+    sources = {c.source for c in citations}
+    if len(sources) < 2:
+        return citations, []
+
+    sentences = [s for s in _split_sentences_terms(answer) if s]
+    support_hits: Dict[str, int] = {}
+    support_chars: Dict[str, int] = {}
+    unsupported: Set[int] = set()
+    for terms, sentence in sentences:
+        best = _best_supporter(terms, citations, min_containment=min_containment,
+                               min_terms=min_terms)
+        if best is None:
+            continue
+        _, _, _, citation = best
+        support_hits[citation.source] = support_hits.get(citation.source, 0) + 1
+        support_chars[citation.source] = support_chars.get(citation.source, 0) + len(sentence)
+
+    if not support_hits:
+        return citations, []
+
+    # 裁剪策略：**只丢弃"整篇都没有任何句子支撑"的来源**。
+    # 这是可以客观判定的信号 —— 该论文的片段既没被答案句子用到、答案里也没有指向它的编号，
+    # 说明它只是被检索顺带召回（实测：用三篇无关论文的页码去支撑 Pipe-YOLO 的超参）。
+    # 反过来，只要有句子能被它支撑（跨文献归纳题里每篇都承担一部分），就一律保留，
+    # 这样既不会漏引多来源答案，也不会保留纯噪声条目。
+    # 另：答案里显式引用过的编号一律保留，交给可疑引用筛查环节判断。
+    used_indices = set(parse_citation_indices(answer))
+    supported_sources = set(support_hits)
+    kept: List[Citation] = []
+    dropped: List[Citation] = []
+    for citation in citations:
+        if citation.source in supported_sources or citation.index in used_indices:
+            kept.append(citation)
+        else:
+            dropped.append(citation)
+    kept.sort(key=lambda c: c.index)
+    dropped.sort(key=lambda c: c.index)
+    return kept, dropped
+
+
+def _split_sentences_terms(answer: str) -> List[Tuple[Set[str], str]]:
+    """把答案切成 (词项集合, 原句) 列表，供主导来源判定使用。"""
+    raw = re.split(r"(?<=[。！？；!?;])|\n{2,}", answer or "")
+    out: List[Tuple[Set[str], str]] = []
+    for piece in raw:
+        sentence = piece.strip()
+        if len(sentence) < 6:
+            continue
+        terms = set(tokenize(sentence))
+        if terms:
+            out.append((terms, sentence))
+    return out
+
+
 def is_thin_snippet(text: str, *, min_chars: int = THIN_SNIPPET_CHARS) -> bool:
     """片段是否"薄"——去掉标题式重复短词后信息量过小。
 

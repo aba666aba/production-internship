@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.tools.calculator import normalize_expression
@@ -137,6 +138,12 @@ _HAS_OPERATOR_RE = re.compile(r"[\+\-\*/%^]|乘以|除以|加|减")
 # 此时**不允许短路**（短路只执行一个工具，会漏掉其余诉求）
 _MULTI_INTENT_RE = re.compile(r"(顺便|同时|还要|并且|以及|另外|然后|再帮|顺便帮)|[？?][^？?]*[？?]")
 
+# 「为什么…要…」这类**解释原因**的句式：即使句子里出现「计算」字样（如"计算量"）
+# 也不是要真的算数，不能交给计算器。
+# 实测踩坑：问题「为什么坚果计数模型要优先追求参数量与计算量的下降？」被判成算式，
+# 路由把检索题交给了 calculator（工具选择准确率因此 33/34）。
+_WHY_QUESTION_RE = re.compile(r"为什么|为何|什么原因|原因是什么|怎么(会|能)|有何好处|有何意义")
+
 # 语料覆盖的领域词表：命中说明问题**在本地知识库里能查到**，应先检索再回答。
 # 用途：把「什么是神经网络」这类"看着像通用概念"的问题从"直接回答"改判为检索 ——
 # 否则路由不给检索建议，模型就会自己乱挑工具（实测它挑了 current_time 并重复调用，
@@ -165,6 +172,128 @@ _DEFINITION_RE = re.compile(
 _NON_DOMAIN_RE = re.compile(
     r"HTTP|CSS|咖啡|天气|股票|股票市场|足球|篮球|演唱|电影|明星|菜谱|做饭|旅游"
 )
+
+# --------------------------------------------------------------------------- #
+# 对象约束（BC-D01）：元信息类规则必须"有明确对象"才成立
+# --------------------------------------------------------------------------- #
+# 明确指代某一篇文献的说法。
+#
+# 注意："这篇论文"算**指代**，但要区分"问这篇论文本身"还是"问这篇论文里的内容"：
+# 前者（标题/DOI/发表在哪个期刊）才该走元信息工具；后者（作者是谁、实验结果如何）
+# 的答案在正文里，走检索工具。当前语料 58 题里唯一被判错的一条就是后者：
+# 「小麦三种叶部病害检测这篇论文的作者是谁，发表在什么期刊」——答案在题首块正文里。
+_SINGLE_PAPER_RE = re.compile(
+    r"这(一)?(篇|部|份)?(论文|文献|文章|研究)|该(篇|论文|文献|研究)|本(篇|论文|文献|研究)"
+    r"|上面(那|这)?篇|刚才(那|这)?(篇|论文)|这篇|那篇|此文"
+)
+
+# 「论文」本身作为被提问对象（"这篇论文的标题/DOI/期刊名是什么"）——此时才走元信息工具。
+# 只列**首页标注类**字段（标题 / DOI / 期刊名 / 年份），且**排除"作者"**：
+#
+# 为什么排除作者（BC-D01 的关键）：作者、实验数值这类信息要从正文/题首块读出，
+# 用检索就能准确回答；而 `paper_meta` 是按论文名定位的工具，问"作者是谁"却没有对象时
+# 它只能猜最相似的一篇，反而把本该走检索的问题抢走 —— 当前语料 58 题里唯一被判错的
+# 就是「小麦三种叶部病害检测这篇论文的作者是谁，发表在什么期刊」。
+#
+# 写法说明：字段与问法之间允许**任意空白**（用户会写「DOI 是多少」），
+# 但整句里一旦出现"作者"，说明问的是正文事实，直接判为不成立。
+_PAPER_AS_OBJECT_RE = re.compile(
+    r"(?:论文|文献|文章)\s*的?\s*(?:标题|题目|DOI|doi|期刊名|会议名|发表年份|出版年份)"
+    r"|(?:标题|题目|DOI|doi|期刊名|会议名)\s*(?:是|为|是什么|是多少|多少)"
+)
+
+# 对比需要"两侧对象"信号：显式比较词，或 X 与/和 Y 之间的不同/差异。
+# 排除"这个技术有什么优势"这类单侧提问——它只是问事实，不是对比任务。
+_TWO_SIDE_RE = re.compile(
+    r"对比|比较|相比|vs\.?|versus|谁更好|哪个更好|两者的?(区别|差异|不同)"
+    r"|.{2,40}(与|和|跟).{2,40}(的)?(区别|差异|不同)"
+)
+
+
+def corpus_paper_terms() -> Tuple[str, ...]:
+    """从**本地语料**里取论文名片段，作为"问题是否指向某篇论文"的词表。
+
+    为什么要读语料而不是写死词表：元信息工具（`paper_meta`）是"按论文名查元数据"，
+    路由要判断"问句里有没有点出某一篇"。把语料文件名切片后即可覆盖任意语料，
+    换方向重跑时无需改代码。
+
+    切片规则：按标点切成片段 → 去掉通用套话（基于/的/研究/方法…）→ 保留 ≥5 字的片段，
+    例如 `基于改进YOLO的坚果计数方法` → `改进YOLO的坚果计数`。
+    读不到语料时返回空元组，路由退化为"仅按明确指代判断"，不会报错。
+    """
+    global _CORPUS_TERMS
+    if _CORPUS_TERMS is not None:
+        return _CORPUS_TERMS
+
+    terms: List[str] = []
+    try:
+        from src.config import settings
+
+        candidates = [Path(settings.vector_store_dir).resolve().parent / "raw",
+                      Path(settings.vector_store_dir).parent / "raw"]
+        raw_dir = next((p for p in candidates if p.is_dir()), None)
+        if raw_dir is not None:
+            for pdf in sorted(raw_dir.glob("*.pdf")):
+                for segment in re.split(r"[_\-—,，.。:：;；()（）\[\]【】\s]+", pdf.stem):
+                    cleaned = _strip_generic_words(segment.strip())
+                    if len(cleaned) >= 5:
+                        terms.append(cleaned)
+    except Exception:                                            # noqa: BLE001
+        terms = []
+
+    _CORPUS_TERMS = tuple(dict.fromkeys(terms))
+    return _CORPUS_TERMS
+
+
+def _strip_generic_words(segment: str) -> str:
+    """去掉论文标题里的通用套话，保留有区分度的核心片段。"""
+    text = segment
+    for word in _GENERIC_TITLE_WORDS:
+        text = text.replace(word, "")
+    for word in _GENERIC_TRAILING_WORDS:
+        if text.endswith(word):
+            text = text[: -len(word)]
+    # 去掉片段中间的连接助词（如「改进YOLO的坚果计数」里的「的」）
+    text = text.replace("的", "").strip()
+    return text
+
+
+#: 论文标题里的通用套话（去掉后剩下的片段才有区分度）
+_GENERIC_TITLE_WORDS = frozenset({
+    "基于", "一种", "深度学习", "机器视觉", "神经网络", "人工智能", "图像", "目标",
+})
+
+#: 常见结尾套话
+_GENERIC_TRAILING_WORDS = ("研究", "方法", "算法", "技术", "应用", "分析", "设计",
+                           "试验", "进展", "综述", "模型", "系统", "调查")
+
+_CORPUS_TERMS: Optional[Tuple[str, ...]] = None
+
+
+def has_paper_object(question: str) -> bool:
+    """元信息工具（`paper_meta`）的**对象约束**：问句是否真的在问"某篇论文本身"。
+
+    成立条件：问句里出现**首页标注类**字段（标题 / DOI / 期刊名 / 年份）作为被提问对象。
+
+    **不成立**的典型情形（BC-D01 的教训）：
+    - 「作者是谁」—— 没有对象，无法定位到哪一篇；
+    - 「小麦三种叶部病害检测这篇论文的作者是谁，发表在什么期刊」——
+      虽然点出了论文名、也问了期刊，但**作者信息在正文题首块里**，
+      答案应由检索给出；硬判元信息会把本该走检索的问题抢走
+      （当前语料 58 题里唯一被判错的一条就是它）。
+    - 「EFFNet 是什么模型」—— 点出了模型名，但问题不是元数据查询。
+
+    换句话说：**点名论文 ≠ 元数据任务**，只有"问这篇论文本身叫什么 / 发在哪"才是。
+    另外 `paper_meta` 是按论文名查元数据的工具，没有具体对象时它只能猜最相似的一篇，
+    与其让它猜，不如交给检索工具按正文回答。
+"""
+    text = question or ""
+    return bool(_PAPER_AS_OBJECT_RE.search(text))
+
+
+def has_two_sides(question: str) -> bool:
+    """问句里是否出现"两侧对象"信号（用于对比工具的成立条件）。"""
+    return bool(_TWO_SIDE_RE.search(question or ""))
 
 
 def has_domain_terms(question: str) -> bool:
@@ -237,16 +366,31 @@ class ToolRouter:
         enable_shortcut: bool = True,
         shortcut_confidence: float = 0.8,
         default_tool: str = "kb_search",
+        paper_terms: Optional[Tuple[str, ...]] = None,
     ) -> None:
         self.registry = registry
         self.enable_shortcut = enable_shortcut
         self.shortcut_confidence = float(shortcut_confidence)
         self.default_tool = default_tool
+        #: 论文名片段（对象约束用）。默认惰性读取本地语料；显式传入便于测试与换语料。
+        self.paper_terms = paper_terms if paper_terms is not None else corpus_paper_terms()
 
     # ------------------------------------------------------------------ #
     def with_registry(self, registry: Any) -> "ToolRouter":
         self.registry = registry
         return self
+
+    def has_paper_object(self, question: str) -> bool:
+        """对象约束：问句是否在问"某篇论文本身的首页标注信息"。
+
+        成立：标题 / DOI / 期刊名 / 年份这类**首页标注字段**被当作提问对象。
+        不成立：问作者、实验数值等正文事实（答案应由检索给出），
+        也不成立：句子里出现"作者"（问的是正文事实）—— 见 BC-D01。
+        """
+        text = question or ""
+        if "作者" in text:              # 问"作者是谁"属于正文事实，交给检索工具
+            return False
+        return bool(_PAPER_AS_OBJECT_RE.search(text))
 
     def available(self, name: str) -> bool:
         """工具存在且可用才允许路由过去（例如离线环境下 web_search 不可用）。"""
@@ -268,9 +412,13 @@ class ToolRouter:
 
         multi_intent = detect_multi_intent(text)
         best: Optional[RoutingDecision] = None
+        guard_fallback: Optional[RoutingDecision] = None       # 对象约束未满足时的改判结果
 
         # 0) 纯算式优先：比关键词更可靠（"1+1等于多少" 两个规则都会命中）
+        #    但"为什么…计算量…"这类**解释原因**的问题不是算式，跳过这一档。
         is_math, expression = looks_like_arithmetic(text)
+        if is_math and _WHY_QUESTION_RE.search(text):
+            is_math = False
         if is_math and self.available("calculator"):
             decision = RoutingDecision(
                 tool="calculator",
@@ -293,6 +441,27 @@ class ToolRouter:
                 continue
             if tool and not self.available(tool):
                 continue
+            # "为什么…计算量…"这类解释型问题：即使关键词命中"计算"，也不该交给计算器
+            if kind == "arithmetic" and _WHY_QUESTION_RE.search(text):
+                continue
+            # 对象约束（BC-D01）：元信息/对比工具要求问句里真的有对应对象，
+            # 否则按问法硬判会把"答案在正文里"的问题抢走（实测 Q008 因此判错）。
+            if kind == "metadata" and not self.has_paper_object(text):
+                # 记录"应改走检索"的意图，但继续扫描后续规则：
+                # 若后面有更强的命中（如"总结一下"→summarizer）应优先采用。
+                if guard_fallback is None and self.available("kb_search"):
+                    guard_fallback = RoutingDecision(
+                        tool="kb_search",
+                        question_type="knowledge_base",
+                        confidence=0.7,
+                        reason="问的是元信息但**没有指明是哪篇论文**，交给检索工具按正文回答",
+                        candidates=self._candidates("kb_search"),
+                        matched=match.group(0)[:40],
+                        multi_intent=multi_intent,
+                    )
+                continue
+            if kind == "comparison" and not has_two_sides(text):
+                continue
             decision = RoutingDecision(
                 tool=tool,
                 question_type=kind,
@@ -311,6 +480,10 @@ class ToolRouter:
         if best is not None:
             best.shortcut = self.shortcut_allowed(best)
             return best
+
+        if guard_fallback is not None:
+            guard_fallback.shortcut = self.shortcut_allowed(guard_fallback)
+            return guard_fallback
 
         # 2) 兜底：默认走知识库（但它只是提示，不短路）
         tool = self.default_tool if self.available(self.default_tool) else ""
@@ -338,11 +511,19 @@ class ToolRouter:
 
     # ------------------------------------------------------------------ #
     def prompt_hint(self, decision: RoutingDecision) -> str:
-        """把路由结果渲染成注入 Prompt 的一行提示。"""
+        """把路由结果渲染成注入 Prompt 的提示行。
+
+        经验（实测）：只写"建议优先使用某工具"时，7B 模型仍会在首轮自行改用
+        元信息工具处理"某篇论文的作者与期刊"这类问题（Q008/Q014/Q016 三条都是如此，
+        答案其实在正文题首块里）。因此这里给出**硬约束措辞**：首轮必须经由推荐工具，
+        需要其它工具时放在后续轮次。
+        """
         if decision.tool:
             return (
-                f"问题类型判定：{decision.question_type}（置信度 {decision.confidence:.2f}）。"
-                f"建议优先使用工具 {decision.tool}。理由：{decision.reason}"
+                f"问题类型判定：{decision.question_type}（置信度 {decision.confidence:.2f}）。\n"
+                f"**本轮首轮必须调用工具 `{decision.tool}`**（路由结论，不要改用其它工具；"
+                f"若确有需要，可在得到该工具结果后的下一轮再调用别的工具）。\n"
+                f"理由：{decision.reason}"
             )
         return (
             f"问题类型判定：{decision.question_type}（置信度 {decision.confidence:.2f}）。"

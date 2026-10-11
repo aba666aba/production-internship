@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from src.tools._corpus import PaperRef, list_papers, match_papers
@@ -174,7 +175,7 @@ def _parse_name_segment(segment: str, target_length: int = 0) -> tuple[str, int]
 def _find_name_run(text: str) -> Optional[tuple]:
     """在文本中寻找"多个姓名用顿号/逗号连接"的署名串。
 
-    分段规则：第一个姓名段之前可能残留标题文字（"…分类方法研究张三、李四…"），
+    分段规则：首个作者名片段的前面可能混入标题文字（"…分类方法研究张三、李四…"），
     因此**第一段取最靠右的姓名候选**，其余各段**取段首候选** ——
     这一条结构约束来自署名行的写法：分隔符之后紧跟着下一个姓名。
 
@@ -446,6 +447,46 @@ def extract_metadata(paper: PaperRef, fields: Sequence[str] = SUPPORTED_FIELDS) 
     }
 
 
+def _mentioned(paper: PaperRef, text_value: str) -> bool:
+    """判断文本里是否提到了这篇论文（兼顾全名、简称与实体名）。
+
+    真实提问很少写出完整文件名，常见三种写法：
+    1. 完整主干：``基于深度学习的水果多目标跟踪算法综述_涂淑琴``
+    2. 主干前缀（≥10 字）：``基于深度学习的水果多目标跟踪…``
+    3. 实体名 + 泛化后缀：``Pipe-YOLO 这篇论文``、``EFFNet 模型``
+
+    因此这里除了子串匹配，还会从主干里提取"不是套话的长片段"
+    （切掉 基于/的/研究/方法 等词）作为实体名候选。
+    """
+    stem = Path(paper.name).stem
+    if len(stem) < 4:
+        return False
+    if stem in text_value:
+        return True
+    if len(stem) >= 10 and stem[:10] in text_value:
+        return True
+    # 反向：hint 是文件名的一段（≥6 字），例如「chap1-绪论」「attention」
+    probe = text_value.strip()
+    if 6 <= len(probe) <= len(stem) and probe in stem:
+        return True
+    # 实体名候选：去掉常见套话后的长片段
+    cleaned = stem
+    for word in ("基于", "的", "研究", "方法", "算法", "技术", "分析", "试验", "设计"):
+        cleaned = cleaned.replace(word, " ")
+    for piece in cleaned.split():
+        if len(piece) >= 6 and piece in text_value:
+            return True
+    return False
+
+
+def referenced_papers(papers: Sequence[PaperRef], hint: str) -> List[PaperRef]:
+    """hint 里明确提到了哪几篇语料论文（`paper_meta` 的对象唯一性护栏用）。"""
+    text_value = (hint or "").strip()
+    if not text_value:
+        return []
+    return [paper for paper in papers if _mentioned(paper, text_value)]
+
+
 def _render(paper: PaperRef, payload: Dict[str, Any]) -> str:
     fields = payload["fields"]
     lines = [f"论文：{paper.name}（{paper.page_count} 页，{paper.char_count} 字符）"]
@@ -491,7 +532,12 @@ class PaperMetadataTool(BaseTool):
     description = (
         "提取已入库论文的元信息：标题、作者、年份、DOI、摘要、关键词、页数。"
         "paper 参数给论文文件名或其中片段；不给则列出知识库中的全部论文。"
+        "注意：只能处理『问某篇论文本身』的首页标注信息；"
+        "若要问作者是谁、正文结论是什么这类事实，请用 kb_search。"
     )
+    #: 由 Agent 执行器在运行时注入（react_loop 会把当前问题放进 context）。
+    #: 用途：模型误用本工具（漏传 paper）时，用它把请求转交 kb_search，避免空回答。
+    context_parameters = ("question",)
     parameters = {
         "type": "object",
         "properties": {
@@ -512,10 +558,13 @@ class PaperMetadataTool(BaseTool):
         retriever: Optional[Any] = None,
         *,
         retriever_factory: Optional[Callable[[], Any]] = None,
+        search_tool: Optional[Any] = None,
     ) -> None:
         self._retriever = retriever
         self._factory = retriever_factory or _default_retriever_factory
         self._build_error = ""
+        #: 误用时委托检索所用的 kb_search 实例（由构建器注入；None 时退化为自建）
+        self.search_tool = search_tool
 
     # ------------------------------------------------------------------ #
     @property
@@ -542,25 +591,102 @@ class PaperMetadataTool(BaseTool):
         return list_papers(self.retriever)
 
     # ------------------------------------------------------------------ #
+    def _delegate_to_search(self, question: str, why: str) -> Optional[ToolResult]:
+        """对象不明确时**委托 kb_search**，保证用户仍拿到基于正文的答案。
+
+        设计理由（实测踩坑）：模型会把"某篇论文的作者是谁"这类问题交给本工具，
+        且经常**连 paper 参数都不传**。此时若只回一句"请指定一篇"（ok=True），
+        模型会把它当成功并反复重调，最终触发 loop_detected、答案为空 ——
+        一个"误用"就这样变成"硬失败"。因此这里主动降级到检索：
+        行为上等价于"用对了工具"，同时把原因写进 metadata 便于追溯。
+        """
+        if not question:
+            return None
+        try:
+            search = self.search_tool
+            if search is None:
+                # 兜底：没有注入 kb_search 时自建一个（kb_search 的首参数是数据源）
+                from src.tools.kb_search import KnowledgeBaseSearchTool
+
+                search = KnowledgeBaseSearchTool(self.retriever)
+            result = search.run(query=question)
+        except Exception:                                # noqa: BLE001
+            return None
+        if not result or not getattr(result, "ok", False):
+            return None
+        metadata = dict(getattr(result, "metadata", {}) or {})
+        metadata["delegated_from"] = "paper_meta"
+        metadata["delegation_reason"] = why
+        content = (
+            "（元信息工具的对象不明确，已自动改用知识库检索回答，答案依据论文正文）\n"
+            + (result.content or "")
+        )
+        return ToolResult(ok=True, content=content, metadata=metadata)
+
     def run(self, paper: str = "", fields: Optional[Any] = None, **kwargs: Any) -> ToolResult:
         papers = self.papers()
         if not papers:
             raise ToolError(
                 "知识库中没有论文，无法提取元信息",
-                suggestion="请先导入文献并建立索引（scripts/probe_real_pdfs.py 或 eval 检索脚本）。",
+                suggestion="请先把语料放入 data/raw/ 并建立索引（python scripts/build_index.py --rebuild）。",
             )
 
         hint = (paper or "").strip()
         if not hint:
+            # 未给 paper 参数时列出论文清单（本身是有效信息，保持 ok=True 的旧语义）。
+            # 注意：这是"工具用错了"的信号 —— 若调用方带了原始问题，说明模型在拿它
+            # 回答内容类问题，此时交由下面的委托逻辑处理会更稳。
+            question = str(kwargs.get("question") or kwargs.get("query") or "").strip()
+            if len(question) >= 12:
+                delegated = self._delegate_to_search(question, "调用 paper_meta 时未提供 paper 参数")
+                if delegated is not None:
+                    return delegated
             lines = [f"知识库中共有 {len(papers)} 篇论文："]
             for index, item in enumerate(papers, start=1):
                 lines.append(f"{index}. {item.name}（{item.page_count} 页，{item.char_count} 字符）")
             lines.append("")
             lines.append("请用 paper 参数指定其中一篇，例如：paper_meta(paper=\"chap1-绪论\")")
+            lines.append("若要问『某篇论文的作者 / 结论』这类正文事实，请改用 kb_search。")
             return ToolResult(
-                ok=True,
+                ok=False,
                 content="\n".join(lines),
+                error="缺少 paper 参数（本工具需明确指定一篇论文）；内容类问题请改用 kb_search",
                 metadata={"papers": [p.to_dict() for p in papers], "count": len(papers)},
+            )
+
+        # ---- 对象唯一性护栏（确定性，不依赖模型是否遵守提示）----
+        #
+        # 背景：7B 模型会把**整句问题**当 paper 参数传进来（"某篇论文的作者与期刊是什么"），
+        # 原实现只做模糊匹配，命中一篇就返回元信息 —— 既答非所问，又掩盖了"该走检索"。
+        # 因此这里先做一次确定性的对象判定：
+        #   · 恰好指向一篇 → 正常抽取元信息
+        #   · 指向多篇     → 要求指定一篇（并列出候选）
+        #   · 没指向论文   → 若 hint 是长句（像在提问），引导改用 kb_search；
+        #                    若只是短片段，则交给下面的 match_papers 逻辑（保留旧行为）
+        referenced = referenced_papers(papers, hint)
+        if len(referenced) > 1:
+            lines = [f"「{hint[:40]}」同时提到了 {len(referenced)} 篇论文，元信息工具一次只能处理一篇："]
+            for item in referenced[:5]:
+                lines.append(f"- {item.name}")
+            lines.append("请指定其中一篇，或改用 paper_compare 做对比、kb_search 查正文。")
+            return ToolResult(
+                ok=False,
+                content="\n".join(lines),
+                error=f"论文指称不唯一：同时提到 {len(referenced)} 篇，需指定一篇",
+                metadata={"papers": [p.to_dict() for p in referenced[:5]]},
+            )
+        if not referenced and len(hint) >= 12:
+            available = "、".join(p.name for p in papers[:6])
+            delegated = self._delegate_to_search(hint, f"paper 参数「{hint[:30]}」未指向任何语料论文")
+            if delegated is not None:
+                return delegated
+            raise ToolError(
+                f"paper 参数「{hint[:40]}」没有匹配到知识库里的论文",
+                suggestion=(
+                    "本工具只用于『问某篇论文本身』的首页标注信息（标题 / DOI / 期刊名 / 年份），"
+                    "且必须先明确是哪一篇。若要回答『某篇论文的作者是谁』『正文里的结论是什么』"
+                    f"这类正文事实，请改用 kb_search。可用论文：{available}"
+                ),
             )
 
         matches = match_papers(papers, hint, limit=3)
