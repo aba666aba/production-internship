@@ -172,3 +172,10 @@ data/cache/models/
 .pytest_tmp*/
 **/__pycache__/
 *.pyc
+
+# ---- 个人运维工具：含云端主机地址与登录凭据，绝不入库 ----
+# cloud_sync.py 是当年把文件同步到租用服务器的一次性脚本，常量里写着 HOST/USER/CRED。
+# 它被误随仓库提交并推送到公开仓库过一次，已从历史中清除；此规则防止再次发生。
+# 需要这类脚本时，凭据一律从环境变量读取（os.environ），不要写进文件。
+scripts/cloud_sync.py
+**/cloud_sync.py
