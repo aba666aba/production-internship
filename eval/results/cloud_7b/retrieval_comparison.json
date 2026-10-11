@@ -1,0 +1,3678 @@
+{
+  "corpus": {
+    "source": "外部语料",
+    "files": 15,
+    "loaded": 15,
+    "failed": 0,
+    "chars": 382858,
+    "skipped": "README / MANIFEST / index 说明文件已排除"
+  },
+  "embedder": {
+    "name": "BAAI/bge-large-zh-v1.5",
+    "dimension": 1024,
+    "is_semantic": true,
+    "backend": "transformers",
+    "device": "cuda",
+    "fp16": true,
+    "pooling": "cls",
+    "batch_size": 16,
+    "max_length": 512
+  },
+  "chunking": {
+    "reference_doc": "data\\raw\\基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf",
+    "rows": [
+      {
+        "strategy": "fixed",
+        "chunk_size": 256,
+        "doc_id": "87c73a99fe795094",
+        "source": "data\\raw\\基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf",
+        "chunk_count": 342,
+        "avg_chars": 226.5,
+        "avg_tokens": 85.5,
+        "min_chars": 58,
+        "max_chars": 255,
+        "atomic_kept": 0,
+        "notes": [
+          "滑窗 256 字符 / 重叠 50 字符"
+        ]
+      },
+      {
+        "strategy": "fixed",
+        "chunk_size": 512,
+        "doc_id": "87c73a99fe795094",
+        "source": "data\\raw\\基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf",
+        "chunk_count": 151,
+        "avg_chars": 453.7,
+        "avg_tokens": 170.9,
+        "min_chars": 58,
+        "max_chars": 511,
+        "atomic_kept": 0,
+        "notes": [
+          "滑窗 512 字符 / 重叠 50 字符"
+        ]
+      },
+      {
+        "strategy": "fixed",
+        "chunk_size": 1024,
+        "doc_id": "87c73a99fe795094",
+        "source": "data\\raw\\基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf",
+        "chunk_count": 76,
+        "avg_chars": 855.2,
+        "avg_tokens": 321.8,
+        "min_chars": 58,
+        "max_chars": 1022,
+        "atomic_kept": 0,
+        "notes": [
+          "滑窗 1024 字符 / 重叠 50 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 256,
+        "doc_id": "87c73a99fe795094",
+        "source": "data\\raw\\基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf",
+        "chunk_count": 276,
+        "avg_chars": 270.4,
+        "avg_tokens": 102.4,
+        "min_chars": 58,
+        "max_chars": 307,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 256 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "87c73a99fe795094",
+        "source": "data\\raw\\基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf",
+        "chunk_count": 142,
+        "avg_chars": 480.4,
+        "avg_tokens": 181.1,
+        "min_chars": 58,
+        "max_chars": 563,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 1024,
+        "doc_id": "87c73a99fe795094",
+        "source": "data\\raw\\基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf",
+        "chunk_count": 76,
+        "avg_chars": 855.6,
+        "avg_tokens": 322.1,
+        "min_chars": 58,
+        "max_chars": 1072,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 1024 字符"
+        ]
+      },
+      {
+        "strategy": "semantic",
+        "chunk_size": 256,
+        "doc_id": "87c73a99fe795094",
+        "source": "data\\raw\\基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf",
+        "chunk_count": 248,
+        "avg_chars": 270.7,
+        "avg_tokens": 106.0,
+        "min_chars": 55,
+        "max_chars": 307,
+        "atomic_kept": 0,
+        "notes": [
+          "无 embedding，退化为段落+句边界启发式"
+        ]
+      }
+    ]
+  },
+  "index": {
+    "documents": 15,
+    "documents_added": 15,
+    "documents_unchanged": 0,
+    "chunks_total": 895,
+    "chunks_added": 895,
+    "avg_chunks_per_doc": 59.67,
+    "elapsed_ms": 30248.77,
+    "strategy": "recursive",
+    "chunk_size": 512,
+    "embedding_model": "BAAI/bge-large-zh-v1.5",
+    "store_backend": "faiss",
+    "split_stats": [
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "5291702b7f937e17",
+        "source": "data\\raw\\Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf",
+        "chunk_count": 59,
+        "avg_chars": 399.6,
+        "avg_tokens": 160.5,
+        "min_chars": 52,
+        "max_chars": 560,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "cdd6035516f3895f",
+        "source": "data\\raw\\基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf",
+        "chunk_count": 79,
+        "avg_chars": 457.5,
+        "avg_tokens": 169.9,
+        "min_chars": 33,
+        "max_chars": 563,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "1ca73ceed1aa82fd",
+        "source": "data\\raw\\基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf",
+        "chunk_count": 63,
+        "avg_chars": 451.5,
+        "avg_tokens": 182.9,
+        "min_chars": 139,
+        "max_chars": 562,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "b3fc3bd94bfa1d61",
+        "source": "data\\raw\\基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf",
+        "chunk_count": 46,
+        "avg_chars": 476.6,
+        "avg_tokens": 187.5,
+        "min_chars": 209,
+        "max_chars": 561,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "19f99d742e642126",
+        "source": "data\\raw\\基于改进YOLO的坚果计数方法_陈川羽.pdf",
+        "chunk_count": 47,
+        "avg_chars": 480.3,
+        "avg_tokens": 189.7,
+        "min_chars": 120,
+        "max_chars": 563,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "010172d2c61f1ede",
+        "source": "data\\raw\\基于深度学习的声呐回波图像识别算法研究_张娜.pdf",
+        "chunk_count": 18,
+        "avg_chars": 491.7,
+        "avg_tokens": 235.7,
+        "min_chars": 81,
+        "max_chars": 563,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "edc1f6087e3f939b",
+        "source": "data\\raw\\基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf",
+        "chunk_count": 43,
+        "avg_chars": 479.8,
+        "avg_tokens": 194.7,
+        "min_chars": 117,
+        "max_chars": 562,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "e9372e6139a875f3",
+        "source": "data\\raw\\基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf",
+        "chunk_count": 55,
+        "avg_chars": 464.1,
+        "avg_tokens": 181.5,
+        "min_chars": 81,
+        "max_chars": 556,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "cd8ddd299562101b",
+        "source": "data\\raw\\基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf",
+        "chunk_count": 54,
+        "avg_chars": 474.1,
+        "avg_tokens": 182.9,
+        "min_chars": 154,
+        "max_chars": 562,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "87c73a99fe795094",
+        "source": "data\\raw\\基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf",
+        "chunk_count": 142,
+        "avg_chars": 480.4,
+        "avg_tokens": 181.1,
+        "min_chars": 58,
+        "max_chars": 563,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "fda5464f36dfccb8",
+        "source": "data\\raw\\基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf",
+        "chunk_count": 59,
+        "avg_chars": 484.8,
+        "avg_tokens": 202.1,
+        "min_chars": 66,
+        "max_chars": 562,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "ea89fb2081f1adad",
+        "source": "data\\raw\\基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf",
+        "chunk_count": 40,
+        "avg_chars": 463.8,
+        "avg_tokens": 182.2,
+        "min_chars": 83,
+        "max_chars": 563,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "3788e17b1d293fad",
+        "source": "data\\raw\\深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf",
+        "chunk_count": 28,
+        "avg_chars": 469.7,
+        "avg_tokens": 199.6,
+        "min_chars": 103,
+        "max_chars": 562,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "f510b524c8514557",
+        "source": "data\\raw\\红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf",
+        "chunk_count": 68,
+        "avg_chars": 439.4,
+        "avg_tokens": 164.4,
+        "min_chars": 106,
+        "max_chars": 561,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "aed1d778b761861f",
+        "source": "data\\raw\\融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf",
+        "chunk_count": 94,
+        "avg_chars": 457.8,
+        "avg_tokens": 171.3,
+        "min_chars": 75,
+        "max_chars": 562,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      }
+    ],
+    "load_report": null
+  },
+  "qa": {
+    "total": 58,
+    "auto_labeled": 0,
+    "gold_resolved": 58
+  },
+  "retrieval": {
+    "vector_only": {
+      "metrics": {
+        "label": "① 纯向量检索",
+        "queries": 58,
+        "hit@5": 0.8448,
+        "mrr": 0.5902,
+        "recall@5": 0.4885,
+        "precision@5": 0.3414,
+        "ndcg@5": 0.0,
+        "avg_latency_ms": 69.5
+      },
+      "per_query": [
+        {
+          "query": "基于深度学习的水果多目标跟踪算法综述是谁完成的，发表在哪个期刊？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6667,
+          "top_ids": [
+            "109b3248f41fd1bd",
+            "b8ec919537d9659f",
+            "1b73d34252ae7240",
+            "a964ff67482d6838",
+            "ac6231941ccb0823"
+          ],
+          "gold_ids": [
+            "109b3248f41fd1bd",
+            "1b73d34252ae7240",
+            "47dbb1cfbb3d061b"
+          ]
+        },
+        {
+          "query": "水果多目标跟踪技术能够对哪些果品做持续检测、动态计数与身份保持？",
+          "hit": 1.0,
+          "rr": 0.25,
+          "recall": 1.0,
+          "top_ids": [
+            "d5a728d747d871c9",
+            "18d202b76e44052a",
+            "b8ec919537d9659f",
+            "109b3248f41fd1bd",
+            "b813bb8b4136feab"
+          ],
+          "gold_ids": [
+            "109b3248f41fd1bd"
+          ]
+        },
+        {
+          "query": "水果多目标跟踪在智慧农业中支撑了哪些任务？",
+          "hit": 1.0,
+          "rr": 0.3333,
+          "recall": 1.0,
+          "top_ids": [
+            "b8ec919537d9659f",
+            "18d202b76e44052a",
+            "109b3248f41fd1bd",
+            "6a7b1d1f4f492f8e",
+            "b813bb8b4136feab"
+          ],
+          "gold_ids": [
+            "109b3248f41fd1bd"
+          ]
+        },
+        {
+          "query": "EFFNet 是什么模型，针对什么任务提出？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6,
+          "top_ids": [
+            "d541f844d12df3ff",
+            "ea4e41fe9fc8f414",
+            "bba9df96f81107ec",
+            "0e3decf839c80c0b",
+            "7c1829beab457fb9"
+          ],
+          "gold_ids": [
+            "7c1829beab457fb9",
+            "8217b4fe33d1026e",
+            "d541f844d12df3ff",
+            "de1d3d6dfc3c13e5",
+            "ea4e41fe9fc8f414"
+          ]
+        },
+        {
+          "query": "EFFNet 的 mAP50 和查准率分别达到了多少？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.4,
+          "top_ids": [
+            "6d87866db4012017",
+            "0e3decf839c80c0b",
+            "7227b93ad655f8cb",
+            "9b3629fc1a1f751f",
+            "eb331ba093b13a42"
+          ],
+          "gold_ids": [
+            "69494243fc467ebe",
+            "6d87866db4012017",
+            "7227b93ad655f8cb",
+            "7a3d0d4c50dba3f5",
+            "d8fab8946829521b"
+          ]
+        },
+        {
+          "query": "森林火灾的发展通常经历哪几个阶段？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.75,
+          "top_ids": [
+            "4b890501db25edbc",
+            "54228a66af43fec5",
+            "faa1688441cc03c3",
+            "ff43d0210a87e23a",
+            "93d01717fd2b736f"
+          ],
+          "gold_ids": [
+            "4b890501db25edbc",
+            "8b323f29f8ed4f25",
+            "faa1688441cc03c3",
+            "ff43d0210a87e23a"
+          ]
+        },
+        {
+          "query": "EFFNet 引入了哪个网络模块来提高对小型火焰与烟雾目标的定位精度？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "1823d7e114053f35",
+            "02d832bde9f7ca5c",
+            "ea4e41fe9fc8f414",
+            "de1d3d6dfc3c13e5",
+            "c5da2e41fb4666a4"
+          ],
+          "gold_ids": [
+            "1823d7e114053f35",
+            "7a3d0d4c50dba3f5",
+            "7c1829beab457fb9",
+            "c5da2e41fb4666a4"
+          ]
+        },
+        {
+          "query": "小麦三种叶部病害检测这篇论文的作者是谁，发表在什么期刊？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.4,
+          "top_ids": [
+            "8ec66c7b6a18771b",
+            "eb17d7a9598291b4",
+            "601f2332b61fc2ec",
+            "6ae1202e4fc14f0c",
+            "4d4fee9b43a55fdb"
+          ],
+          "gold_ids": [
+            "5b28d8ee78eddb79",
+            "6ae1202e4fc14f0c",
+            "8ec66c7b6a18771b",
+            "91917fa4f10f38af",
+            "9f9462979e7876f1"
+          ]
+        },
+        {
+          "query": "目标检测中查准率（精确率）和召回率的公式分别是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6,
+          "top_ids": [
+            "eb331ba093b13a42",
+            "7545f56145cf7f8d",
+            "67288ffbd339d152",
+            "b3a9f9ce793d2073",
+            "dff510f48b3f4f5b"
+          ],
+          "gold_ids": [
+            "7545f56145cf7f8d",
+            "7aa64aea2303f123",
+            "9b3629fc1a1f751f",
+            "b3a9f9ce793d2073",
+            "eb331ba093b13a42"
+          ]
+        },
+        {
+          "query": "红外热成像无损检测综述的作者与期刊是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "aa126a6d7345ab18",
+            "0d7662cfe9d1c51e",
+            "81ae2d6c467253c0",
+            "2d3caf3ccae3ecb1",
+            "69a7e895bcb598bf"
+          ],
+          "gold_ids": [
+            "0d7662cfe9d1c51e",
+            "81ae2d6c467253c0",
+            "aa126a6d7345ab18"
+          ]
+        },
+        {
+          "query": "传统红外热成像检测方法存在哪些明显局限？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6667,
+          "top_ids": [
+            "902701e5cb39b6d6",
+            "69a7e895bcb598bf",
+            "a354ba156b239649",
+            "5a27c1abcbcfa658",
+            "797bd0d4618b956d"
+          ],
+          "gold_ids": [
+            "2549edc7cf1c819c",
+            "69a7e895bcb598bf",
+            "902701e5cb39b6d6"
+          ]
+        },
+        {
+          "query": "仿形采茶机的整机由哪几部分构成？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "89f1f6ec2cff59f6",
+            "507c6f88ab188010",
+            "2ffcd915b46fd07a",
+            "beac57561d67bc5d",
+            "ec1f2d7484da40b9"
+          ],
+          "gold_ids": [
+            "507c6f88ab188010",
+            "89f1f6ec2cff59f6",
+            "9a8edb6364ac75dc",
+            "a6837d609abee93d"
+          ]
+        },
+        {
+          "query": "仿形采茶机采收试验的鲜叶平均芽叶完整率、漏集率和漏采率分别是多少？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.5,
+          "top_ids": [
+            "beac57561d67bc5d",
+            "72075d9621baf95e",
+            "1803c63a99b73ab9",
+            "34b1b1e5772b025b",
+            "1d7872e7c865f05c"
+          ],
+          "gold_ids": [
+            "481bf5f24feb4911",
+            "72075d9621baf95e"
+          ]
+        },
+        {
+          "query": "Pipe-YOLO 这篇论文的作者和期刊是什么？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.5,
+          "top_ids": [
+            "40c288109abd270a",
+            "d9ec12a0a89a2f48",
+            "a6a0b003bf43329f",
+            "e40713a5f761fa85",
+            "0f5a96d10fd08b44"
+          ],
+          "gold_ids": [
+            "1d721c9eb55b68dd",
+            "d9ec12a0a89a2f48"
+          ]
+        },
+        {
+          "query": "Pipe-YOLO 训练时使用的初始学习率、学习率调度策略和权重衰减分别是多少？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "094a60d337f9c243",
+            "83b4d2036a5c51bc",
+            "d2b70861f731c799",
+            "29d69692a7cfff53",
+            "54a702b64732fda4"
+          ],
+          "gold_ids": [
+            "324acc678cee39f7",
+            "b0a412e64992100b",
+            "c4d91c22cebdfa9d",
+            "f6b708e87eee47b1"
+          ]
+        },
+        {
+          "query": "番茄目标识别技术研究进展这篇综述的作者与期刊是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.25,
+          "top_ids": [
+            "f178df6565e5d8d6",
+            "f2cf68523e51799d",
+            "ac6231941ccb0823",
+            "d32c4274b798a600",
+            "e66509f430867151"
+          ],
+          "gold_ids": [
+            "4f2ee7b4db5c2b71",
+            "4f9f9db26d3954a9",
+            "ac27958a3c868b53",
+            "f178df6565e5d8d6"
+          ]
+        },
+        {
+          "query": "暗弱光场遥感目标检测提出的 YOLO-dim 基于哪个基线模型，取得了什么指标？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6,
+          "top_ids": [
+            "3b77942d67acf346",
+            "bf7558dc0158e08b",
+            "8fade24005528544",
+            "d0cce93c7c142d3c",
+            "e7e19b463d5434fb"
+          ],
+          "gold_ids": [
+            "3b77942d67acf346",
+            "42fd974458d00d7d",
+            "a843b29b2cce9cc1",
+            "bf7558dc0158e08b",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "YOLO-dim 设计了什么数据增强策略，用来模拟什么退化过程？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.6,
+          "top_ids": [
+            "8161f935c71af108",
+            "9b4fa7fd155e4b49",
+            "538a73c8e2125327",
+            "8fade24005528544",
+            "bf7558dc0158e08b"
+          ],
+          "gold_ids": [
+            "538a73c8e2125327",
+            "8fade24005528544",
+            "906f991792a9692c",
+            "9b4fa7fd155e4b49",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "水工结构位移监测模型 CC-YOLO 的位移解算精度如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6667,
+          "top_ids": [
+            "97eb2edb72f7018e",
+            "95d5469c7ab5d25e",
+            "96ac2cfc26529414",
+            "987a1a670efeb314",
+            "432ce16e4b761090"
+          ],
+          "gold_ids": [
+            "97eb2edb72f7018e",
+            "987a1a670efeb314",
+            "dcf95846053462a6"
+          ]
+        },
+        {
+          "query": "水工结构位移监测方案采用了哪三层级联处理模块？",
+          "hit": 1.0,
+          "rr": 0.25,
+          "recall": 0.25,
+          "top_ids": [
+            "fc22b1c1e312f5d9",
+            "96ac2cfc26529414",
+            "4c653859b2efbc57",
+            "7eaff14d4afebbba",
+            "dc9a1353a8d97726"
+          ],
+          "gold_ids": [
+            "432ce16e4b761090",
+            "7eaff14d4afebbba",
+            "97eb2edb72f7018e",
+            "bbca64f79a483bf0"
+          ]
+        },
+        {
+          "query": "FSS-YOLO 坚果计数模型的平均精度均值和轻量化效果如何？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.6667,
+          "top_ids": [
+            "0012318949ef1251",
+            "25a0e1b2a2275ef9",
+            "adcb5e9c90086934",
+            "6825d8ee5f403cfc",
+            "e345b8c3e2c6e864"
+          ],
+          "gold_ids": [
+            "25350eb9d8248cc0",
+            "25a0e1b2a2275ef9",
+            "6825d8ee5f403cfc"
+          ]
+        },
+        {
+          "query": "鄱阳湖鱼类资源调查使用的声呐设备与识别模型是什么，效果如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "1ecd46ca88cb8587",
+            "78627e8d25630ac5",
+            "9cd3ea002f398d6d",
+            "5b119e6851bf3e02",
+            "78ae78d7f6241f37"
+          ],
+          "gold_ids": [
+            "1ecd46ca88cb8587",
+            "876cb94a18fdb0b6",
+            "9cd3ea002f398d6d",
+            "f3ae0fbee728f542"
+          ]
+        },
+        {
+          "query": "排水管道功能性缺陷量化研究提出的方法与量化精度是什么？",
+          "hit": 1.0,
+          "rr": 0.3333,
+          "recall": 0.6667,
+          "top_ids": [
+            "c41c681a559765ae",
+            "773a2031d1a771b9",
+            "abd2d321a0ff90e0",
+            "e8efc6b6f2f01103",
+            "1ef1f5c7ecbce1d5"
+          ],
+          "gold_ids": [
+            "347797b33482ca61",
+            "abd2d321a0ff90e0",
+            "e8efc6b6f2f01103"
+          ]
+        },
+        {
+          "query": "CAW-YOLO 在哪个网络框架上改进，速度检测的相对误差是多少？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "c4d91c22cebdfa9d",
+            "f3a018730c84a395",
+            "49268f8d15818dcb",
+            "8104595f057a306d",
+            "3111cfc18fa509f1"
+          ],
+          "gold_ids": [
+            "0bd7474204f996ea",
+            "2c0b6e86197ac067",
+            "7fc2a2fc08fd7100",
+            "ee916c3c0d59dba6"
+          ]
+        },
+        {
+          "query": "坦克目标毁伤效果评估方法的技术路线是什么？",
+          "hit": 1.0,
+          "rr": 0.2,
+          "recall": 0.25,
+          "top_ids": [
+            "8555682619d60ff7",
+            "832ef609b2bd9df8",
+            "1c960aa5399d3ee4",
+            "6caa72c81f6392a2",
+            "50d96c59a304f8ef"
+          ],
+          "gold_ids": [
+            "50d96c59a304f8ef",
+            "937cbb562095d147",
+            "9d13d5953fc34cb1",
+            "ee294b80cbfbde6d"
+          ]
+        },
+        {
+          "query": "声呐回波图像识别算法在 YOLO 基础上引入了什么机制？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "2315249c36c7a53c",
+            "12009d766aa50fc7",
+            "324acc678cee39f7",
+            "642b97be3fdba607",
+            "a92fcb66abf8eb14"
+          ],
+          "gold_ids": [
+            "12009d766aa50fc7",
+            "2315249c36c7a53c",
+            "b3ce194f859abe53",
+            "e706447c54dfd505"
+          ]
+        },
+        {
+          "query": "Pipe-YOLO 管道缺陷检测与排水管道功能性缺陷量化研究，在任务层次上有什么区别？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "29d69692a7cfff53",
+            "14d9f2b34d6d5770",
+            "2115b27b367a76a9",
+            "40c288109abd270a",
+            "ee7e94fd3d27ac56"
+          ],
+          "gold_ids": [
+            "6826dce3ab9ac1f7",
+            "abd2d321a0ff90e0",
+            "c41c681a559765ae"
+          ]
+        },
+        {
+          "query": "融合可见光与热红外图像的森林火灾检测与红外热成像无损检测，两者的红外信息使用方式有何不同？",
+          "hit": 1.0,
+          "rr": 0.25,
+          "recall": 0.5,
+          "top_ids": [
+            "115f2dad9e879715",
+            "d995e94bbe091025",
+            "c76c3adae14dee3f",
+            "8217b4fe33d1026e",
+            "f21cfd8ce3e88677"
+          ],
+          "gold_ids": [
+            "8217b4fe33d1026e",
+            "aadaa55e08fa5335"
+          ]
+        },
+        {
+          "query": "番茄目标识别综述中，单阶段检测方法与双阶段检测方法的代表模型分别是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.75,
+          "top_ids": [
+            "64580eeac6606a2b",
+            "6c853e6a5b88542e",
+            "ac27958a3c868b53",
+            "1b75e9042e8e7037",
+            "d2c66029c6fc98d0"
+          ],
+          "gold_ids": [
+            "64580eeac6606a2b",
+            "6c853e6a5b88542e",
+            "ac27958a3c868b53",
+            "cce0c37b64e645ae"
+          ]
+        },
+        {
+          "query": "番茄目标识别中，单阶段方法相对双阶段方法有什么优势？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "64580eeac6606a2b",
+            "cce0c37b64e645ae",
+            "ade14dd5e751df04",
+            "6c853e6a5b88542e",
+            "ac27958a3c868b53"
+          ],
+          "gold_ids": [
+            "64580eeac6606a2b",
+            "6c853e6a5b88542e",
+            "951a1076447bf9ba",
+            "ac27958a3c868b53",
+            "cce0c37b64e645ae"
+          ]
+        },
+        {
+          "query": "YOLO-dim 与基线 YOLOv11n 在精度与速度上的取舍如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6,
+          "top_ids": [
+            "42fd974458d00d7d",
+            "f3a018730c84a395",
+            "3baf00108f4e9061",
+            "ce52839eabe1367a",
+            "4b61944ced9fbdda"
+          ],
+          "gold_ids": [
+            "3b77942d67acf346",
+            "42fd974458d00d7d",
+            "4b61944ced9fbdda",
+            "bf7558dc0158e08b",
+            "f3a018730c84a395"
+          ]
+        },
+        {
+          "query": "CC-YOLO 与 YOLO11 在位移解算精度上有何差异？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "987a1a670efeb314",
+            "97eb2edb72f7018e",
+            "b073a20a2de7ddb0",
+            "95d5469c7ab5d25e",
+            "bbca64f79a483bf0"
+          ],
+          "gold_ids": [
+            "95d5469c7ab5d25e",
+            "97eb2edb72f7018e",
+            "987a1a670efeb314",
+            "bbca64f79a483bf0",
+            "dcf95846053462a6"
+          ]
+        },
+        {
+          "query": "对于坚果计数，EfficientViT、MobileViT 与 YOLOv8 相比表现如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.4,
+          "top_ids": [
+            "782c8643a586c8a7",
+            "e345b8c3e2c6e864",
+            "492b31186e2e7d60",
+            "25a0e1b2a2275ef9",
+            "e3c4c99d5a8ff398"
+          ],
+          "gold_ids": [
+            "6825d8ee5f403cfc",
+            "782c8643a586c8a7",
+            "87b261aea7e95f2d",
+            "8def60c08930cc7d",
+            "e3c4c99d5a8ff398"
+          ]
+        },
+        {
+          "query": "声呐回波图像识别与传统人工判读相比有什么改进？",
+          "hit": 1.0,
+          "rr": 0.2,
+          "recall": 1.0,
+          "top_ids": [
+            "517047769aa379c0",
+            "642b97be3fdba607",
+            "a92fcb66abf8eb14",
+            "77dce5c5465ea1c3",
+            "2315249c36c7a53c"
+          ],
+          "gold_ids": [
+            "2315249c36c7a53c"
+          ]
+        },
+        {
+          "query": "渔业资源调查中，传统方法与声呐+深度学习方法的差别是什么？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.3333,
+          "top_ids": [
+            "67c404c992658e88",
+            "97415d2b109de615",
+            "3558c0c435d2a918",
+            "7c73968c1be62485",
+            "78ae78d7f6241f37"
+          ],
+          "gold_ids": [
+            "876cb94a18fdb0b6",
+            "97415d2b109de615",
+            "9cd3ea002f398d6d"
+          ]
+        },
+        {
+          "query": "车型分类中，基于传感数据/结构参数的方法与基于图像的方法有什么不同？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "e94387c4c30eb678",
+            "2c0b6e86197ac067",
+            "7d3c3a589f841f71",
+            "98d4ae45a22bd0ad",
+            "7fc2a2fc08fd7100"
+          ],
+          "gold_ids": [
+            "2c0b6e86197ac067",
+            "7d3c3a589f841f71",
+            "7fc2a2fc08fd7100",
+            "e94387c4c30eb678",
+            "ee916c3c0d59dba6"
+          ]
+        },
+        {
+          "query": "仿形采茶机的位姿调整与传统固定式采摘装置相比解决了什么问题？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.5,
+          "top_ids": [
+            "1d7872e7c865f05c",
+            "507c6f88ab188010",
+            "227fd87fc274f7bd",
+            "7446025bd4b00d29",
+            "72075d9621baf95e"
+          ],
+          "gold_ids": [
+            "507c6f88ab188010",
+            "a6837d609abee93d"
+          ]
+        },
+        {
+          "query": "小麦叶部病害检测与番茄目标识别在技术路线上有什么共同点？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.5,
+          "top_ids": [
+            "eb17d7a9598291b4",
+            "5b28d8ee78eddb79",
+            "a4ed701aab8a0b72",
+            "9cc4ebfe54d76815",
+            "6ae1202e4fc14f0c"
+          ],
+          "gold_ids": [
+            "5b28d8ee78eddb79",
+            "882a0b3ea8c0439c",
+            "951a1076447bf9ba",
+            "9cc4ebfe54d76815",
+            "a4ed701aab8a0b72",
+            "db2dcd8fc7d654f0"
+          ]
+        },
+        {
+          "query": "这批语料里涉及的目标检测改进手段主要有哪些？请归纳。",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "0dea03ae10ce4581",
+            "f287987cee6a3cc9",
+            "8c8ceb3bc4ec8475",
+            "3d28451c006c04f8",
+            "6be8b005340ba0ca"
+          ],
+          "gold_ids": [
+            "142699afce4a853b",
+            "8fade24005528544",
+            "bf7558dc0158e08b"
+          ]
+        },
+        {
+          "query": "这些论文普遍使用哪些评价指标？",
+          "hit": 1.0,
+          "rr": 0.25,
+          "recall": 0.25,
+          "top_ids": [
+            "f287987cee6a3cc9",
+            "47dbb1cfbb3d061b",
+            "cf7a5aebdbaac68a",
+            "06c698b4801fcebc",
+            "91917fa4f10f38af"
+          ],
+          "gold_ids": [
+            "06c698b4801fcebc",
+            "4cc118eb6de4740c",
+            "92ed39bcadc58919",
+            "d2a3fc2f52f50725"
+          ]
+        },
+        {
+          "query": "语料中有哪些论文采用了 YOLO 系列模型？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.2,
+          "top_ids": [
+            "87b261aea7e95f2d",
+            "0012318949ef1251",
+            "e75328ea7c40784e",
+            "525f8438c8f64767",
+            "25a0e1b2a2275ef9"
+          ],
+          "gold_ids": [
+            "0012318949ef1251",
+            "489444937104985f",
+            "4f9f9db26d3954a9",
+            "79a284edd775f9e3",
+            "d541f844d12df3ff"
+          ]
+        },
+        {
+          "query": "这批语料覆盖了哪些应用领域？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "10b5d1b77015d86f",
+            "be332abe092960d1",
+            "17e1aeaaef500593",
+            "ab852311cfcfd3c1",
+            "3a1f33af8871dce5"
+          ],
+          "gold_ids": [
+            "5a27c1abcbcfa658"
+          ]
+        },
+        {
+          "query": "针对小目标或暗弱目标检测，论文里采用了哪些对策？",
+          "hit": 1.0,
+          "rr": 0.3333,
+          "recall": 0.5,
+          "top_ids": [
+            "6b7bdb243c98930a",
+            "bf7558dc0158e08b",
+            "8fade24005528544",
+            "78d4598449a1c142",
+            "d0cce93c7c142d3c"
+          ],
+          "gold_ids": [
+            "461b4dc86e894f39",
+            "8fade24005528544",
+            "906f991792a9692c",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "为满足嵌入式或无人机平台部署，论文采取了哪些轻量化策略？",
+          "hit": 1.0,
+          "rr": 0.25,
+          "recall": 1.0,
+          "top_ids": [
+            "db5a4b48ee927065",
+            "e3c4c99d5a8ff398",
+            "20a5dca33599094e",
+            "c9cee5d309b6758a",
+            "8161f935c71af108"
+          ],
+          "gold_ids": [
+            "c9cee5d309b6758a"
+          ]
+        },
+        {
+          "query": "语料中哪些研究用到了分割（segmentation）而不是仅用检测框？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "7ab3a013554ef14d",
+            "f591ef2e1e99f1c7",
+            "be332abe092960d1",
+            "10b5d1b77015d86f",
+            "54a702b64732fda4"
+          ],
+          "gold_ids": [
+            "6826dce3ab9ac1f7"
+          ]
+        },
+        {
+          "query": "这些研究在数据集构建上有什么共同做法？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "10b5d1b77015d86f",
+            "0f6f19f256eb141e",
+            "6be8b005340ba0ca",
+            "c35d49613b6a6adb",
+            "fa08c87f531dd2b8"
+          ],
+          "gold_ids": [
+            "24f55cf7b47c72c5",
+            "4cb3cc3c476c8a01",
+            "4cc118eb6de4740c"
+          ]
+        },
+        {
+          "query": "论文中涉及的双模态或多源信息融合有哪些形式？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "fe295f2fa73a523d",
+            "f137b72c1ecaaa76",
+            "3a1f33af8871dce5",
+            "d85a03e0b6553be5",
+            "2be7aa9d4dfabeee"
+          ],
+          "gold_ids": [
+            "94a122f70796dd73",
+            "fa43aa0fb33a419b"
+          ]
+        },
+        {
+          "query": "从这批语料看，遥感/无人机场景的目标检测主要难点是什么？",
+          "hit": 1.0,
+          "rr": 0.3333,
+          "recall": 0.5,
+          "top_ids": [
+            "538a73c8e2125327",
+            "8fade24005528544",
+            "736e8d715b3d9b4f",
+            "0e08059b7a123c92",
+            "c6cf879bae880ab9"
+          ],
+          "gold_ids": [
+            "736e8d715b3d9b4f",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "农业类论文里，机器视觉与深度学习分别承担什么角色？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.1667,
+          "top_ids": [
+            "279ebff2e2723b33",
+            "7c771eedbe80bcb8",
+            "1b73d34252ae7240",
+            "3e7c52825c3969ec",
+            "56395821d691abf9"
+          ],
+          "gold_ids": [
+            "72075d9621baf95e",
+            "7c771eedbe80bcb8",
+            "7eaff14d4afebbba",
+            "ac27958a3c868b53",
+            "db2dcd8fc7d654f0",
+            "db9b5580d49f8ed7"
+          ]
+        },
+        {
+          "query": "语料中有哪些研究明确报告了实时性（FPS 或推理耗时）？",
+          "hit": 1.0,
+          "rr": 0.25,
+          "recall": 0.25,
+          "top_ids": [
+            "ad081c7f2f633cd9",
+            "1914196bfbce62db",
+            "45a35f90bfefeb96",
+            "6f77d10da6ff3dee",
+            "d85a03e0b6553be5"
+          ],
+          "gold_ids": [
+            "036b89bf526bb44f",
+            "048f771db0579396",
+            "6f77d10da6ff3dee",
+            "e3c4c99d5a8ff398"
+          ]
+        },
+        {
+          "query": "为什么暗弱光场遥感检测要在数据增强上做文章，而不是只改网络结构？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.6,
+          "top_ids": [
+            "e7e19b463d5434fb",
+            "bf7558dc0158e08b",
+            "8fade24005528544",
+            "a843b29b2cce9cc1",
+            "42fd974458d00d7d"
+          ],
+          "gold_ids": [
+            "461b4dc86e894f39",
+            "8fade24005528544",
+            "a843b29b2cce9cc1",
+            "bf7558dc0158e08b",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "为什么水工结构位移监测要先做亚像素级图像提质，再做检测与追踪？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "7eaff14d4afebbba",
+            "dc9a1353a8d97726",
+            "96ac2cfc26529414",
+            "432ce16e4b761090",
+            "4c653859b2efbc57"
+          ],
+          "gold_ids": [
+            "7eaff14d4afebbba"
+          ]
+        },
+        {
+          "query": "为什么排水管道缺陷量化要用几何约束与最小二乘拟合去提取轮廓，而不直接使用分割结果？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.75,
+          "top_ids": [
+            "b2bd409ab2347437",
+            "abd2d321a0ff90e0",
+            "736ed683f5c4eca1",
+            "347797b33482ca61",
+            "1ef1f5c7ecbce1d5"
+          ],
+          "gold_ids": [
+            "736ed683f5c4eca1",
+            "abd2d321a0ff90e0",
+            "b2bd409ab2347437",
+            "e8efc6b6f2f01103"
+          ]
+        },
+        {
+          "query": "为什么坚果计数模型要优先追求参数量与计算量的下降？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "adcb5e9c90086934",
+            "e345b8c3e2c6e864",
+            "5ca62364543b22ae",
+            "6825d8ee5f403cfc",
+            "0012318949ef1251"
+          ],
+          "gold_ids": [
+            "25a0e1b2a2275ef9"
+          ]
+        },
+        {
+          "query": "森林火灾检测为什么选双模态融合而不是只用可见光或只用红外？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.8,
+          "top_ids": [
+            "115f2dad9e879715",
+            "8217b4fe33d1026e",
+            "4886f7908ebcdb19",
+            "d995e94bbe091025",
+            "aadaa55e08fa5335"
+          ],
+          "gold_ids": [
+            "4886f7908ebcdb19",
+            "8217b4fe33d1026e",
+            "aadaa55e08fa5335",
+            "d8fab8946829521b",
+            "d995e94bbe091025"
+          ]
+        },
+        {
+          "query": "为什么渔业资源调查要把声呐图像与渔获物信息结合使用？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.25,
+          "top_ids": [
+            "97415d2b109de615",
+            "4b493ea77f3b7f25",
+            "37f9404da80338b5",
+            "9cd3ea002f398d6d",
+            "1ecd46ca88cb8587"
+          ],
+          "gold_ids": [
+            "67c404c992658e88",
+            "97415d2b109de615",
+            "b1d3f7c1861b3021",
+            "f3ae0fbee728f542"
+          ]
+        },
+        {
+          "query": "车型分类为什么要先建立精细化分类体系，再做速度检测？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "7d3c3a589f841f71",
+            "7fc2a2fc08fd7100",
+            "2c0b6e86197ac067",
+            "ee916c3c0d59dba6",
+            "98d4ae45a22bd0ad"
+          ],
+          "gold_ids": [
+            "2c0b6e86197ac067",
+            "7d3c3a589f841f71",
+            "7fc2a2fc08fd7100",
+            "ee916c3c0d59dba6",
+            "f433e268b69f02db"
+          ]
+        },
+        {
+          "query": "坦克毁伤评估为什么需要先构建毁伤树，而不能只靠目标检测结果？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.25,
+          "top_ids": [
+            "8555682619d60ff7",
+            "ee294b80cbfbde6d",
+            "dde6ecc5d77f258c",
+            "a6a873b2b129fa0c",
+            "a0b023c48a5f76ad"
+          ],
+          "gold_ids": [
+            "349dbc941302d4ca",
+            "50d96c59a304f8ef",
+            "dc7c4feda48e601f",
+            "ee294b80cbfbde6d"
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "metrics": {
+        "label": "② 混合检索（向量 + BM25 + RRF）",
+        "queries": 58,
+        "hit@5": 0.931,
+        "mrr": 0.7368,
+        "recall@5": 0.6299,
+        "precision@5": 0.4207,
+        "ndcg@5": 0.0,
+        "avg_latency_ms": 125.3
+      },
+      "per_query": [
+        {
+          "query": "基于深度学习的水果多目标跟踪算法综述是谁完成的，发表在哪个期刊？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6667,
+          "top_ids": [
+            "109b3248f41fd1bd",
+            "b8ec919537d9659f",
+            "1b73d34252ae7240",
+            "be9ac1b77c67fb17",
+            "a964ff67482d6838"
+          ],
+          "gold_ids": [
+            "109b3248f41fd1bd",
+            "1b73d34252ae7240",
+            "47dbb1cfbb3d061b"
+          ]
+        },
+        {
+          "query": "水果多目标跟踪技术能够对哪些果品做持续检测、动态计数与身份保持？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 1.0,
+          "top_ids": [
+            "d5a728d747d871c9",
+            "109b3248f41fd1bd",
+            "b8ec919537d9659f",
+            "3b697220dc974356",
+            "773d0da80da80c0b"
+          ],
+          "gold_ids": [
+            "109b3248f41fd1bd"
+          ]
+        },
+        {
+          "query": "水果多目标跟踪在智慧农业中支撑了哪些任务？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 1.0,
+          "top_ids": [
+            "b8ec919537d9659f",
+            "109b3248f41fd1bd",
+            "d5a728d747d871c9",
+            "1b73d34252ae7240",
+            "18d202b76e44052a"
+          ],
+          "gold_ids": [
+            "109b3248f41fd1bd"
+          ]
+        },
+        {
+          "query": "EFFNet 是什么模型，针对什么任务提出？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6,
+          "top_ids": [
+            "d541f844d12df3ff",
+            "7c1829beab457fb9",
+            "ea4e41fe9fc8f414",
+            "7f7fa93bd2ecc095",
+            "bba9df96f81107ec"
+          ],
+          "gold_ids": [
+            "7c1829beab457fb9",
+            "8217b4fe33d1026e",
+            "d541f844d12df3ff",
+            "de1d3d6dfc3c13e5",
+            "ea4e41fe9fc8f414"
+          ]
+        },
+        {
+          "query": "EFFNet 的 mAP50 和查准率分别达到了多少？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.4,
+          "top_ids": [
+            "d8fab8946829521b",
+            "685acaa01751968e",
+            "9b3629fc1a1f751f",
+            "69494243fc467ebe",
+            "970dbb233bb2f3a0"
+          ],
+          "gold_ids": [
+            "69494243fc467ebe",
+            "6d87866db4012017",
+            "7227b93ad655f8cb",
+            "7a3d0d4c50dba3f5",
+            "d8fab8946829521b"
+          ]
+        },
+        {
+          "query": "森林火灾的发展通常经历哪几个阶段？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.75,
+          "top_ids": [
+            "4b890501db25edbc",
+            "ff43d0210a87e23a",
+            "faa1688441cc03c3",
+            "ff6bb6c86cfd7a9d",
+            "115f2dad9e879715"
+          ],
+          "gold_ids": [
+            "4b890501db25edbc",
+            "8b323f29f8ed4f25",
+            "faa1688441cc03c3",
+            "ff43d0210a87e23a"
+          ]
+        },
+        {
+          "query": "EFFNet 引入了哪个网络模块来提高对小型火焰与烟雾目标的定位精度？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.75,
+          "top_ids": [
+            "1823d7e114053f35",
+            "ea4e41fe9fc8f414",
+            "c5da2e41fb4666a4",
+            "d541f844d12df3ff",
+            "7c1829beab457fb9"
+          ],
+          "gold_ids": [
+            "1823d7e114053f35",
+            "7a3d0d4c50dba3f5",
+            "7c1829beab457fb9",
+            "c5da2e41fb4666a4"
+          ]
+        },
+        {
+          "query": "小麦三种叶部病害检测这篇论文的作者是谁，发表在什么期刊？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "8ec66c7b6a18771b",
+            "9f9462979e7876f1",
+            "6ae1202e4fc14f0c",
+            "601f2332b61fc2ec",
+            "91917fa4f10f38af"
+          ],
+          "gold_ids": [
+            "5b28d8ee78eddb79",
+            "6ae1202e4fc14f0c",
+            "8ec66c7b6a18771b",
+            "91917fa4f10f38af",
+            "9f9462979e7876f1"
+          ]
+        },
+        {
+          "query": "目标检测中查准率（精确率）和召回率的公式分别是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "eb331ba093b13a42",
+            "7545f56145cf7f8d",
+            "9b3629fc1a1f751f",
+            "b3a9f9ce793d2073",
+            "3f72f9d7121fe410"
+          ],
+          "gold_ids": [
+            "7545f56145cf7f8d",
+            "7aa64aea2303f123",
+            "9b3629fc1a1f751f",
+            "b3a9f9ce793d2073",
+            "eb331ba093b13a42"
+          ]
+        },
+        {
+          "query": "红外热成像无损检测综述的作者与期刊是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "aa126a6d7345ab18",
+            "0d7662cfe9d1c51e",
+            "81ae2d6c467253c0",
+            "902701e5cb39b6d6",
+            "2d3caf3ccae3ecb1"
+          ],
+          "gold_ids": [
+            "0d7662cfe9d1c51e",
+            "81ae2d6c467253c0",
+            "aa126a6d7345ab18"
+          ]
+        },
+        {
+          "query": "传统红外热成像检测方法存在哪些明显局限？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6667,
+          "top_ids": [
+            "902701e5cb39b6d6",
+            "69a7e895bcb598bf",
+            "a354ba156b239649",
+            "20488f5efcc16989",
+            "aa126a6d7345ab18"
+          ],
+          "gold_ids": [
+            "2549edc7cf1c819c",
+            "69a7e895bcb598bf",
+            "902701e5cb39b6d6"
+          ]
+        },
+        {
+          "query": "仿形采茶机的整机由哪几部分构成？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "507c6f88ab188010",
+            "89f1f6ec2cff59f6",
+            "9a8edb6364ac75dc",
+            "a6837d609abee93d",
+            "1803c63a99b73ab9"
+          ],
+          "gold_ids": [
+            "507c6f88ab188010",
+            "89f1f6ec2cff59f6",
+            "9a8edb6364ac75dc",
+            "a6837d609abee93d"
+          ]
+        },
+        {
+          "query": "仿形采茶机采收试验的鲜叶平均芽叶完整率、漏集率和漏采率分别是多少？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.5,
+          "top_ids": [
+            "beac57561d67bc5d",
+            "72075d9621baf95e",
+            "34b1b1e5772b025b",
+            "1803c63a99b73ab9",
+            "d0d181efb6819b93"
+          ],
+          "gold_ids": [
+            "481bf5f24feb4911",
+            "72075d9621baf95e"
+          ]
+        },
+        {
+          "query": "Pipe-YOLO 这篇论文的作者和期刊是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "d9ec12a0a89a2f48",
+            "81ae2d6c467253c0",
+            "40c288109abd270a",
+            "b0a9afff34fc5206",
+            "74f9e158aa75dd03"
+          ],
+          "gold_ids": [
+            "1d721c9eb55b68dd",
+            "d9ec12a0a89a2f48"
+          ]
+        },
+        {
+          "query": "Pipe-YOLO 训练时使用的初始学习率、学习率调度策略和权重衰减分别是多少？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.25,
+          "top_ids": [
+            "d2b70861f731c799",
+            "c4d91c22cebdfa9d",
+            "49268f8d15818dcb",
+            "54a702b64732fda4",
+            "094a60d337f9c243"
+          ],
+          "gold_ids": [
+            "324acc678cee39f7",
+            "b0a412e64992100b",
+            "c4d91c22cebdfa9d",
+            "f6b708e87eee47b1"
+          ]
+        },
+        {
+          "query": "番茄目标识别技术研究进展这篇综述的作者与期刊是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "f178df6565e5d8d6",
+            "f2cf68523e51799d",
+            "56395821d691abf9",
+            "ac6231941ccb0823",
+            "ac27958a3c868b53"
+          ],
+          "gold_ids": [
+            "4f2ee7b4db5c2b71",
+            "4f9f9db26d3954a9",
+            "ac27958a3c868b53",
+            "f178df6565e5d8d6"
+          ]
+        },
+        {
+          "query": "暗弱光场遥感目标检测提出的 YOLO-dim 基于哪个基线模型，取得了什么指标？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6,
+          "top_ids": [
+            "3b77942d67acf346",
+            "d0cce93c7c142d3c",
+            "461b4dc86e894f39",
+            "bf7558dc0158e08b",
+            "6b7bdb243c98930a"
+          ],
+          "gold_ids": [
+            "3b77942d67acf346",
+            "42fd974458d00d7d",
+            "a843b29b2cce9cc1",
+            "bf7558dc0158e08b",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "YOLO-dim 设计了什么数据增强策略，用来模拟什么退化过程？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6,
+          "top_ids": [
+            "538a73c8e2125327",
+            "8fade24005528544",
+            "906f991792a9692c",
+            "8161f935c71af108",
+            "461b4dc86e894f39"
+          ],
+          "gold_ids": [
+            "538a73c8e2125327",
+            "8fade24005528544",
+            "906f991792a9692c",
+            "9b4fa7fd155e4b49",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "水工结构位移监测模型 CC-YOLO 的位移解算精度如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6667,
+          "top_ids": [
+            "97eb2edb72f7018e",
+            "96ac2cfc26529414",
+            "987a1a670efeb314",
+            "b073a20a2de7ddb0",
+            "432ce16e4b761090"
+          ],
+          "gold_ids": [
+            "97eb2edb72f7018e",
+            "987a1a670efeb314",
+            "dcf95846053462a6"
+          ]
+        },
+        {
+          "query": "水工结构位移监测方案采用了哪三层级联处理模块？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "7eaff14d4afebbba",
+            "4c653859b2efbc57",
+            "96ac2cfc26529414",
+            "432ce16e4b761090",
+            "dc9a1353a8d97726"
+          ],
+          "gold_ids": [
+            "432ce16e4b761090",
+            "7eaff14d4afebbba",
+            "97eb2edb72f7018e",
+            "bbca64f79a483bf0"
+          ]
+        },
+        {
+          "query": "FSS-YOLO 坚果计数模型的平均精度均值和轻量化效果如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "25a0e1b2a2275ef9",
+            "0012318949ef1251",
+            "6825d8ee5f403cfc",
+            "25350eb9d8248cc0",
+            "e345b8c3e2c6e864"
+          ],
+          "gold_ids": [
+            "25350eb9d8248cc0",
+            "25a0e1b2a2275ef9",
+            "6825d8ee5f403cfc"
+          ]
+        },
+        {
+          "query": "鄱阳湖鱼类资源调查使用的声呐设备与识别模型是什么，效果如何？",
+          "hit": 1.0,
+          "rr": 0.25,
+          "recall": 0.5,
+          "top_ids": [
+            "78627e8d25630ac5",
+            "78ae78d7f6241f37",
+            "b1d3f7c1861b3021",
+            "1ecd46ca88cb8587",
+            "876cb94a18fdb0b6"
+          ],
+          "gold_ids": [
+            "1ecd46ca88cb8587",
+            "876cb94a18fdb0b6",
+            "9cd3ea002f398d6d",
+            "f3ae0fbee728f542"
+          ]
+        },
+        {
+          "query": "排水管道功能性缺陷量化研究提出的方法与量化精度是什么？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.6667,
+          "top_ids": [
+            "c41c681a559765ae",
+            "e8efc6b6f2f01103",
+            "773a2031d1a771b9",
+            "347797b33482ca61",
+            "1ef1f5c7ecbce1d5"
+          ],
+          "gold_ids": [
+            "347797b33482ca61",
+            "abd2d321a0ff90e0",
+            "e8efc6b6f2f01103"
+          ]
+        },
+        {
+          "query": "CAW-YOLO 在哪个网络框架上改进，速度检测的相对误差是多少？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "489444937104985f",
+            "00bb8e19668eb3d1",
+            "c4d91c22cebdfa9d",
+            "ea3918797d9f1122",
+            "f3a018730c84a395"
+          ],
+          "gold_ids": [
+            "0bd7474204f996ea",
+            "2c0b6e86197ac067",
+            "7fc2a2fc08fd7100",
+            "ee916c3c0d59dba6"
+          ]
+        },
+        {
+          "query": "坦克目标毁伤效果评估方法的技术路线是什么？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.25,
+          "top_ids": [
+            "8555682619d60ff7",
+            "50d96c59a304f8ef",
+            "1c960aa5399d3ee4",
+            "832ef609b2bd9df8",
+            "6caa72c81f6392a2"
+          ],
+          "gold_ids": [
+            "50d96c59a304f8ef",
+            "937cbb562095d147",
+            "9d13d5953fc34cb1",
+            "ee294b80cbfbde6d"
+          ]
+        },
+        {
+          "query": "声呐回波图像识别算法在 YOLO 基础上引入了什么机制？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "2315249c36c7a53c",
+            "12009d766aa50fc7",
+            "a92fcb66abf8eb14",
+            "642b97be3fdba607",
+            "324acc678cee39f7"
+          ],
+          "gold_ids": [
+            "12009d766aa50fc7",
+            "2315249c36c7a53c",
+            "b3ce194f859abe53",
+            "e706447c54dfd505"
+          ]
+        },
+        {
+          "query": "Pipe-YOLO 管道缺陷检测与排水管道功能性缺陷量化研究，在任务层次上有什么区别？",
+          "hit": 1.0,
+          "rr": 0.3333,
+          "recall": 0.3333,
+          "top_ids": [
+            "14d9f2b34d6d5770",
+            "9a1e1e88409c6efe",
+            "c41c681a559765ae",
+            "2115b27b367a76a9",
+            "1ef1f5c7ecbce1d5"
+          ],
+          "gold_ids": [
+            "6826dce3ab9ac1f7",
+            "abd2d321a0ff90e0",
+            "c41c681a559765ae"
+          ]
+        },
+        {
+          "query": "融合可见光与热红外图像的森林火灾检测与红外热成像无损检测，两者的红外信息使用方式有何不同？",
+          "hit": 1.0,
+          "rr": 0.3333,
+          "recall": 1.0,
+          "top_ids": [
+            "d995e94bbe091025",
+            "115f2dad9e879715",
+            "aadaa55e08fa5335",
+            "8217b4fe33d1026e",
+            "f21cfd8ce3e88677"
+          ],
+          "gold_ids": [
+            "8217b4fe33d1026e",
+            "aadaa55e08fa5335"
+          ]
+        },
+        {
+          "query": "番茄目标识别综述中，单阶段检测方法与双阶段检测方法的代表模型分别是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "ac27958a3c868b53",
+            "64580eeac6606a2b",
+            "cce0c37b64e645ae",
+            "d2c66029c6fc98d0",
+            "6c853e6a5b88542e"
+          ],
+          "gold_ids": [
+            "64580eeac6606a2b",
+            "6c853e6a5b88542e",
+            "ac27958a3c868b53",
+            "cce0c37b64e645ae"
+          ]
+        },
+        {
+          "query": "番茄目标识别中，单阶段方法相对双阶段方法有什么优势？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "cce0c37b64e645ae",
+            "ac27958a3c868b53",
+            "64580eeac6606a2b",
+            "951a1076447bf9ba",
+            "dee65fa0cc2fda21"
+          ],
+          "gold_ids": [
+            "64580eeac6606a2b",
+            "6c853e6a5b88542e",
+            "951a1076447bf9ba",
+            "ac27958a3c868b53",
+            "cce0c37b64e645ae"
+          ]
+        },
+        {
+          "query": "YOLO-dim 与基线 YOLOv11n 在精度与速度上的取舍如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.4,
+          "top_ids": [
+            "f3a018730c84a395",
+            "42fd974458d00d7d",
+            "3baf00108f4e9061",
+            "8fade24005528544",
+            "3a66d222c8528784"
+          ],
+          "gold_ids": [
+            "3b77942d67acf346",
+            "42fd974458d00d7d",
+            "4b61944ced9fbdda",
+            "bf7558dc0158e08b",
+            "f3a018730c84a395"
+          ]
+        },
+        {
+          "query": "CC-YOLO 与 YOLO11 在位移解算精度上有何差异？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "987a1a670efeb314",
+            "97eb2edb72f7018e",
+            "b073a20a2de7ddb0",
+            "bbca64f79a483bf0",
+            "95d5469c7ab5d25e"
+          ],
+          "gold_ids": [
+            "95d5469c7ab5d25e",
+            "97eb2edb72f7018e",
+            "987a1a670efeb314",
+            "bbca64f79a483bf0",
+            "dcf95846053462a6"
+          ]
+        },
+        {
+          "query": "对于坚果计数，EfficientViT、MobileViT 与 YOLOv8 相比表现如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6,
+          "top_ids": [
+            "782c8643a586c8a7",
+            "e345b8c3e2c6e864",
+            "e3c4c99d5a8ff398",
+            "25a0e1b2a2275ef9",
+            "6825d8ee5f403cfc"
+          ],
+          "gold_ids": [
+            "6825d8ee5f403cfc",
+            "782c8643a586c8a7",
+            "87b261aea7e95f2d",
+            "8def60c08930cc7d",
+            "e3c4c99d5a8ff398"
+          ]
+        },
+        {
+          "query": "声呐回波图像识别与传统人工判读相比有什么改进？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 1.0,
+          "top_ids": [
+            "a92fcb66abf8eb14",
+            "2315249c36c7a53c",
+            "642b97be3fdba607",
+            "517047769aa379c0",
+            "db2dcd8fc7d654f0"
+          ],
+          "gold_ids": [
+            "2315249c36c7a53c"
+          ]
+        },
+        {
+          "query": "渔业资源调查中，传统方法与声呐+深度学习方法的差别是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "97415d2b109de615",
+            "9cd3ea002f398d6d",
+            "67c404c992658e88",
+            "876cb94a18fdb0b6",
+            "78ae78d7f6241f37"
+          ],
+          "gold_ids": [
+            "876cb94a18fdb0b6",
+            "97415d2b109de615",
+            "9cd3ea002f398d6d"
+          ]
+        },
+        {
+          "query": "车型分类中，基于传感数据/结构参数的方法与基于图像的方法有什么不同？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "e94387c4c30eb678",
+            "2c0b6e86197ac067",
+            "7d3c3a589f841f71",
+            "ee916c3c0d59dba6",
+            "7fc2a2fc08fd7100"
+          ],
+          "gold_ids": [
+            "2c0b6e86197ac067",
+            "7d3c3a589f841f71",
+            "7fc2a2fc08fd7100",
+            "e94387c4c30eb678",
+            "ee916c3c0d59dba6"
+          ]
+        },
+        {
+          "query": "仿形采茶机的位姿调整与传统固定式采摘装置相比解决了什么问题？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "507c6f88ab188010",
+            "227fd87fc274f7bd",
+            "a6837d609abee93d",
+            "1d7872e7c865f05c",
+            "5e4aeb92aa7cfeb1"
+          ],
+          "gold_ids": [
+            "507c6f88ab188010",
+            "a6837d609abee93d"
+          ]
+        },
+        {
+          "query": "小麦叶部病害检测与番茄目标识别在技术路线上有什么共同点？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.1667,
+          "top_ids": [
+            "eb17d7a9598291b4",
+            "5b28d8ee78eddb79",
+            "6ae1202e4fc14f0c",
+            "ad3ba1f5c329f8dd",
+            "29aca2774b4eda83"
+          ],
+          "gold_ids": [
+            "5b28d8ee78eddb79",
+            "882a0b3ea8c0439c",
+            "951a1076447bf9ba",
+            "9cc4ebfe54d76815",
+            "a4ed701aab8a0b72",
+            "db2dcd8fc7d654f0"
+          ]
+        },
+        {
+          "query": "这批语料里涉及的目标检测改进手段主要有哪些？请归纳。",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "3f72f9d7121fe410",
+            "0dea03ae10ce4581",
+            "ac27958a3c868b53",
+            "f287987cee6a3cc9",
+            "773d0da80da80c0b"
+          ],
+          "gold_ids": [
+            "142699afce4a853b",
+            "8fade24005528544",
+            "bf7558dc0158e08b"
+          ]
+        },
+        {
+          "query": "这些论文普遍使用哪些评价指标？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.25,
+          "top_ids": [
+            "64fc3f36eae2ee42",
+            "06c698b4801fcebc",
+            "a288cc9a754c64dd",
+            "f287987cee6a3cc9",
+            "ca7233cc6e568ea8"
+          ],
+          "gold_ids": [
+            "06c698b4801fcebc",
+            "4cc118eb6de4740c",
+            "92ed39bcadc58919",
+            "d2a3fc2f52f50725"
+          ]
+        },
+        {
+          "query": "语料中有哪些论文采用了 YOLO 系列模型？",
+          "hit": 1.0,
+          "rr": 0.3333,
+          "recall": 0.6,
+          "top_ids": [
+            "87b261aea7e95f2d",
+            "3a66d222c8528784",
+            "489444937104985f",
+            "0012318949ef1251",
+            "d541f844d12df3ff"
+          ],
+          "gold_ids": [
+            "0012318949ef1251",
+            "489444937104985f",
+            "4f9f9db26d3954a9",
+            "79a284edd775f9e3",
+            "d541f844d12df3ff"
+          ]
+        },
+        {
+          "query": "这批语料覆盖了哪些应用领域？",
+          "hit": 1.0,
+          "rr": 0.25,
+          "recall": 1.0,
+          "top_ids": [
+            "10b5d1b77015d86f",
+            "09bbb56740933d90",
+            "be332abe092960d1",
+            "5a27c1abcbcfa658",
+            "17e1aeaaef500593"
+          ],
+          "gold_ids": [
+            "5a27c1abcbcfa658"
+          ]
+        },
+        {
+          "query": "针对小目标或暗弱目标检测，论文里采用了哪些对策？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "8fade24005528544",
+            "d0cce93c7c142d3c",
+            "6b7bdb243c98930a",
+            "bf7558dc0158e08b",
+            "e7e19b463d5434fb"
+          ],
+          "gold_ids": [
+            "461b4dc86e894f39",
+            "8fade24005528544",
+            "906f991792a9692c",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "为满足嵌入式或无人机平台部署，论文采取了哪些轻量化策略？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "c9cee5d309b6758a",
+            "b8a9c377c535633f",
+            "7f36c549b961c833",
+            "445cd166303b176f",
+            "333a71c3c0a9bb33"
+          ],
+          "gold_ids": [
+            "c9cee5d309b6758a"
+          ]
+        },
+        {
+          "query": "语料中哪些研究用到了分割（segmentation）而不是仅用检测框？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "7ab3a013554ef14d",
+            "b032cf54d0d22a15",
+            "6825d8ee5f403cfc",
+            "f591ef2e1e99f1c7",
+            "8a63c5149fcc6cff"
+          ],
+          "gold_ids": [
+            "6826dce3ab9ac1f7"
+          ]
+        },
+        {
+          "query": "这些研究在数据集构建上有什么共同做法？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "ade14dd5e751df04",
+            "e1e1d80a1ba140fb",
+            "54a702b64732fda4",
+            "10b5d1b77015d86f",
+            "0f6f19f256eb141e"
+          ],
+          "gold_ids": [
+            "24f55cf7b47c72c5",
+            "4cb3cc3c476c8a01",
+            "4cc118eb6de4740c"
+          ]
+        },
+        {
+          "query": "论文中涉及的双模态或多源信息融合有哪些形式？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.5,
+          "top_ids": [
+            "f137b72c1ecaaa76",
+            "94a122f70796dd73",
+            "09e376444db69b0f",
+            "fe295f2fa73a523d",
+            "17342b853590d98a"
+          ],
+          "gold_ids": [
+            "94a122f70796dd73",
+            "fa43aa0fb33a419b"
+          ]
+        },
+        {
+          "query": "从这批语料看，遥感/无人机场景的目标检测主要难点是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "736e8d715b3d9b4f",
+            "538a73c8e2125327",
+            "0e08059b7a123c92",
+            "d7bff43f6fa7efee",
+            "0b216bca75e924d0"
+          ],
+          "gold_ids": [
+            "736e8d715b3d9b4f",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "农业类论文里，机器视觉与深度学习分别承担什么角色？",
+          "hit": 1.0,
+          "rr": 0.2,
+          "recall": 0.1667,
+          "top_ids": [
+            "1b73d34252ae7240",
+            "ac6231941ccb0823",
+            "279ebff2e2723b33",
+            "a542a3f690c6ccd4",
+            "7c771eedbe80bcb8"
+          ],
+          "gold_ids": [
+            "72075d9621baf95e",
+            "7c771eedbe80bcb8",
+            "7eaff14d4afebbba",
+            "ac27958a3c868b53",
+            "db2dcd8fc7d654f0",
+            "db9b5580d49f8ed7"
+          ]
+        },
+        {
+          "query": "语料中有哪些研究明确报告了实时性（FPS 或推理耗时）？",
+          "hit": 1.0,
+          "rr": 0.3333,
+          "recall": 0.25,
+          "top_ids": [
+            "45a35f90bfefeb96",
+            "ad081c7f2f633cd9",
+            "e3c4c99d5a8ff398",
+            "1914196bfbce62db",
+            "27259639305db0d9"
+          ],
+          "gold_ids": [
+            "036b89bf526bb44f",
+            "048f771db0579396",
+            "6f77d10da6ff3dee",
+            "e3c4c99d5a8ff398"
+          ]
+        },
+        {
+          "query": "为什么暗弱光场遥感检测要在数据增强上做文章，而不是只改网络结构？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "8fade24005528544",
+            "bf7558dc0158e08b",
+            "e7e19b463d5434fb",
+            "a843b29b2cce9cc1",
+            "d0cce93c7c142d3c"
+          ],
+          "gold_ids": [
+            "461b4dc86e894f39",
+            "8fade24005528544",
+            "a843b29b2cce9cc1",
+            "bf7558dc0158e08b",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "为什么水工结构位移监测要先做亚像素级图像提质，再做检测与追踪？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "7eaff14d4afebbba",
+            "dc9a1353a8d97726",
+            "96ac2cfc26529414",
+            "97eb2edb72f7018e",
+            "f3f7fd7edc89b417"
+          ],
+          "gold_ids": [
+            "7eaff14d4afebbba"
+          ]
+        },
+        {
+          "query": "为什么排水管道缺陷量化要用几何约束与最小二乘拟合去提取轮廓，而不直接使用分割结果？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "abd2d321a0ff90e0",
+            "b2bd409ab2347437",
+            "736ed683f5c4eca1",
+            "e8efc6b6f2f01103",
+            "347797b33482ca61"
+          ],
+          "gold_ids": [
+            "736ed683f5c4eca1",
+            "abd2d321a0ff90e0",
+            "b2bd409ab2347437",
+            "e8efc6b6f2f01103"
+          ]
+        },
+        {
+          "query": "为什么坚果计数模型要优先追求参数量与计算量的下降？",
+          "hit": 1.0,
+          "rr": 0.2,
+          "recall": 1.0,
+          "top_ids": [
+            "adcb5e9c90086934",
+            "e345b8c3e2c6e864",
+            "5ca62364543b22ae",
+            "6825d8ee5f403cfc",
+            "25a0e1b2a2275ef9"
+          ],
+          "gold_ids": [
+            "25a0e1b2a2275ef9"
+          ]
+        },
+        {
+          "query": "森林火灾检测为什么选双模态融合而不是只用可见光或只用红外？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.6,
+          "top_ids": [
+            "8217b4fe33d1026e",
+            "115f2dad9e879715",
+            "aadaa55e08fa5335",
+            "d995e94bbe091025",
+            "7a3d0d4c50dba3f5"
+          ],
+          "gold_ids": [
+            "4886f7908ebcdb19",
+            "8217b4fe33d1026e",
+            "aadaa55e08fa5335",
+            "d8fab8946829521b",
+            "d995e94bbe091025"
+          ]
+        },
+        {
+          "query": "为什么渔业资源调查要把声呐图像与渔获物信息结合使用？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.25,
+          "top_ids": [
+            "97415d2b109de615",
+            "37f9404da80338b5",
+            "9cd3ea002f398d6d",
+            "1ecd46ca88cb8587",
+            "78ae78d7f6241f37"
+          ],
+          "gold_ids": [
+            "67c404c992658e88",
+            "97415d2b109de615",
+            "b1d3f7c1861b3021",
+            "f3ae0fbee728f542"
+          ]
+        },
+        {
+          "query": "车型分类为什么要先建立精细化分类体系，再做速度检测？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8,
+          "top_ids": [
+            "7d3c3a589f841f71",
+            "ee916c3c0d59dba6",
+            "7fc2a2fc08fd7100",
+            "2c0b6e86197ac067",
+            "8a0b60b6b3634893"
+          ],
+          "gold_ids": [
+            "2c0b6e86197ac067",
+            "7d3c3a589f841f71",
+            "7fc2a2fc08fd7100",
+            "ee916c3c0d59dba6",
+            "f433e268b69f02db"
+          ]
+        },
+        {
+          "query": "坦克毁伤评估为什么需要先构建毁伤树，而不能只靠目标检测结果？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 0.75,
+          "top_ids": [
+            "8555682619d60ff7",
+            "ee294b80cbfbde6d",
+            "a6a873b2b129fa0c",
+            "50d96c59a304f8ef",
+            "349dbc941302d4ca"
+          ],
+          "gold_ids": [
+            "349dbc941302d4ca",
+            "50d96c59a304f8ef",
+            "dc7c4feda48e601f",
+            "ee294b80cbfbde6d"
+          ]
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "metrics": {
+        "label": "③ 混合检索 + Rerank",
+        "queries": 58,
+        "hit@5": 0.9828,
+        "mrr": 0.892,
+        "recall@5": 0.9684,
+        "precision@5": 0.6862,
+        "ndcg@5": 0.0,
+        "avg_latency_ms": 306.8
+      },
+      "per_query": [
+        {
+          "query": "基于深度学习的水果多目标跟踪算法综述是谁完成的，发表在哪个期刊？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "109b3248f41fd1bd",
+            "47dbb1cfbb3d061b",
+            "b8ec919537d9659f",
+            "a964ff67482d6838",
+            "1b73d34252ae7240"
+          ],
+          "gold_ids": [
+            "109b3248f41fd1bd",
+            "1b73d34252ae7240",
+            "47dbb1cfbb3d061b"
+          ]
+        },
+        {
+          "query": "水果多目标跟踪技术能够对哪些果品做持续检测、动态计数与身份保持？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "109b3248f41fd1bd",
+            "d5a728d747d871c9",
+            "b8ec919537d9659f",
+            "5b9c41eea6557b02",
+            "7f7fa93bd2ecc095"
+          ],
+          "gold_ids": [
+            "109b3248f41fd1bd"
+          ]
+        },
+        {
+          "query": "水果多目标跟踪在智慧农业中支撑了哪些任务？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "109b3248f41fd1bd",
+            "b8ec919537d9659f",
+            "d5a728d747d871c9",
+            "6a7b1d1f4f492f8e",
+            "5b9c41eea6557b02"
+          ],
+          "gold_ids": [
+            "109b3248f41fd1bd"
+          ]
+        },
+        {
+          "query": "EFFNet 是什么模型，针对什么任务提出？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "7c1829beab457fb9",
+            "8217b4fe33d1026e",
+            "d541f844d12df3ff",
+            "ea4e41fe9fc8f414",
+            "de1d3d6dfc3c13e5"
+          ],
+          "gold_ids": [
+            "7c1829beab457fb9",
+            "8217b4fe33d1026e",
+            "d541f844d12df3ff",
+            "de1d3d6dfc3c13e5",
+            "ea4e41fe9fc8f414"
+          ]
+        },
+        {
+          "query": "EFFNet 的 mAP50 和查准率分别达到了多少？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "7a3d0d4c50dba3f5",
+            "6d87866db4012017",
+            "d8fab8946829521b",
+            "69494243fc467ebe",
+            "7227b93ad655f8cb"
+          ],
+          "gold_ids": [
+            "69494243fc467ebe",
+            "6d87866db4012017",
+            "7227b93ad655f8cb",
+            "7a3d0d4c50dba3f5",
+            "d8fab8946829521b"
+          ]
+        },
+        {
+          "query": "森林火灾的发展通常经历哪几个阶段？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "4b890501db25edbc",
+            "ff43d0210a87e23a",
+            "54228a66af43fec5",
+            "8b323f29f8ed4f25",
+            "faa1688441cc03c3"
+          ],
+          "gold_ids": [
+            "4b890501db25edbc",
+            "8b323f29f8ed4f25",
+            "faa1688441cc03c3",
+            "ff43d0210a87e23a"
+          ]
+        },
+        {
+          "query": "EFFNet 引入了哪个网络模块来提高对小型火焰与烟雾目标的定位精度？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "7a3d0d4c50dba3f5",
+            "d541f844d12df3ff",
+            "1823d7e114053f35",
+            "7c1829beab457fb9",
+            "c5da2e41fb4666a4"
+          ],
+          "gold_ids": [
+            "1823d7e114053f35",
+            "7a3d0d4c50dba3f5",
+            "7c1829beab457fb9",
+            "c5da2e41fb4666a4"
+          ]
+        },
+        {
+          "query": "小麦三种叶部病害检测这篇论文的作者是谁，发表在什么期刊？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "91917fa4f10f38af",
+            "8ec66c7b6a18771b",
+            "9f9462979e7876f1",
+            "6ae1202e4fc14f0c",
+            "5b28d8ee78eddb79"
+          ],
+          "gold_ids": [
+            "5b28d8ee78eddb79",
+            "6ae1202e4fc14f0c",
+            "8ec66c7b6a18771b",
+            "91917fa4f10f38af",
+            "9f9462979e7876f1"
+          ]
+        },
+        {
+          "query": "目标检测中查准率（精确率）和召回率的公式分别是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "eb331ba093b13a42",
+            "b3a9f9ce793d2073",
+            "7545f56145cf7f8d",
+            "7aa64aea2303f123",
+            "9b3629fc1a1f751f"
+          ],
+          "gold_ids": [
+            "7545f56145cf7f8d",
+            "7aa64aea2303f123",
+            "9b3629fc1a1f751f",
+            "b3a9f9ce793d2073",
+            "eb331ba093b13a42"
+          ]
+        },
+        {
+          "query": "红外热成像无损检测综述的作者与期刊是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "0d7662cfe9d1c51e",
+            "aa126a6d7345ab18",
+            "20488f5efcc16989",
+            "69a7e895bcb598bf",
+            "81ae2d6c467253c0"
+          ],
+          "gold_ids": [
+            "0d7662cfe9d1c51e",
+            "81ae2d6c467253c0",
+            "aa126a6d7345ab18"
+          ]
+        },
+        {
+          "query": "传统红外热成像检测方法存在哪些明显局限？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "902701e5cb39b6d6",
+            "69a7e895bcb598bf",
+            "20488f5efcc16989",
+            "2549edc7cf1c819c",
+            "a354ba156b239649"
+          ],
+          "gold_ids": [
+            "2549edc7cf1c819c",
+            "69a7e895bcb598bf",
+            "902701e5cb39b6d6"
+          ]
+        },
+        {
+          "query": "仿形采茶机的整机由哪几部分构成？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "a6837d609abee93d",
+            "507c6f88ab188010",
+            "9a8edb6364ac75dc",
+            "89f1f6ec2cff59f6",
+            "227fd87fc274f7bd"
+          ],
+          "gold_ids": [
+            "507c6f88ab188010",
+            "89f1f6ec2cff59f6",
+            "9a8edb6364ac75dc",
+            "a6837d609abee93d"
+          ]
+        },
+        {
+          "query": "仿形采茶机采收试验的鲜叶平均芽叶完整率、漏集率和漏采率分别是多少？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.5,
+          "top_ids": [
+            "72075d9621baf95e",
+            "beac57561d67bc5d",
+            "34b1b1e5772b025b",
+            "1803c63a99b73ab9",
+            "6bd8cb81bd1fdee3"
+          ],
+          "gold_ids": [
+            "481bf5f24feb4911",
+            "72075d9621baf95e"
+          ]
+        },
+        {
+          "query": "Pipe-YOLO 这篇论文的作者和期刊是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "d9ec12a0a89a2f48",
+            "1d721c9eb55b68dd",
+            "40c288109abd270a",
+            "e40713a5f761fa85",
+            "81ae2d6c467253c0"
+          ],
+          "gold_ids": [
+            "1d721c9eb55b68dd",
+            "d9ec12a0a89a2f48"
+          ]
+        },
+        {
+          "query": "Pipe-YOLO 训练时使用的初始学习率、学习率调度策略和权重衰减分别是多少？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "b0a412e64992100b",
+            "f6b708e87eee47b1",
+            "324acc678cee39f7",
+            "73b88d1a9bba8277",
+            "c4d91c22cebdfa9d"
+          ],
+          "gold_ids": [
+            "324acc678cee39f7",
+            "b0a412e64992100b",
+            "c4d91c22cebdfa9d",
+            "f6b708e87eee47b1"
+          ]
+        },
+        {
+          "query": "番茄目标识别技术研究进展这篇综述的作者与期刊是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "ac27958a3c868b53",
+            "4f2ee7b4db5c2b71",
+            "f178df6565e5d8d6",
+            "4f9f9db26d3954a9",
+            "951a1076447bf9ba"
+          ],
+          "gold_ids": [
+            "4f2ee7b4db5c2b71",
+            "4f9f9db26d3954a9",
+            "ac27958a3c868b53",
+            "f178df6565e5d8d6"
+          ]
+        },
+        {
+          "query": "暗弱光场遥感目标检测提出的 YOLO-dim 基于哪个基线模型，取得了什么指标？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "42fd974458d00d7d",
+            "a843b29b2cce9cc1",
+            "3b77942d67acf346",
+            "bf7558dc0158e08b",
+            "d0cce93c7c142d3c"
+          ],
+          "gold_ids": [
+            "3b77942d67acf346",
+            "42fd974458d00d7d",
+            "a843b29b2cce9cc1",
+            "bf7558dc0158e08b",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "YOLO-dim 设计了什么数据增强策略，用来模拟什么退化过程？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "d0cce93c7c142d3c",
+            "8fade24005528544",
+            "9b4fa7fd155e4b49",
+            "538a73c8e2125327",
+            "906f991792a9692c"
+          ],
+          "gold_ids": [
+            "538a73c8e2125327",
+            "8fade24005528544",
+            "906f991792a9692c",
+            "9b4fa7fd155e4b49",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "水工结构位移监测模型 CC-YOLO 的位移解算精度如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "97eb2edb72f7018e",
+            "987a1a670efeb314",
+            "432ce16e4b761090",
+            "96ac2cfc26529414",
+            "dcf95846053462a6"
+          ],
+          "gold_ids": [
+            "97eb2edb72f7018e",
+            "987a1a670efeb314",
+            "dcf95846053462a6"
+          ]
+        },
+        {
+          "query": "水工结构位移监测方案采用了哪三层级联处理模块？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "7eaff14d4afebbba",
+            "432ce16e4b761090",
+            "97eb2edb72f7018e",
+            "4c653859b2efbc57",
+            "bbca64f79a483bf0"
+          ],
+          "gold_ids": [
+            "432ce16e4b761090",
+            "7eaff14d4afebbba",
+            "97eb2edb72f7018e",
+            "bbca64f79a483bf0"
+          ]
+        },
+        {
+          "query": "FSS-YOLO 坚果计数模型的平均精度均值和轻量化效果如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "25350eb9d8248cc0",
+            "6825d8ee5f403cfc",
+            "25a0e1b2a2275ef9",
+            "0012318949ef1251",
+            "3a66d222c8528784"
+          ],
+          "gold_ids": [
+            "25350eb9d8248cc0",
+            "25a0e1b2a2275ef9",
+            "6825d8ee5f403cfc"
+          ]
+        },
+        {
+          "query": "鄱阳湖鱼类资源调查使用的声呐设备与识别模型是什么，效果如何？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 1.0,
+          "top_ids": [
+            "78ae78d7f6241f37",
+            "9cd3ea002f398d6d",
+            "1ecd46ca88cb8587",
+            "f3ae0fbee728f542",
+            "876cb94a18fdb0b6"
+          ],
+          "gold_ids": [
+            "1ecd46ca88cb8587",
+            "876cb94a18fdb0b6",
+            "9cd3ea002f398d6d",
+            "f3ae0fbee728f542"
+          ]
+        },
+        {
+          "query": "排水管道功能性缺陷量化研究提出的方法与量化精度是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "abd2d321a0ff90e0",
+            "e8efc6b6f2f01103",
+            "9b197ec532b54b6f",
+            "347797b33482ca61",
+            "c41c681a559765ae"
+          ],
+          "gold_ids": [
+            "347797b33482ca61",
+            "abd2d321a0ff90e0",
+            "e8efc6b6f2f01103"
+          ]
+        },
+        {
+          "query": "CAW-YOLO 在哪个网络框架上改进，速度检测的相对误差是多少？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "ee916c3c0d59dba6",
+            "2c0b6e86197ac067",
+            "7fc2a2fc08fd7100",
+            "0bd7474204f996ea",
+            "00bb8e19668eb3d1"
+          ],
+          "gold_ids": [
+            "0bd7474204f996ea",
+            "2c0b6e86197ac067",
+            "7fc2a2fc08fd7100",
+            "ee916c3c0d59dba6"
+          ]
+        },
+        {
+          "query": "坦克目标毁伤效果评估方法的技术路线是什么？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 1.0,
+          "top_ids": [
+            "832ef609b2bd9df8",
+            "50d96c59a304f8ef",
+            "937cbb562095d147",
+            "9d13d5953fc34cb1",
+            "ee294b80cbfbde6d"
+          ],
+          "gold_ids": [
+            "50d96c59a304f8ef",
+            "937cbb562095d147",
+            "9d13d5953fc34cb1",
+            "ee294b80cbfbde6d"
+          ]
+        },
+        {
+          "query": "声呐回波图像识别算法在 YOLO 基础上引入了什么机制？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "2315249c36c7a53c",
+            "12009d766aa50fc7",
+            "b3ce194f859abe53",
+            "538a73c8e2125327",
+            "e706447c54dfd505"
+          ],
+          "gold_ids": [
+            "12009d766aa50fc7",
+            "2315249c36c7a53c",
+            "b3ce194f859abe53",
+            "e706447c54dfd505"
+          ]
+        },
+        {
+          "query": "Pipe-YOLO 管道缺陷检测与排水管道功能性缺陷量化研究，在任务层次上有什么区别？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "abd2d321a0ff90e0",
+            "c41c681a559765ae",
+            "9a1e1e88409c6efe",
+            "6826dce3ab9ac1f7",
+            "1d721c9eb55b68dd"
+          ],
+          "gold_ids": [
+            "6826dce3ab9ac1f7",
+            "abd2d321a0ff90e0",
+            "c41c681a559765ae"
+          ]
+        },
+        {
+          "query": "融合可见光与热红外图像的森林火灾检测与红外热成像无损检测，两者的红外信息使用方式有何不同？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "8217b4fe33d1026e",
+            "115f2dad9e879715",
+            "aadaa55e08fa5335",
+            "d995e94bbe091025",
+            "f21cfd8ce3e88677"
+          ],
+          "gold_ids": [
+            "8217b4fe33d1026e",
+            "aadaa55e08fa5335"
+          ]
+        },
+        {
+          "query": "番茄目标识别综述中，单阶段检测方法与双阶段检测方法的代表模型分别是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "ac27958a3c868b53",
+            "6c853e6a5b88542e",
+            "64580eeac6606a2b",
+            "cce0c37b64e645ae",
+            "951a1076447bf9ba"
+          ],
+          "gold_ids": [
+            "64580eeac6606a2b",
+            "6c853e6a5b88542e",
+            "ac27958a3c868b53",
+            "cce0c37b64e645ae"
+          ]
+        },
+        {
+          "query": "番茄目标识别中，单阶段方法相对双阶段方法有什么优势？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "64580eeac6606a2b",
+            "951a1076447bf9ba",
+            "ac27958a3c868b53",
+            "cce0c37b64e645ae",
+            "6c853e6a5b88542e"
+          ],
+          "gold_ids": [
+            "64580eeac6606a2b",
+            "6c853e6a5b88542e",
+            "951a1076447bf9ba",
+            "ac27958a3c868b53",
+            "cce0c37b64e645ae"
+          ]
+        },
+        {
+          "query": "YOLO-dim 与基线 YOLOv11n 在精度与速度上的取舍如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "42fd974458d00d7d",
+            "f3a018730c84a395",
+            "bf7558dc0158e08b",
+            "3b77942d67acf346",
+            "4b61944ced9fbdda"
+          ],
+          "gold_ids": [
+            "3b77942d67acf346",
+            "42fd974458d00d7d",
+            "4b61944ced9fbdda",
+            "bf7558dc0158e08b",
+            "f3a018730c84a395"
+          ]
+        },
+        {
+          "query": "CC-YOLO 与 YOLO11 在位移解算精度上有何差异？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "987a1a670efeb314",
+            "97eb2edb72f7018e",
+            "bbca64f79a483bf0",
+            "95d5469c7ab5d25e",
+            "dcf95846053462a6"
+          ],
+          "gold_ids": [
+            "95d5469c7ab5d25e",
+            "97eb2edb72f7018e",
+            "987a1a670efeb314",
+            "bbca64f79a483bf0",
+            "dcf95846053462a6"
+          ]
+        },
+        {
+          "query": "对于坚果计数，EfficientViT、MobileViT 与 YOLOv8 相比表现如何？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "e3c4c99d5a8ff398",
+            "782c8643a586c8a7",
+            "6825d8ee5f403cfc",
+            "8def60c08930cc7d",
+            "87b261aea7e95f2d"
+          ],
+          "gold_ids": [
+            "6825d8ee5f403cfc",
+            "782c8643a586c8a7",
+            "87b261aea7e95f2d",
+            "8def60c08930cc7d",
+            "e3c4c99d5a8ff398"
+          ]
+        },
+        {
+          "query": "声呐回波图像识别与传统人工判读相比有什么改进？",
+          "hit": 1.0,
+          "rr": 0.2,
+          "recall": 1.0,
+          "top_ids": [
+            "517047769aa379c0",
+            "77dce5c5465ea1c3",
+            "db2dcd8fc7d654f0",
+            "a7d01e907d222aaa",
+            "2315249c36c7a53c"
+          ],
+          "gold_ids": [
+            "2315249c36c7a53c"
+          ]
+        },
+        {
+          "query": "渔业资源调查中，传统方法与声呐+深度学习方法的差别是什么？",
+          "hit": 1.0,
+          "rr": 0.3333,
+          "recall": 1.0,
+          "top_ids": [
+            "67c404c992658e88",
+            "0620ea75fbde81ec",
+            "876cb94a18fdb0b6",
+            "9cd3ea002f398d6d",
+            "97415d2b109de615"
+          ],
+          "gold_ids": [
+            "876cb94a18fdb0b6",
+            "97415d2b109de615",
+            "9cd3ea002f398d6d"
+          ]
+        },
+        {
+          "query": "车型分类中，基于传感数据/结构参数的方法与基于图像的方法有什么不同？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "e94387c4c30eb678",
+            "2c0b6e86197ac067",
+            "7d3c3a589f841f71",
+            "7fc2a2fc08fd7100",
+            "ee916c3c0d59dba6"
+          ],
+          "gold_ids": [
+            "2c0b6e86197ac067",
+            "7d3c3a589f841f71",
+            "7fc2a2fc08fd7100",
+            "e94387c4c30eb678",
+            "ee916c3c0d59dba6"
+          ]
+        },
+        {
+          "query": "仿形采茶机的位姿调整与传统固定式采摘装置相比解决了什么问题？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "a6837d609abee93d",
+            "507c6f88ab188010",
+            "60f0f0e3d604e62a",
+            "5e4aeb92aa7cfeb1",
+            "1803c63a99b73ab9"
+          ],
+          "gold_ids": [
+            "507c6f88ab188010",
+            "a6837d609abee93d"
+          ]
+        },
+        {
+          "query": "小麦叶部病害检测与番茄目标识别在技术路线上有什么共同点？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8333,
+          "top_ids": [
+            "9cc4ebfe54d76815",
+            "951a1076447bf9ba",
+            "5b28d8ee78eddb79",
+            "a4ed701aab8a0b72",
+            "882a0b3ea8c0439c"
+          ],
+          "gold_ids": [
+            "5b28d8ee78eddb79",
+            "882a0b3ea8c0439c",
+            "951a1076447bf9ba",
+            "9cc4ebfe54d76815",
+            "a4ed701aab8a0b72",
+            "db2dcd8fc7d654f0"
+          ]
+        },
+        {
+          "query": "这批语料里涉及的目标检测改进手段主要有哪些？请归纳。",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 1.0,
+          "top_ids": [
+            "6c853e6a5b88542e",
+            "8fade24005528544",
+            "142699afce4a853b",
+            "951a1076447bf9ba",
+            "bf7558dc0158e08b"
+          ],
+          "gold_ids": [
+            "142699afce4a853b",
+            "8fade24005528544",
+            "bf7558dc0158e08b"
+          ]
+        },
+        {
+          "query": "这些论文普遍使用哪些评价指标？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "d2a3fc2f52f50725",
+            "92ed39bcadc58919",
+            "ca7233cc6e568ea8",
+            "06c698b4801fcebc",
+            "4cc118eb6de4740c"
+          ],
+          "gold_ids": [
+            "06c698b4801fcebc",
+            "4cc118eb6de4740c",
+            "92ed39bcadc58919",
+            "d2a3fc2f52f50725"
+          ]
+        },
+        {
+          "query": "语料中有哪些论文采用了 YOLO 系列模型？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "0012318949ef1251",
+            "489444937104985f",
+            "4f9f9db26d3954a9",
+            "79a284edd775f9e3",
+            "d541f844d12df3ff"
+          ],
+          "gold_ids": [
+            "0012318949ef1251",
+            "489444937104985f",
+            "4f9f9db26d3954a9",
+            "79a284edd775f9e3",
+            "d541f844d12df3ff"
+          ]
+        },
+        {
+          "query": "这批语料覆盖了哪些应用领域？",
+          "hit": 1.0,
+          "rr": 0.2,
+          "recall": 1.0,
+          "top_ids": [
+            "71d5e88be3c8a225",
+            "902701e5cb39b6d6",
+            "797bd0d4618b956d",
+            "20488f5efcc16989",
+            "5a27c1abcbcfa658"
+          ],
+          "gold_ids": [
+            "5a27c1abcbcfa658"
+          ]
+        },
+        {
+          "query": "针对小目标或暗弱目标检测，论文里采用了哪些对策？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "461b4dc86e894f39",
+            "d0cce93c7c142d3c",
+            "e7e19b463d5434fb",
+            "8fade24005528544",
+            "906f991792a9692c"
+          ],
+          "gold_ids": [
+            "461b4dc86e894f39",
+            "8fade24005528544",
+            "906f991792a9692c",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "为满足嵌入式或无人机平台部署，论文采取了哪些轻量化策略？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "c9cee5d309b6758a",
+            "bcaf90c6fbaccaed",
+            "d541f844d12df3ff",
+            "b8a9c377c535633f",
+            "d8fab8946829521b"
+          ],
+          "gold_ids": [
+            "c9cee5d309b6758a"
+          ]
+        },
+        {
+          "query": "语料中哪些研究用到了分割（segmentation）而不是仅用检测框？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "6826dce3ab9ac1f7",
+            "ade14dd5e751df04",
+            "7ab3a013554ef14d",
+            "9a1e1e88409c6efe",
+            "2549edc7cf1c819c"
+          ],
+          "gold_ids": [
+            "6826dce3ab9ac1f7"
+          ]
+        },
+        {
+          "query": "这些研究在数据集构建上有什么共同做法？",
+          "hit": 0.0,
+          "rr": 0.0,
+          "recall": 0.0,
+          "top_ids": [
+            "2998c27eafa2a12e",
+            "e1e1d80a1ba140fb",
+            "b8ec919537d9659f",
+            "6826dce3ab9ac1f7",
+            "11f51ec129523f0b"
+          ],
+          "gold_ids": [
+            "24f55cf7b47c72c5",
+            "4cb3cc3c476c8a01",
+            "4cc118eb6de4740c"
+          ]
+        },
+        {
+          "query": "论文中涉及的双模态或多源信息融合有哪些形式？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 1.0,
+          "top_ids": [
+            "17342b853590d98a",
+            "94a122f70796dd73",
+            "f137b72c1ecaaa76",
+            "c3bc2f7be623421e",
+            "fa43aa0fb33a419b"
+          ],
+          "gold_ids": [
+            "94a122f70796dd73",
+            "fa43aa0fb33a419b"
+          ]
+        },
+        {
+          "query": "从这批语料看，遥感/无人机场景的目标检测主要难点是什么？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "736e8d715b3d9b4f",
+            "ff6bb6c86cfd7a9d",
+            "538a73c8e2125327",
+            "d0cce93c7c142d3c",
+            "0e08059b7a123c92"
+          ],
+          "gold_ids": [
+            "736e8d715b3d9b4f",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "农业类论文里，机器视觉与深度学习分别承担什么角色？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 0.8333,
+          "top_ids": [
+            "ac27958a3c868b53",
+            "72075d9621baf95e",
+            "7eaff14d4afebbba",
+            "db9b5580d49f8ed7",
+            "7c771eedbe80bcb8"
+          ],
+          "gold_ids": [
+            "72075d9621baf95e",
+            "7c771eedbe80bcb8",
+            "7eaff14d4afebbba",
+            "ac27958a3c868b53",
+            "db2dcd8fc7d654f0",
+            "db9b5580d49f8ed7"
+          ]
+        },
+        {
+          "query": "语料中有哪些研究明确报告了实时性（FPS 或推理耗时）？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "048f771db0579396",
+            "036b89bf526bb44f",
+            "6f77d10da6ff3dee",
+            "8def60c08930cc7d",
+            "e3c4c99d5a8ff398"
+          ],
+          "gold_ids": [
+            "036b89bf526bb44f",
+            "048f771db0579396",
+            "6f77d10da6ff3dee",
+            "e3c4c99d5a8ff398"
+          ]
+        },
+        {
+          "query": "为什么暗弱光场遥感检测要在数据增强上做文章，而不是只改网络结构？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "8fade24005528544",
+            "d0cce93c7c142d3c",
+            "bf7558dc0158e08b",
+            "a843b29b2cce9cc1",
+            "461b4dc86e894f39"
+          ],
+          "gold_ids": [
+            "461b4dc86e894f39",
+            "8fade24005528544",
+            "a843b29b2cce9cc1",
+            "bf7558dc0158e08b",
+            "d0cce93c7c142d3c"
+          ]
+        },
+        {
+          "query": "为什么水工结构位移监测要先做亚像素级图像提质，再做检测与追踪？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "7eaff14d4afebbba",
+            "f3f7fd7edc89b417",
+            "432ce16e4b761090",
+            "96ac2cfc26529414",
+            "dc9a1353a8d97726"
+          ],
+          "gold_ids": [
+            "7eaff14d4afebbba"
+          ]
+        },
+        {
+          "query": "为什么排水管道缺陷量化要用几何约束与最小二乘拟合去提取轮廓，而不直接使用分割结果？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "abd2d321a0ff90e0",
+            "b2bd409ab2347437",
+            "e8efc6b6f2f01103",
+            "9a1e1e88409c6efe",
+            "736ed683f5c4eca1"
+          ],
+          "gold_ids": [
+            "736ed683f5c4eca1",
+            "abd2d321a0ff90e0",
+            "b2bd409ab2347437",
+            "e8efc6b6f2f01103"
+          ]
+        },
+        {
+          "query": "为什么坚果计数模型要优先追求参数量与计算量的下降？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "25a0e1b2a2275ef9",
+            "adcb5e9c90086934",
+            "95d5469c7ab5d25e",
+            "e345b8c3e2c6e864",
+            "ae4faa39a26d7b78"
+          ],
+          "gold_ids": [
+            "25a0e1b2a2275ef9"
+          ]
+        },
+        {
+          "query": "森林火灾检测为什么选双模态融合而不是只用可见光或只用红外？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "aadaa55e08fa5335",
+            "8217b4fe33d1026e",
+            "d995e94bbe091025",
+            "d8fab8946829521b",
+            "4886f7908ebcdb19"
+          ],
+          "gold_ids": [
+            "4886f7908ebcdb19",
+            "8217b4fe33d1026e",
+            "aadaa55e08fa5335",
+            "d8fab8946829521b",
+            "d995e94bbe091025"
+          ]
+        },
+        {
+          "query": "为什么渔业资源调查要把声呐图像与渔获物信息结合使用？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 1.0,
+          "top_ids": [
+            "3ee6dc78c10bf5b6",
+            "67c404c992658e88",
+            "97415d2b109de615",
+            "b1d3f7c1861b3021",
+            "f3ae0fbee728f542"
+          ],
+          "gold_ids": [
+            "67c404c992658e88",
+            "97415d2b109de615",
+            "b1d3f7c1861b3021",
+            "f3ae0fbee728f542"
+          ]
+        },
+        {
+          "query": "车型分类为什么要先建立精细化分类体系，再做速度检测？",
+          "hit": 1.0,
+          "rr": 1.0,
+          "recall": 1.0,
+          "top_ids": [
+            "ee916c3c0d59dba6",
+            "7fc2a2fc08fd7100",
+            "7d3c3a589f841f71",
+            "2c0b6e86197ac067",
+            "f433e268b69f02db"
+          ],
+          "gold_ids": [
+            "2c0b6e86197ac067",
+            "7d3c3a589f841f71",
+            "7fc2a2fc08fd7100",
+            "ee916c3c0d59dba6",
+            "f433e268b69f02db"
+          ]
+        },
+        {
+          "query": "坦克毁伤评估为什么需要先构建毁伤树，而不能只靠目标检测结果？",
+          "hit": 1.0,
+          "rr": 0.5,
+          "recall": 1.0,
+          "top_ids": [
+            "9d13d5953fc34cb1",
+            "50d96c59a304f8ef",
+            "ee294b80cbfbde6d",
+            "349dbc941302d4ca",
+            "dc7c4feda48e601f"
+          ],
+          "gold_ids": [
+            "349dbc941302d4ca",
+            "50d96c59a304f8ef",
+            "dc7c4feda48e601f",
+            "ee294b80cbfbde6d"
+          ]
+        }
+      ]
+    }
+  },
+  "comparison_table": [
+    {
+      "label": "① 纯向量检索",
+      "queries": 58,
+      "hit@5": 0.8448,
+      "mrr": 0.5902,
+      "recall@5": 0.4885,
+      "precision@5": 0.3414,
+      "ndcg@5": 0.0,
+      "avg_latency_ms": 69.5
+    },
+    {
+      "label": "② 混合检索（向量 + BM25 + RRF）",
+      "queries": 58,
+      "hit@5": 0.931,
+      "mrr": 0.7368,
+      "recall@5": 0.6299,
+      "precision@5": 0.4207,
+      "ndcg@5": 0.0,
+      "avg_latency_ms": 125.3
+    },
+    {
+      "label": "③ 混合检索 + Rerank",
+      "queries": 58,
+      "hit@5": 0.9828,
+      "mrr": 0.892,
+      "recall@5": 0.9684,
+      "precision@5": 0.6862,
+      "ndcg@5": 0.0,
+      "avg_latency_ms": 306.8
+    }
+  ]
+}

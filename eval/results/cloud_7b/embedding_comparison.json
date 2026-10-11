@@ -1,0 +1,318 @@
+{
+  "corpus": {
+    "source": "真实论文语料",
+    "dir": "F:\\WorkSpace\\生产实习\\data\\raw",
+    "files": 15,
+    "chars": 382858,
+    "failed": 0,
+    "strategy": "recursive",
+    "chunk_size": 512,
+    "chunk_overlap": 50,
+    "chunks": 895
+  },
+  "endpoint": "https://hf-mirror.com",
+  "device": {
+    "device": "cuda",
+    "torch": "2.6.0+cu124",
+    "cuda": "12.4",
+    "gpu": "NVIDIA GeForce RTX 3050 4GB Laptop GPU",
+    "vram_gb": 4.0,
+    "transformers": "5.9.0",
+    "sentence_transformers": false,
+    "hf_endpoint": "https://hf-mirror.com",
+    "compute_capability": "8.6"
+  },
+  "top_k": 5,
+  "chunk_size": 512,
+  "qa": {
+    "total": 58,
+    "gold_resolved": 58,
+    "auto_labeled": 0
+  },
+  "results": [
+    {
+      "model": "BAAI/bge-small-zh-v1.5",
+      "label": "BAAI/bge-small-zh-v1.5",
+      "dimension": 512,
+      "is_semantic": true,
+      "pooling": "cls",
+      "load_seconds": 7.88,
+      "model_size_mb": 45.7,
+      "disk_size_mb": 91.9,
+      "semantic_probe": {
+        "passed": 8,
+        "total": 8,
+        "pass_rate": 1.0,
+        "margin_mean": 0.2263
+      },
+      "index": {
+        "chunks": 895,
+        "elapsed_ms": 2766.0,
+        "chunks_per_sec": 323.6
+      },
+      "similarity_distribution": {
+        "pairs": 780,
+        "mean": 0.5975,
+        "median": 0.5846,
+        "p10": 0.4512,
+        "p90": 0.7638,
+        "p99": 0.8436,
+        "max": 0.8879,
+        "above_0.92_ratio": 0.0
+      },
+      "encoding": {
+        "texts": 32,
+        "elapsed_ms": 113.0,
+        "texts_per_sec": 283.3
+      },
+      "eval_set": {
+        "questions": 58
+      },
+      "retrieval": [
+        {
+          "label": "① 纯向量检索",
+          "queries": 58,
+          "hit@5": 0.8103,
+          "mrr": 0.6888,
+          "recall@5": 0.5121,
+          "precision@5": 0.3448,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 28.1
+        },
+        {
+          "label": "② 混合检索（向量 + BM25 + RRF）",
+          "queries": 58,
+          "hit@5": 0.931,
+          "mrr": 0.7181,
+          "recall@5": 0.6319,
+          "precision@5": 0.4172,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 112.4
+        },
+        {
+          "label": "③ 混合检索 + Rerank",
+          "queries": 58,
+          "hit@5": 0.9828,
+          "mrr": 0.8675,
+          "recall@5": 0.8816,
+          "precision@5": 0.6172,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 319.4
+        }
+      ]
+    },
+    {
+      "model": "BAAI/bge-large-zh-v1.5",
+      "label": "BAAI/bge-large-zh-v1.5",
+      "dimension": 1024,
+      "is_semantic": true,
+      "pooling": "cls",
+      "load_seconds": 1.54,
+      "model_size_mb": 620.9,
+      "disk_size_mb": 1242.4,
+      "semantic_probe": {
+        "passed": 8,
+        "total": 8,
+        "pass_rate": 1.0,
+        "margin_mean": 0.2617
+      },
+      "index": {
+        "chunks": 895,
+        "elapsed_ms": 31372.9,
+        "chunks_per_sec": 28.5
+      },
+      "similarity_distribution": {
+        "pairs": 780,
+        "mean": 0.6027,
+        "median": 0.6065,
+        "p10": 0.4254,
+        "p90": 0.7702,
+        "p99": 0.8628,
+        "max": 0.9203,
+        "above_0.92_ratio": 0.0013
+      },
+      "encoding": {
+        "texts": 32,
+        "elapsed_ms": 1250.9,
+        "texts_per_sec": 25.6
+      },
+      "eval_set": {
+        "questions": 58
+      },
+      "retrieval": [
+        {
+          "label": "① 纯向量检索",
+          "queries": 58,
+          "hit@5": 0.8448,
+          "mrr": 0.5902,
+          "recall@5": 0.4885,
+          "precision@5": 0.3414,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 69.6
+        },
+        {
+          "label": "② 混合检索（向量 + BM25 + RRF）",
+          "queries": 58,
+          "hit@5": 0.931,
+          "mrr": 0.7368,
+          "recall@5": 0.6299,
+          "precision@5": 0.4207,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 127.9
+        },
+        {
+          "label": "③ 混合检索 + Rerank",
+          "queries": 58,
+          "hit@5": 0.9828,
+          "mrr": 0.892,
+          "recall@5": 0.9684,
+          "precision@5": 0.6862,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 311.9
+        }
+      ]
+    },
+    {
+      "model": "data/cache/models/m3e-base",
+      "label": "m3e-base",
+      "dimension": 768,
+      "is_semantic": true,
+      "pooling": "mean",
+      "load_seconds": 0.48,
+      "model_size_mb": 195.1,
+      "disk_size_mb": 780.9,
+      "semantic_probe": {
+        "passed": 8,
+        "total": 8,
+        "pass_rate": 1.0,
+        "margin_mean": 0.1419
+      },
+      "index": {
+        "chunks": 895,
+        "elapsed_ms": 10339.2,
+        "chunks_per_sec": 86.6
+      },
+      "similarity_distribution": {
+        "pairs": 780,
+        "mean": 0.7669,
+        "median": 0.7669,
+        "p10": 0.6954,
+        "p90": 0.844,
+        "p99": 0.8973,
+        "max": 0.9245,
+        "above_0.92_ratio": 0.0013
+      },
+      "encoding": {
+        "texts": 32,
+        "elapsed_ms": 404.6,
+        "texts_per_sec": 79.1
+      },
+      "eval_set": {
+        "questions": 58
+      },
+      "retrieval": [
+        {
+          "label": "① 纯向量检索",
+          "queries": 58,
+          "hit@5": 0.8103,
+          "mrr": 0.6348,
+          "recall@5": 0.4511,
+          "precision@5": 0.3,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 44.4
+        },
+        {
+          "label": "② 混合检索（向量 + BM25 + RRF）",
+          "queries": 58,
+          "hit@5": 0.8966,
+          "mrr": 0.773,
+          "recall@5": 0.608,
+          "precision@5": 0.4069,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 117.7
+        },
+        {
+          "label": "③ 混合检索 + Rerank",
+          "queries": 58,
+          "hit@5": 0.9828,
+          "mrr": 0.8704,
+          "recall@5": 0.892,
+          "precision@5": 0.631,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 304.9
+        }
+      ]
+    },
+    {
+      "model": "hash",
+      "label": "hash",
+      "dimension": 1024,
+      "is_semantic": false,
+      "pooling": "cls",
+      "load_seconds": 0.0,
+      "model_size_mb": null,
+      "disk_size_mb": null,
+      "semantic_probe": {
+        "passed": 5,
+        "total": 8,
+        "pass_rate": 0.625,
+        "margin_mean": 0.0427
+      },
+      "index": {
+        "chunks": 895,
+        "elapsed_ms": 1656.0,
+        "chunks_per_sec": 540.5
+      },
+      "similarity_distribution": {
+        "pairs": 780,
+        "mean": 0.3604,
+        "median": 0.3214,
+        "p10": 0.1941,
+        "p90": 0.5586,
+        "p99": 0.6394,
+        "max": 0.6797,
+        "above_0.92_ratio": 0.0
+      },
+      "encoding": {
+        "texts": 32,
+        "elapsed_ms": 55.9,
+        "texts_per_sec": 572.9
+      },
+      "eval_set": {
+        "questions": 58
+      },
+      "retrieval": [
+        {
+          "label": "① 纯向量检索",
+          "queries": 58,
+          "hit@5": 0.8621,
+          "mrr": 0.6853,
+          "recall@5": 0.5675,
+          "precision@5": 0.3862,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 10.5
+        },
+        {
+          "label": "② 混合检索（向量 + BM25 + RRF）",
+          "queries": 58,
+          "hit@5": 0.9483,
+          "mrr": 0.8003,
+          "recall@5": 0.6489,
+          "precision@5": 0.4345,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 100.8
+        },
+        {
+          "label": "③ 混合检索 + Rerank",
+          "queries": 58,
+          "hit@5": 0.9828,
+          "mrr": 0.879,
+          "recall@5": 0.8641,
+          "precision@5": 0.6069,
+          "ndcg@5": 0.0,
+          "avg_latency_ms": 298.1
+        }
+      ]
+    }
+  ]
+}

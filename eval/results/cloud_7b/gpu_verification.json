@@ -1,0 +1,424 @@
+{
+  "device": {
+    "device": "cuda",
+    "torch": "2.6.0+cu124",
+    "cuda": "12.4",
+    "gpu": "NVIDIA GeForce RTX 3050 4GB Laptop GPU",
+    "vram_gb": 4.0,
+    "transformers": "5.9.0",
+    "sentence_transformers": false,
+    "hf_endpoint": "https://hf-mirror.com",
+    "compute_capability": "8.6"
+  },
+  "endpoint": "https://hf-mirror.com",
+  "embedder": {
+    "model": "BAAI/bge-small-zh-v1.5",
+    "name": "BAAI/bge-small-zh-v1.5",
+    "dimension": 512,
+    "is_semantic": true,
+    "backend": "transformers",
+    "device": "cuda",
+    "fp16": true,
+    "pooling": "cls",
+    "batch_size": 16,
+    "max_length": 512
+  },
+  "reranker": {
+    "model": "BAAI/bge-reranker-base",
+    "name": "BAAI/bge-reranker-base",
+    "enabled": true,
+    "backend": "transformers",
+    "device": "cuda",
+    "fp16": true,
+    "batch_size": 8,
+    "score_normalize": "sigmoid"
+  },
+  "corpus": {
+    "documents": 12,
+    "chars": 5086
+  },
+  "index": {
+    "documents": 12,
+    "documents_added": 12,
+    "documents_unchanged": 0,
+    "chunks_total": 13,
+    "chunks_added": 13,
+    "avg_chunks_per_doc": 1.08,
+    "elapsed_ms": 101.21,
+    "strategy": "recursive",
+    "chunk_size": 512,
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "store_backend": "faiss",
+    "split_stats": [
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "d44e76ecb4d51636",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\01_vit.md",
+        "chunk_count": 2,
+        "avg_chars": 306.5,
+        "avg_tokens": 134.5,
+        "min_chars": 118,
+        "max_chars": 495,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "119e63730d70f930",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\02_swin.md",
+        "chunk_count": 1,
+        "avg_chars": 463.0,
+        "avg_tokens": 209.0,
+        "min_chars": 463,
+        "max_chars": 463,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "b64af4d1e6333e29",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\03_detr.md",
+        "chunk_count": 1,
+        "avg_chars": 509.0,
+        "avg_tokens": 217.0,
+        "min_chars": 509,
+        "max_chars": 509,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "8a2384a6e4eac731",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\04_dino.md",
+        "chunk_count": 1,
+        "avg_chars": 387.0,
+        "avg_tokens": 173.0,
+        "min_chars": 387,
+        "max_chars": 387,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "504a1d5e44353875",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\05_clip.md",
+        "chunk_count": 1,
+        "avg_chars": 421.0,
+        "avg_tokens": 200.0,
+        "min_chars": 421,
+        "max_chars": 421,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "c308a5796e0b1945",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\06_mae.md",
+        "chunk_count": 1,
+        "avg_chars": 400.0,
+        "avg_tokens": 186.0,
+        "min_chars": 400,
+        "max_chars": 400,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "b4adcbe6ea5b5c07",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\07_ddpm_ddim.md",
+        "chunk_count": 1,
+        "avg_chars": 431.0,
+        "avg_tokens": 192.0,
+        "min_chars": 431,
+        "max_chars": 431,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "5b7effcfca414475",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\08_swin_detection.md",
+        "chunk_count": 1,
+        "avg_chars": 413.0,
+        "avg_tokens": 185.0,
+        "min_chars": 413,
+        "max_chars": 413,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "3c5e4b327fc49aee",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\09_metrics.md",
+        "chunk_count": 1,
+        "avg_chars": 388.0,
+        "avg_tokens": 166.0,
+        "min_chars": 388,
+        "max_chars": 388,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "2b3ebaf40c6f8384",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\10_selfsup_compare.md",
+        "chunk_count": 1,
+        "avg_chars": 404.0,
+        "avg_tokens": 180.0,
+        "min_chars": 404,
+        "max_chars": 404,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "9a8e825682b7e6ea",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\11_patch_and_resolution.md",
+        "chunk_count": 1,
+        "avg_chars": 366.0,
+        "avg_tokens": 167.0,
+        "min_chars": 366,
+        "max_chars": 366,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      },
+      {
+        "strategy": "recursive",
+        "chunk_size": 512,
+        "doc_id": "6f443cb880320150",
+        "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\12_generation_compare.md",
+        "chunk_count": 1,
+        "avg_chars": 340.0,
+        "avg_tokens": 160.0,
+        "min_chars": 340,
+        "max_chars": 340,
+        "atomic_kept": 0,
+        "notes": [
+          "分隔符优先级 14 级，目标 512 字符"
+        ]
+      }
+    ],
+    "load_report": {
+      "total": 12,
+      "succeeded": 12,
+      "failed": 0,
+      "skipped": 0,
+      "elapsed_ms": 10.22,
+      "files": [
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\01_vit.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 2.13,
+          "pages": 0,
+          "char_count": 564,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\02_swin.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.35,
+          "pages": 0,
+          "char_count": 463,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\03_detr.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.32,
+          "pages": 0,
+          "char_count": 509,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\04_dino.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.26,
+          "pages": 0,
+          "char_count": 387,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\05_clip.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.29,
+          "pages": 0,
+          "char_count": 421,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\06_mae.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.27,
+          "pages": 0,
+          "char_count": 400,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\07_ddpm_ddim.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.27,
+          "pages": 0,
+          "char_count": 431,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\08_swin_detection.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.26,
+          "pages": 0,
+          "char_count": 413,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\09_metrics.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.25,
+          "pages": 0,
+          "char_count": 388,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\10_selfsup_compare.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.27,
+          "pages": 0,
+          "char_count": 404,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\11_patch_and_resolution.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.28,
+          "pages": 0,
+          "char_count": 366,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\AppData\\Local\\Temp\\gpu_verify_5srmm_im\\raw\\12_generation_compare.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.25,
+          "pages": 0,
+          "char_count": 340,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        }
+      ]
+    }
+  },
+  "semantic_probe": {
+    "passed": 2,
+    "total": 4
+  },
+  "retrieval_metrics": [
+    {
+      "label": "① 纯向量检索",
+      "queries": 17,
+      "hit@5": 1.0,
+      "mrr": 0.8794,
+      "recall@5": 0.866,
+      "precision@5": 0.2941,
+      "ndcg@5": 0.0,
+      "avg_latency_ms": 12.5
+    },
+    {
+      "label": "② 混合检索（向量 + BM25 + RRF）",
+      "queries": 17,
+      "hit@5": 1.0,
+      "mrr": 0.9314,
+      "recall@5": 0.9028,
+      "precision@5": 0.3176,
+      "ndcg@5": 0.0,
+      "avg_latency_ms": 14.3
+    },
+    {
+      "label": "③ 混合检索 + Rerank",
+      "queries": 17,
+      "hit@5": 1.0,
+      "mrr": 1.0,
+      "recall@5": 0.9248,
+      "precision@5": 0.3176,
+      "ndcg@5": 0.0,
+      "avg_latency_ms": 115.5
+    }
+  ]
+}

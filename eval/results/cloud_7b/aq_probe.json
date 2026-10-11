@@ -1,0 +1,184 @@
+{
+  "direction": "Transformer 在计算机视觉中的应用",
+  "config": {
+    "generator": {
+      "name": "ollama:qwen2.5:1.5b",
+      "available": true
+    },
+    "judge": {
+      "name": "ollama:qwen2.5:1.5b",
+      "available": true
+    },
+    "embedder": {
+      "name": "BAAI/bge-large-zh-v1.5",
+      "dimension": 1024,
+      "is_semantic": true,
+      "backend": "transformers",
+      "device": "cuda",
+      "fp16": true,
+      "pooling": "cls",
+      "batch_size": 16,
+      "max_length": 512
+    },
+    "preset": "hybrid_rerank",
+    "chunk_size": 512,
+    "top_k": 20,
+    "top_n": 5,
+    "device": {
+      "device": "cuda",
+      "torch": "2.6.0+cu124",
+      "cuda": "12.4",
+      "gpu": "NVIDIA GeForce RTX 3050 4GB Laptop GPU",
+      "vram_gb": 4.0,
+      "transformers": "5.9.0",
+      "sentence_transformers": false,
+      "hf_endpoint": "https://hf-mirror.com",
+      "compute_capability": "8.6"
+    }
+  },
+  "methodology_note": "正确性/完整性由 LLM-as-judge 打分。已知偏差：偏好长答案、同模型家族存在自我偏好、分数尺度不稳定。最终报告须说明评分方式，并以人工评分为准。",
+  "summary": {
+    "questions": 3,
+    "scored": 3,
+    "correctness_mean": 5.0,
+    "completeness_mean": 5.0,
+    "avg_latency_ms": 1916.0,
+    "avg_tokens": 1953.3,
+    "avg_top_score": 0.9992,
+    "suspicious_citations": 0,
+    "invalid_citations": 0,
+    "degraded": 0,
+    "by_type": {
+      "事实性": {
+        "n": 3,
+        "correctness": 5.0,
+        "completeness": 5.0
+      }
+    }
+  },
+  "records": [
+    {
+      "index": 1,
+      "type": "事实性",
+      "question": "基于深度学习的水果多目标跟踪算法综述是谁完成的，发表在哪个期刊？",
+      "reference": "该综述由涂淑琴、张琦、毛亮、郭云峰完成，网络首发于《计算机工程与应用》。",
+      "answer": "该综述由涂淑琴、张琦、毛亮和郭云峰完成，发表在《计算机工程与应用》期刊。",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 2 页；[2] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 1 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "完全正确且覆盖了参考答案的要点。",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"完全正确且覆盖了参考答案的要点。\"}",
+        "judge_tokens": 540
+      },
+      "citations": {
+        "citations": 2,
+        "cited": 0,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 0,
+        "coverage": 0.0
+      },
+      "metrics": {
+        "retrieval_ms": 451.01209997665137,
+        "generation_ms": 869.4172999821603,
+        "total_ms": 1320.4293999588117,
+        "prompt_tokens": 1693,
+        "completion_tokens": 30,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:1.5b",
+        "top_score": 0.9995307922363281,
+        "hit_count": 5,
+        "total_tokens": 1723
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 3 条低相关或同页重复的来源（相似度下限 0.05）。"
+      ],
+      "elapsed_seconds": 1.33
+    },
+    {
+      "index": 2,
+      "type": "事实性",
+      "question": "水果多目标跟踪技术能够对哪些果品做持续检测、动态计数与身份保持？",
+      "reference": "能够在视频序列中对苹果、柑橘、猕猴桃、葡萄等多种类球形果品进行持续检测、动态计数与身份保持。",
+      "answer": "基于深度学习的水果多目标跟踪技术能够对苹果、柑橘、猕猴桃、葡萄等多种类球形果品进行持续检测、动态计数与身份保持。这些技术已经成为智慧农业中产量估算、采摘机器人导航与果园巡检等任务的关键赋能技术。",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 2 页；[2] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 3 页；[5] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 4 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "答案准确且覆盖了所有要点。",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"答案准确且覆盖了所有要点。\"}",
+        "judge_tokens": 697
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 0,
+        "invalid": 0,
+        "uncited": 3,
+        "suspicious": 0,
+        "coverage": 0.0
+      },
+      "metrics": {
+        "retrieval_ms": 357.60270000901073,
+        "generation_ms": 1366.3827000418678,
+        "total_ms": 1723.9854000508785,
+        "prompt_tokens": 1960,
+        "completion_tokens": 61,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:1.5b",
+        "top_score": 0.9999611377716064,
+        "hit_count": 5,
+        "total_tokens": 2021
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。"
+      ],
+      "elapsed_seconds": 1.73
+    },
+    {
+      "index": 3,
+      "type": "事实性",
+      "question": "水果多目标跟踪在智慧农业中支撑了哪些任务？",
+      "reference": "已成为智慧农业中产量估算、采摘机器人导航与果园巡检等任务的关键赋能技术。",
+      "answer": "水果多目标跟踪在智慧农业中支撑了以下任务：\n\n1. **果园精准产量预估**：通过持续检测和计数，帮助种植者准确估算果园的果实产量。\n2. **采摘机器人导航与果园巡检**：提供果园中的实时定位和识别信息，辅助采摘机器人导航和果园巡检。\n3. **农业管理的科学化决策**：通过实时的果实计数和识别，为农业管理提供关键数据支持，促进科学决策。\n\n这些任务依赖于水果多目标跟踪技术的有效应用，特别是在果园环境下的精准检测、动态计数与身份保持等方面。",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 2 页；[3] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 3 页；[4] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 20 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "答案准确且覆盖了所有参考答案要点。",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"答案准确且覆盖了所有参考答案要点。\"}",
+        "judge_tokens": 793
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 0,
+        "invalid": 0,
+        "uncited": 3,
+        "suspicious": 0,
+        "coverage": 0.0
+      },
+      "metrics": {
+        "retrieval_ms": 335.4057000251487,
+        "generation_ms": 2368.2992999674752,
+        "total_ms": 2703.704999992624,
+        "prompt_tokens": 1986,
+        "completion_tokens": 130,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:1.5b",
+        "top_score": 0.9981827735900879,
+        "hit_count": 5,
+        "total_tokens": 2116
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。"
+      ],
+      "elapsed_seconds": 2.71
+    }
+  ]
+}

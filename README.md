@@ -18,10 +18,15 @@
 ## 二、目录结构
 
 ```text
-code/                              # 本仓库（交付物 1）：能跑起来的源码 + 依赖 + README
+code/                              # 本仓库（交付物 1）：能跑起来的源码 + 评测 + 依赖 + README
 ├── README.md                      # 项目总览（本文件，唯一 README）
 ├── requirements.txt               # Python 依赖
 ├── .gitignore / .gitattributes
+├── eval/                          # 模块五 · 评测与交付（见 eval/README.md）
+│   ├── dataset/                   #   58 条问答对（含人工复核的 gold_ids）+ 语料清单
+│   ├── scripts/                   #   评测脚本：检索/Embedding/生成/Agent/答案质量/并发/图表
+│   ├── results/                   #   评测结果：JSON / Markdown / 人工评分表 / 4 张图表
+│   └── bad_cases/                 #   Bad Case 分析报告
 └── src/                           # 全部源码（模块一~四）
     ├── config.py                  #   全局配置：模型、检索参数、阈值、数据目录解析
     ├── models.py                  #   跨模块统一数据结构（Document/Chunk/Citation/RagAnswer…）
@@ -70,11 +75,11 @@ code/                              # 本仓库（交付物 1）：能跑起来�
         └── components/            #     chat.py 流式对话 / sidebar.py 文档管理+健康 / trace.py 轨迹树
 ```
 
-> **仓库边界**：本仓库只装"能跑起来的源码 + 依赖 + 本文档"。完整交付包中 `code/`
-> 与 `deploy/`（Docker 一键部署）及各交付文档（评测报告 / 技术设计文档 / 使用手册 /
-> 演示 PPT / 架构图 / 界面截图）同级摆放；可执行脚本（`scripts/`）、评测集与结果
-> （`eval/`）、测试用例（`tests/`）与语料产物（`data/`）也在完整包内、不在本仓库。
-> 因此 `git clone` 本仓库可直接读代码、建索引、起服务，但跑测试与评测脚本需要完整交付包。
+> **仓库边界**：本仓库装"能跑起来的源码 + 模块五评测 + 依赖 + 本文档"。
+> 完整交付包中 `code/` 与 `deploy/`（Docker 一键部署）及各交付文档（评测报告 /
+> 技术设计文档 / 使用手册 / 演示 PPT / 架构图 / 界面截图）同级摆放；一键验证与
+> 建索引等运维脚本（`scripts/`）、测试用例（`tests/`）与语料产物（`data/`）在完整包内、
+> 不在本仓库。因此 `git clone` 本仓库即可读代码、建索引、起服务，并复现模块五的评测。
 
 ## 三、快速开始
 
@@ -142,7 +147,7 @@ print(embedder.is_semantic, embedder.dimension)      # 语义后端为 True，�
 
 | 序号 | 交付物 | 对应位置 | 验证方式 |
 | --- | --- | --- | --- |
-| 1 | 完整代码仓库 | 本仓库 `code/`（`src/` + `README.md` + `requirements.txt`）；`scripts/`、`eval/`、`tests/`、`deploy/` 随完整交付包提供 | `git log --oneline`；测试与验证结果见《系统评测报告》 |
+| 1 | 完整代码仓库 | 本仓库 `code/`（`src/` + `eval/` + `README.md` + `requirements.txt`）；`scripts/`、`tests/`、`deploy/` 随完整交付包提供 | `git log --oneline`；测试与验证结果见《系统评测报告》 |
 | 2 | 系统评测报告 | 包根 `系统评测报告.md`、`eval/results/`（4 张图表） | 第 3 节检索三档 + 图表；第 4 节 Agent 指标；第 7 节 Bad Case 四类 |
 | 3 | 技术设计文档 | 包根 `技术设计文档.md`、`架构图.png/.svg` | 架构图、模块接口、配置参数表 |
 | 4 | 演示 PPT | 包根 `演示PPT.pptx`（14 页） | 含背景 / 技术架构 / 功能演示 / 踩坑记录 / 优化对比 |
@@ -419,9 +424,10 @@ indexer, stats = build_index(["data/raw"], store_directory="data/vectorstore",
 
 ### 9.3 交付验证结果
 
+模块五的评测脚本与结果就在本仓库的 `eval/` 下（结构与复现命令见 `eval/README.md`）；
 完整交付包内另备 `scripts/`（一键全量验证 29 项、三条链路自检、Docker 一致性）与
-`eval/`（检索 / Agent / 答案质量 / 并发评测脚本与结果），实测结论为
-**29/29 全部通过**、**448 项测试通过 / 0 失败**，详细数据见《系统评测报告》。
+`tests/`。实测结论为 **29/29 全部通过**、**448 项测试通过 / 0 失败**，
+检索 Hit@5 0.9828 / MRR 0.8920、Agent 工具选择准确率 94.12%，详细数据见《系统评测报告》。
 
 ## 十、实测能力数据（当前语料：15 篇 CNKI 期刊论文）
 
@@ -475,6 +481,7 @@ git push
 
 - 远程仓库：<https://gitee.com/aba666aba/production-internship.git>
 - 默认分支：`master`
-- 跟踪范围：`src/`（59 个文件）+ `README.md` + `requirements.txt` + `.gitignore` / `.gitattributes`
+- 跟踪范围：`src/`（59）+ `eval/`（评测集 / 脚本 / 结果 / Bad Case）+ `README.md`
+  + `eval/README.md` + `requirements.txt` + `.gitignore` / `.gitattributes`
 - 忽略规则：[`.gitignore`](.gitignore) —— 语料 PDF、向量库、语义缓存、日志与运行产物均不入库
   （第三方版权材料不上公开仓库；这些内容都可由语料重新生成）

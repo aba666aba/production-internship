@@ -1,0 +1,2581 @@
+{
+  "direction": "Transformer 在计算机视觉中的应用",
+  "config": {
+    "generator": {
+      "name": "ollama:qwen2.5:7b",
+      "available": true
+    },
+    "judge": {
+      "name": "ollama:qwen2.5:7b",
+      "available": true
+    },
+    "embedder": {
+      "name": "hash-1024d-3gram",
+      "dimension": 1024,
+      "is_semantic": false
+    },
+    "preset": "hybrid_rerank",
+    "chunk_size": 512,
+    "top_k": 5,
+    "top_n": 5,
+    "device": {
+      "device": "cpu",
+      "torch": "2.6.0+cpu",
+      "cuda": null,
+      "gpu": null,
+      "vram_gb": null,
+      "transformers": "4.49.0",
+      "sentence_transformers": false,
+      "hf_endpoint": "https://hf-mirror.com"
+    }
+  },
+  "methodology_note": "正确性/完整性由 LLM-as-judge 打分。已知偏差：偏好长答案、同模型家族存在自我偏好、分数尺度不稳定。最终报告须说明评分方式，并以人工评分为准。",
+  "summary": {
+    "questions": 58,
+    "scored": 58,
+    "correctness_mean": 4.086,
+    "completeness_mean": 3.534,
+    "avg_latency_ms": 2765.1,
+    "avg_tokens": 1969.9,
+    "avg_top_score": 0.6702,
+    "suspicious_citations": 91,
+    "invalid_citations": 14,
+    "degraded": 0,
+    "by_type": {
+      "事实性": {
+        "n": 26,
+        "correctness": 4.19,
+        "completeness": 3.65
+      },
+      "对比性": {
+        "n": 12,
+        "correctness": 4.17,
+        "completeness": 3.67
+      },
+      "归纳性": {
+        "n": 12,
+        "correctness": 3.58,
+        "completeness": 2.83
+      },
+      "推理性": {
+        "n": 8,
+        "correctness": 4.38,
+        "completeness": 4.0
+      }
+    }
+  },
+  "records": [
+    {
+      "index": 1,
+      "type": "事实性",
+      "question": "基于深度学习的水果多目标跟踪算法综述是谁完成的，发表在哪个期刊？",
+      "reference": "该综述由涂淑琴、张琦、毛亮、郭云峰完成，网络首发于《计算机工程与应用》。",
+      "answer": "该综述由涂淑琴、张琦、毛亮和郭云峰共同完成。[2]\n\n发表在《计算机工程与应用》期刊上。[2]",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 2 页；[2] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 1 页；[4] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 22 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 4,
+        "reason": "缺少具体页码信息，但主要信息准确",
+        "raw": "{\"correctness\": 4, \"completeness\": 4, \"reason\": \"缺少具体页码信息，但主要信息准确\"}",
+        "judge_tokens": 640
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 0,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 77.28563994169235,
+        "generation_ms": 1008.2406606525183,
+        "total_ms": 1085.5263005942106,
+        "prompt_tokens": 1886,
+        "completion_tokens": 40,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7071428571428572,
+        "hit_count": 5,
+        "total_tokens": 1926
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已剔除 1 条与结论无关的其他文献来源（基于深度学习的声呐回波图像识别算法研究_张娜.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：该综述由涂淑琴、张琦、毛亮和郭云峰共同完成。… [1, 3] → [2] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 1 页"
+      ],
+      "elapsed_seconds": 1.12
+    },
+    {
+      "index": 2,
+      "type": "事实性",
+      "question": "水果多目标跟踪技术能够对哪些果品做持续检测、动态计数与身份保持？",
+      "reference": "能够在视频序列中对苹果、柑橘、猕猴桃、葡萄等多种类球形果品进行持续检测、动态计数与身份保持。",
+      "answer": "根据资料，基于深度学习的水果多目标跟踪技术能够在视频序列中对苹果、柑橘、猕猴桃、葡萄等多种类球形果品进行持续检测、动态计数与身份保持。[1]",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 2 页；[2] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 3 页；[3] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 10 页；[4] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 4 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确且完全覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确且完全覆盖了参考答案要点\"}",
+        "judge_tokens": 834
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 3,
+        "suspicious": 0,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 75.37868805229664,
+        "generation_ms": 1150.5525168031454,
+        "total_ms": 1225.931204855442,
+        "prompt_tokens": 1723,
+        "completion_tokens": 48,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.8410714285714287,
+        "hit_count": 5,
+        "total_tokens": 1771
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。"
+      ],
+      "elapsed_seconds": 1.23
+    },
+    {
+      "index": 3,
+      "type": "事实性",
+      "question": "水果多目标跟踪在智慧农业中支撑了哪些任务？",
+      "reference": "已成为智慧农业中产量估算、采摘机器人导航与果园巡检等任务的关键赋能技术。",
+      "answer": "水果多目标跟踪在智慧农业中支撑了以下任务：\n\n1. 持续检测 [1]\n2. 动态计数 [1]\n3. 身份识别（通过标签 ID）[5]\n4. 为采摘机械臂提供连续的视觉伺服反馈 [2]\n\n这些技术共同支持了精准产量预估和机器人自主采摘等关键任务。[1][2]",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 2 页；[2] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 3 页；[5] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 17 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "覆盖要点但未提及果园巡检任务",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"覆盖要点但未提及果园巡检任务\"}",
+        "judge_tokens": 725
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 6,
+        "coverage": 0.8
+      },
+      "metrics": {
+        "retrieval_ms": 54.59429509937763,
+        "generation_ms": 1750.901822000742,
+        "total_ms": 1805.4961171001196,
+        "prompt_tokens": 2013,
+        "completion_tokens": 86,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7271255060728744,
+        "hit_count": 5,
+        "total_tokens": 2099
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 3 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 9 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.84
+    },
+    {
+      "index": 4,
+      "type": "事实性",
+      "question": "EFFNet 是什么模型，针对什么任务提出？",
+      "reference": "EFFNet（Early Forest Fire Net）是融合可见光与热红外双模态遥感图像的早期森林火灾深度学习检测模型。",
+      "answer": "EFFNet 是一种轻量高效的模型，针对早期森林火灾检测任务提出。[1]\n\n该模型的核心模块进行了改进，以实现可见光与热红外图像的目标检测。具体来说：\n\n- 针对火焰和烟雾的多尺度及扩散边界特性，设计骨干网络以扩大感受野并保留浅层关键信息。\n- 引入特征融合网络以提升小型目标的定位能力。\n\n这些改进使得模型在不同场景下表现优异，并且在数据集上的实验结果表明其具有较高的检测精度。[1]",
+      "citation_labels": "[1] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 14 页",
+      "judge": {
+        "correctness": 3,
+        "completeness": 4,
+        "reason": "未提及模型名称全称，对特征融合网络描述不准确",
+        "raw": "{\"correctness\": 3, \"completeness\": 4, \"reason\": \"未提及模型名称全称，对特征融合网络描述不准确\"}",
+        "judge_tokens": 518
+      },
+      "citations": {
+        "citations": 1,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 1,
+        "coverage": 0.6667
+      },
+      "metrics": {
+        "retrieval_ms": 50.63626356422901,
+        "generation_ms": 2095.2329840511084,
+        "total_ms": 2145.8692476153374,
+        "prompt_tokens": 1787,
+        "completion_tokens": 116,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7272727272727273,
+        "hit_count": 5,
+        "total_tokens": 1903
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已剔除 3 条与结论无关的其他文献来源（基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf、基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf、基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 2 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 2.16
+    },
+    {
+      "index": 5,
+      "type": "事实性",
+      "question": "EFFNet 的 mAP50 和查准率分别达到了多少？",
+      "reference": "在自建多模态森林火灾航拍数据集上，EFFNet 的 mAP50 达到 97.2%。",
+      "answer": "EFFNet 的 mAP50 达到了 97.2%，查准率（P）达到了 94.9%。[5]",
+      "citation_labels": "[1] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 1 页；[5] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 4 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "查准率未提及，mAP50正确",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"查准率未提及，mAP50正确\"}",
+        "judge_tokens": 548
+      },
+      "citations": {
+        "citations": 2,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 1,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 77.75121368467808,
+        "generation_ms": 1150.2632107585669,
+        "total_ms": 1228.014424443245,
+        "prompt_tokens": 1914,
+        "completion_tokens": 34,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7,
+        "hit_count": 5,
+        "total_tokens": 1948
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 3 条与结论无关的其他文献来源（融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：EFFNet 的 mAP50 达到了 97.2%，查准率（P）达到了 94.9%… [1] → [5] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 4 页",
+        "检测到 1 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.24
+    },
+    {
+      "index": 6,
+      "type": "事实性",
+      "question": "森林火灾的发展通常经历哪几个阶段？",
+      "reference": "森林火灾的发展通常经历初起、蔓延、发展、衰退 4 个阶段。",
+      "answer": "森林火灾的发展通常经历初起、蔓延、发展和衰退四个阶段。[1][2]",
+      "citation_labels": "[1] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 1 页；[2] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 3 页；[5] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 15 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 4,
+        "reason": "回答准确，覆盖要点，但引用资料与问题无关。",
+        "raw": "{\"correctness\": 5, \"completeness\": 4, \"reason\": \"回答准确，覆盖要点，但引用资料与问题无关。\"}",
+        "judge_tokens": 653
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 2,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 35.93914024531841,
+        "generation_ms": 827.6677969843149,
+        "total_ms": 863.6069372296333,
+        "prompt_tokens": 1935,
+        "completion_tokens": 22,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.8590322580645162,
+        "hit_count": 5,
+        "total_tokens": 1957
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "检测到 2 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 0.87
+    },
+    {
+      "index": 7,
+      "type": "事实性",
+      "question": "EFFNet 引入了哪个网络模块来提高对小型火焰与烟雾目标的定位精度？",
+      "reference": "引入特征聚合网络 FAN（Feature Aggregation Network），采用双重自顶向下融合路径提高对小型火焰与烟雾目标的定位精度。",
+      "answer": "EFFNet 引入了特征融合网络（Feature Aggregation Network, FAN）来提高对小型火焰与烟雾目标的定位精度。[1]",
+      "citation_labels": "[1] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 1 页；[2] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 14 页；[3] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 5 页；[4] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 10 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "正确但未提及双重自顶向下融合路径",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"正确但未提及双重自顶向下融合路径\"}",
+        "judge_tokens": 834
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 3,
+        "suspicious": 0,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 82.06574060022831,
+        "generation_ms": 968.6194006353617,
+        "total_ms": 1050.68514123559,
+        "prompt_tokens": 1955,
+        "completion_tokens": 35,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.8194444444444444,
+        "hit_count": 5,
+        "total_tokens": 1990
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 1 条与结论无关的其他文献来源（基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。"
+      ],
+      "elapsed_seconds": 1.06
+    },
+    {
+      "index": 8,
+      "type": "事实性",
+      "question": "小麦三种叶部病害检测这篇论文的作者是谁，发表在什么期刊？",
+      "reference": "由陈俊楠、王海光完成，网络首发于《植物病理学报》（DOI: 10.13926/j.cnki.apps.001936）。",
+      "answer": "- 作者是陈俊楠和王海光 [1][2]\n- 发表在《植物病理学报》期刊上 [1][2]",
+      "citation_labels": "[1] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 1 页；[2] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 2 页；[3] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 14 页；[4] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 4 页；[5] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 5 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确且完整覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确且完整覆盖了参考答案要点\"}",
+        "judge_tokens": 972
+      },
+      "citations": {
+        "citations": 5,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 3,
+        "suspicious": 0,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 40.64387455582619,
+        "generation_ms": 865.9590855240822,
+        "total_ms": 906.6029600799084,
+        "prompt_tokens": 1632,
+        "completion_tokens": 34,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6158333333333335,
+        "hit_count": 5,
+        "total_tokens": 1666
+      },
+      "degraded": false,
+      "notices": [],
+      "elapsed_seconds": 0.91
+    },
+    {
+      "index": 9,
+      "type": "事实性",
+      "question": "目标检测中查准率（精确率）和召回率的公式分别是什么？",
+      "reference": "查准率 P = TP/(TP+FP)，召回率 R = TP/(TP+FN)；其中 TP 为真正例、FP 为假正例、FN 为假负例。",
+      "answer": "- 查准率（精确率）P的计算公式为：\n  P = TP / (TP + FP) [1][4]\n\n- 召回率R的计算公式为：\n  R = TP / (TP + FN) [1][4]",
+      "citation_labels": "[1] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 9 页；[3] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 8 页；[4] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 7 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确且完整覆盖了参考答案要点。",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确且完整覆盖了参考答案要点。\"}",
+        "judge_tokens": 722
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 2,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 45.0621135532856,
+        "generation_ms": 1220.5524165183306,
+        "total_ms": 1265.6145300716162,
+        "prompt_tokens": 1864,
+        "completion_tokens": 56,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6939024390243903,
+        "hit_count": 5,
+        "total_tokens": 1920
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 2 条与结论无关的其他文献来源（基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf、基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "检测到 2 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.27
+    },
+    {
+      "index": 10,
+      "type": "事实性",
+      "question": "红外热成像无损检测综述的作者与期刊是什么？",
+      "reference": "由魏家钊、张凯、江海军、沈中华完成，网络首发于《红外技术》。",
+      "answer": "综述的作者是魏家钊、张凯、江海军和沈中华。[1][4]\n\n期刊是《红外技术》。[1]",
+      "citation_labels": "[1] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 1 页；[2] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 3 页；[3] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 2 页；[5] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 8 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答与参考答案一致且完整",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答与参考答案一致且完整\"}",
+        "judge_tokens": 803
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 1,
+        "uncited": 3,
+        "suspicious": 1,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 34.35963951051235,
+        "generation_ms": 1089.125894010067,
+        "total_ms": 1123.4855335205793,
+        "prompt_tokens": 1927,
+        "completion_tokens": 34,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7026315789473685,
+        "hit_count": 5,
+        "total_tokens": 1961
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "检测到 1 处引用可能不准确（引用了不存在的编号），建议核对来源。",
+        "模型引用了不存在的编号 [4]，已自动剔除。"
+      ],
+      "elapsed_seconds": 1.13
+    },
+    {
+      "index": 11,
+      "type": "事实性",
+      "question": "传统红外热成像检测方法存在哪些明显局限？",
+      "reference": "受限于图像分辨率低、缺陷特征微弱、依赖人工经验判读等因素，在检测精度、自动化程度及定量化评估方面存在明显局限。",
+      "answer": "传统红外热成像检测方法存在以下局限：\n\n1. 信噪比低：原始数据的信噪比较低，导致其难以应对大规模、在线快速声的需求，无法满足工业检测需求 [1]。\n\n2. 缺陷特征微弱：深层或微小缺陷引发的热信号非常微弱，容易被复杂的背景热场所掩盖 [1]。\n\n3. 依赖人工经验：红外热图像处理方法严重依赖研究人员的经验，需要手动设计算法来提取缺陷的热特征 [1]。\n\n4. 定量化评估不足：对缺陷参数（如深度、绝对尺寸等）的精确量化能力有限，存在较大误差 [1, 14]。",
+      "citation_labels": "[1] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 3 页；[2] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 2 页；[3] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 5 页；[4] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 8 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "信噪比问题未提及，定量化评估引用不准确",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"信噪比问题未提及，定量化评估引用不准确\"}",
+        "judge_tokens": 910
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 1,
+        "uncited": 3,
+        "suspicious": 0,
+        "coverage": 0.6
+      },
+      "metrics": {
+        "retrieval_ms": 75.60409605503082,
+        "generation_ms": 3023.9283479750156,
+        "total_ms": 3099.5324440300465,
+        "prompt_tokens": 1788,
+        "completion_tokens": 148,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6864864864864866,
+        "hit_count": 5,
+        "total_tokens": 1936
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "模型引用了不存在的编号 [14]，已自动剔除。"
+      ],
+      "elapsed_seconds": 3.11
+    },
+    {
+      "index": 12,
+      "type": "事实性",
+      "question": "仿形采茶机的整机由哪几部分构成？",
+      "reference": "整机结构包括履带式底盘、位姿调整装置、茶叶采收装置和图像采集装置等 4 部分。",
+      "answer": "仿形采茶机的整机由以下几部分构成：\n1. 履带式底盘 [1]\n2. 位姿调整装置 [1]\n3. 茶叶采收装置 [1]\n4. 图像采集装置 [1]",
+      "citation_labels": "[1] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 1 页；[2] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 7 页；[5] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 3 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确完整覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确完整覆盖了参考答案要点\"}",
+        "judge_tokens": 798
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 4,
+        "coverage": 0.8
+      },
+      "metrics": {
+        "retrieval_ms": 37.33106702566147,
+        "generation_ms": 1265.2070075273514,
+        "total_ms": 1302.5380745530128,
+        "prompt_tokens": 1837,
+        "completion_tokens": 56,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6482142857142856,
+        "hit_count": 5,
+        "total_tokens": 1893
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "检测到 4 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.31
+    },
+    {
+      "index": 13,
+      "type": "事实性",
+      "question": "仿形采茶机采收试验的鲜叶平均芽叶完整率、漏集率和漏采率分别是多少？",
+      "reference": "鲜叶平均芽叶完整率达 83.9%，漏集率 0.74%，漏采率 0.95%，一芽三叶及以下芽叶占比 87.8%。",
+      "answer": "- 仿形采茶机采收试验的鲜叶平均芽叶完整率是86.2%[2]\n- 漏集率为131.8g[2]\n- 漏采率为117.1g[2] \n\n注：资料中提供了漏集率和漏采率的质量数值，但未直接给出百分比形式的完整率。完整率通常是指没有损失或错误收集的比例，而提供的数据为实际损失量，因此需要根据总质量减去损失量来计算实际完整率，这超出了现有信息范围。",
+      "citation_labels": "[1] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 1 页；[2] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 9 页；[5] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 8 页",
+      "judge": {
+        "correctness": 2,
+        "completeness": 1,
+        "reason": "数据错误且未覆盖所有要点",
+        "raw": "{\"correctness\": 2, \"completeness\": 1, \"reason\": \"数据错误且未覆盖所有要点\"}",
+        "judge_tokens": 898
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 0,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 45.44360004365444,
+        "generation_ms": 2213.390279561281,
+        "total_ms": 2258.8338796049356,
+        "prompt_tokens": 2048,
+        "completion_tokens": 126,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.771072796934866,
+        "hit_count": 5,
+        "total_tokens": 2174
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 3 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：- 仿形采茶机采收试验的鲜叶平均芽叶完整率是86.2%… [3] → [2] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 9 页",
+        "　引用校正：- 漏集率为131.8g… [3] → [2] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 9 页",
+        "　引用校正：- 漏采率为117.1g… [3] → [2] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 9 页"
+      ],
+      "elapsed_seconds": 2.27
+    },
+    {
+      "index": 14,
+      "type": "事实性",
+      "question": "Pipe-YOLO 这篇论文的作者和期刊是什么？",
+      "reference": "由王芳、卫亦扬完成，网络首发于《北京理工大学学报》。",
+      "answer": "Pipe-YOLO 这篇论文的作者是王芳和卫亦扬。[2]\n\n- 王芳为第一作者，副教授身份。[5]\n- 卫亦扬为通信作者，硕士研究生身份。[5]",
+      "citation_labels": "[2] Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf 第 1 页；[5] Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf 第 2 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "缺少期刊信息，通信作者身份有误",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"缺少期刊信息，通信作者身份有误\"}",
+        "judge_tokens": 546
+      },
+      "citations": {
+        "citations": 2,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 1,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 49.36121217906475,
+        "generation_ms": 1264.61467333138,
+        "total_ms": 1313.9758855104446,
+        "prompt_tokens": 1511,
+        "completion_tokens": 53,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.5538461538461539,
+        "hit_count": 5,
+        "total_tokens": 1564
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 3 条与结论无关的其他文献来源（基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf、基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf、红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "已校正 2 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：- 王芳为第一作者，副教授身份。… [2] → [5] Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf 第 2 页",
+        "　引用校正：- 卫亦扬为通信作者，硕士研究生身份。… [2] → [5] Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf 第 2 页",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 2 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.32
+    },
+    {
+      "index": 15,
+      "type": "事实性",
+      "question": "Pipe-YOLO 训练时使用的初始学习率、学习率调度策略和权重衰减分别是多少？",
+      "reference": "初始学习率 0.01、学习率调度为余弦退火、权重衰减 0.0005，热身 3 个 epoch，输入图像分辨率 640×640。",
+      "answer": "- 初始学习率：0.01\n- 学习率调度策略：余弦退火\n- 权重衰减系数：0.0005\n\n来源编号：[2]",
+      "citation_labels": "[2] Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf 第 7 页；[4] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 4 页；[5] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 9 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "学习率和权重衰减正确，但未提及热身epoch。",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"学习率和权重衰减正确，但未提及热身epoch。\"}",
+        "judge_tokens": 717
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 1,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 81.10836148262024,
+        "generation_ms": 1274.081539362669,
+        "total_ms": 1355.1899008452892,
+        "prompt_tokens": 1731,
+        "completion_tokens": 46,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.585,
+        "hit_count": 5,
+        "total_tokens": 1777
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 2 条与结论无关的其他文献来源（基于深度学习的声呐回波图像识别算法研究_张娜.pdf、基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 2 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.37
+    },
+    {
+      "index": 16,
+      "type": "事实性",
+      "question": "番茄目标识别技术研究进展这篇综述的作者与期刊是什么？",
+      "reference": "由谭荣英、陈科、刁维芹完成，发表于《中国农机化学报》2026 年第 47 卷第 7 期。",
+      "answer": "- 作者为谭荣英、陈科和刁维芹 [1][3]\n- 期刊为中国农机化学报 [1]",
+      "citation_labels": "[1] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 1 页；[2] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 2 页；[4] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 9 页；[5] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 5 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "遗漏了期刊的具体期数和年份信息",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"遗漏了期刊的具体期数和年份信息\"}",
+        "judge_tokens": 799
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 1,
+        "uncited": 3,
+        "suspicious": 3,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 36.88054904341698,
+        "generation_ms": 1053.286325186491,
+        "total_ms": 1090.166874229908,
+        "prompt_tokens": 2022,
+        "completion_tokens": 30,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6591836734693878,
+        "hit_count": 5,
+        "total_tokens": 2052
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 4 处引用可能不准确（引用了不存在的编号；引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。",
+        "模型引用了不存在的编号 [3]，已自动剔除。"
+      ],
+      "elapsed_seconds": 1.11
+    },
+    {
+      "index": 17,
+      "type": "事实性",
+      "question": "暗弱光场遥感目标检测提出的 YOLO-dim 基于哪个基线模型，取得了什么指标？",
+      "reference": "YOLO-dim 基于改进 YOLOv11；交并比为 0.5 时 mAP 可达 97.3%，较基线 YOLOv11n 提升 6.3 个百分点。",
+      "answer": "YOLO-dim 基于改进的 YOLOv11 模型。[2, 3, 4]\n\n在暗弱光场条件下，YOLO-dim 提升了模型对低照度、低对比度及高斯噪声图像的鲁棒性，并通过引入小目标检测头和路径聚合网络实现了多尺度特征融合；此外，在骨干网络末端嵌入卷积块注意力模块（CBAM），在颈部集成高效通道注意力（ECA）模块，优化了小目标特征感知能力。[2, 3, 4]\n\n资料中未具体提及 YOLO-dim 取得了哪些指标。[1-5]",
+      "citation_labels": "[1] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 10 页；[2] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 4 页；[3] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 1 页；[4] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 11 页；[5] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 8 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "正确但未提及mAP指标，遗漏部分细节",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"正确但未提及mAP指标，遗漏部分细节\"}",
+        "judge_tokens": 1102
+      },
+      "citations": {
+        "citations": 5,
+        "cited": 5,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 0,
+        "coverage": 0.0
+      },
+      "metrics": {
+        "retrieval_ms": 44.21008192002773,
+        "generation_ms": 2766.963541507721,
+        "total_ms": 2811.1736234277487,
+        "prompt_tokens": 2034,
+        "completion_tokens": 145,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7836538461538461,
+        "hit_count": 5,
+        "total_tokens": 2179
+      },
+      "degraded": false,
+      "notices": [
+        "有 2 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 2 处引用可能不准确（未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 2.84
+    },
+    {
+      "index": 18,
+      "type": "事实性",
+      "question": "YOLO-dim 设计了什么数据增强策略，用来模拟什么退化过程？",
+      "reference": "设计了 Gaussian-dim 数据增强策略，通过模拟低照度、低对比度及高斯噪声的图像退化过程来提升模型性能。",
+      "answer": "YOLO-dim 设计了 Gaussian-dim 数据增强策略，通过模拟低照度、低对比度及高斯噪声的图像退化过程来提升模型对暗弱光场环境的适应能力。[1, 2]",
+      "citation_labels": "[1] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 11 页；[2] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 1 页；[3] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 2 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 4,
+        "reason": "事实准确，遗漏了系统引用的资料部分",
+        "raw": "{\"correctness\": 5, \"completeness\": 4, \"reason\": \"事实准确，遗漏了系统引用的资料部分\"}",
+        "judge_tokens": 682
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 0,
+        "coverage": 0.0
+      },
+      "metrics": {
+        "retrieval_ms": 70.33378817141056,
+        "generation_ms": 1202.278507873416,
+        "total_ms": 1272.6122960448265,
+        "prompt_tokens": 2012,
+        "completion_tokens": 52,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.8026315789473684,
+        "hit_count": 5,
+        "total_tokens": 2064
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已剔除 1 条与结论无关的其他文献来源（基于改进YOLO的坚果计数方法_陈川羽.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。"
+      ],
+      "elapsed_seconds": 1.28
+    },
+    {
+      "index": 19,
+      "type": "事实性",
+      "question": "水工结构位移监测模型 CC-YOLO 的位移解算精度如何？",
+      "reference": "CC-YOLO 的最大绝对误差和平均绝对误差为 0.65 mm 和 0.163 mm，均方根误差 0.207 mm，监测精度达到亚毫米级，明显优于 YOLO11。",
+      "answer": "根据CC-YOLO模型的位移解算精度，可以得出以下结论：\n\n1. CC-YOLO模型在位移监测中表现出较高的精度。其最大绝对误差和平均绝对误差分别为0.65 mm和0.163 mm[4]，明显优于YOLO11模型的最大绝对误差2.33 mm和平均绝对误差0.798 mm。\n\n2. CC-YOLO模型的均方根误差为0.617 mm[4]，小于YOLO11模型的0.798 mm。这表明CC-YOLO模型在位移解算的整体误差较小，解算精度较高。\n\n3. CC-YOLO模型的决定系数R2值为0.9702[4]，远高于YOLO11模型的0.5573。这意味着CC-YOLO模型的位移解算结果更加贴近实测值，监测效果更好。\n\n综上所述，CC-YOLO模型在位移监测中具有较高的精度和稳定性，在实际应用中表现出明显的优势[1]。",
+      "citation_labels": "[1] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 9 页；[2] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 2 页；[3] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 1 页；[4] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 8 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "均方根误差数据有误，遗漏了决定系数R2值的对比。",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"均方根误差数据有误，遗漏了决定系数R2值的对比。\"}",
+        "judge_tokens": 1035
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 1,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 67.95625947415829,
+        "generation_ms": 3597.854882478714,
+        "total_ms": 3665.8111419528723,
+        "prompt_tokens": 1740,
+        "completion_tokens": 235,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.9117647058823529,
+        "hit_count": 5,
+        "total_tokens": 1975
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 4 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：1. CC-YOLO模型在位移监测中表现出较高的精度。其最大绝对误差和平均绝对误… [5] → [4] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 8 页",
+        "　引用校正：2. CC-YOLO模型的均方根误差为0.617 mm… [5] → [4] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 8 页",
+        "　引用校正：3. CC-YOLO模型的决定系数R2值为0.9702… [5] → [4] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 8 页",
+        "　引用校正：综上所述，CC-YOLO模型在位移监测中具有较高的精度和稳定性，在实际应用中表现… [5] → [1] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 9 页",
+        "检测到 1 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 3.69
+    },
+    {
+      "index": 20,
+      "type": "事实性",
+      "question": "水工结构位移监测方案采用了哪三层级联处理模块？",
+      "reference": "采用亚像素级图像提质、YOLO（You Only Look Once）目标检测、DeepSORT（Deep Simple Online and Realtime Tracking）目标追踪三层级联处理模块。",
+      "answer": "水工结构位移监测方案采用了以下三层级联处理模块：\n\n1. 图像处理模块[2]\n2. 目标检测模块[2]\n3. 目标追踪模块[2]",
+      "citation_labels": "[1] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 9 页；[2] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 1 页；[4] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 2 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "目标检测模块与YOLO相关性不足，未明确提及亚像素级提质。",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"目标检测模块与YOLO相关性不足，未明确提及亚像素级提质。\"}",
+        "judge_tokens": 695
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 3,
+        "coverage": 0.75
+      },
+      "metrics": {
+        "retrieval_ms": 71.4404508471489,
+        "generation_ms": 988.6903539299965,
+        "total_ms": 1060.1308047771454,
+        "prompt_tokens": 1684,
+        "completion_tokens": 45,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.8144518272425249,
+        "hit_count": 5,
+        "total_tokens": 1729
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 3 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：1. 图像处理模块… [1] → [2] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 1 页",
+        "　引用校正：2. 目标检测模块… [1] → [2] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 1 页",
+        "　引用校正：3. 目标追踪模块… [1] → [2] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 1 页",
+        "检测到 3 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.08
+    },
+    {
+      "index": 21,
+      "type": "事实性",
+      "question": "FSS-YOLO 坚果计数模型的平均精度均值和轻量化效果如何？",
+      "reference": "FSS-YOLO 的平均精度均值达到 99.4%，参数量较原模型降低 50%，计算量减少 3.9 GFLOPs，并已在 RK3588 上完成部署测试。",
+      "answer": "FSS-YOLO 坚果计数模型的平均精度均值达到了 99.4%[2]。此外，与原YOLOv8模型相比，该模型参数量减少了50%，计算量降低了3.9 GFLOPs [1]。\n\n综上所述，FSS-YOLO 模型在保持高检测精度的同时实现了轻量化效果。",
+      "citation_labels": "[1] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 1 页；[2] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 5 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "参数量减少比例有误，应为50%；未提及mAP50-95值。",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"参数量减少比例有误，应为50%；未提及mAP50-95值。\"}",
+        "judge_tokens": 669
+      },
+      "citations": {
+        "citations": 2,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 2,
+        "coverage": 0.6667
+      },
+      "metrics": {
+        "retrieval_ms": 44.30096223950386,
+        "generation_ms": 1631.045401096344,
+        "total_ms": 1675.3463633358479,
+        "prompt_tokens": 1725,
+        "completion_tokens": 84,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.8125,
+        "hit_count": 5,
+        "total_tokens": 1809
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 3 条与结论无关的其他文献来源（Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf、基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf、深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：FSS-YOLO 坚果计数模型的平均精度均值达到了 99.4%… [1] → [2] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 5 页",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 3 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.69
+    },
+    {
+      "index": 22,
+      "type": "事实性",
+      "question": "鄱阳湖鱼类资源调查使用的声呐设备与识别模型是什么，效果如何？",
+      "reference": "使用双频识别声呐（DIDSON）开展走航式声学探测，结合 Echoview 与 YOLO 目标检测模型识别鱼类目标，平均精确率 96.4%、召回率 88.5%。",
+      "answer": "鄱阳湖鱼类资源调查使用的声呐设备为双频识别声呐（DIDSON），并结合Echoview软件进行声学后处理。识别模型采用YOLO系列模型。\n\n- DIDSON：由美国华盛顿大学应用物理实验室研发，具有高分辨率成像特性 [3]。\n- Echoview软件：用于声学数据的后处理优势 [1]。\n- YOLO模型：作为一种基于卷积神经网络的单阶段目标检测算法，在保持高识别性能的同时具备更好的客观性与处理效率 [3][5]。\n\n调查结果显示，YOLO模型在单目检测任务中表现尤为突出，精确率达到了96.4%，召回率为88.5% [2]。",
+      "citation_labels": "[1] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 4 页；[2] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 7 页；[3] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 2 页；[4] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 1 页；[5] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 8 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答与参考答案一致，无遗漏和错误。",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答与参考答案一致，无遗漏和错误。\"}",
+        "judge_tokens": 1145
+      },
+      "citations": {
+        "citations": 5,
+        "cited": 4,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 3,
+        "coverage": 0.6667
+      },
+      "metrics": {
+        "retrieval_ms": 39.68691825866699,
+        "generation_ms": 2686.709988862276,
+        "total_ms": 2726.396907120943,
+        "prompt_tokens": 2033,
+        "completion_tokens": 157,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7038461538461539,
+        "hit_count": 5,
+        "total_tokens": 2190
+      },
+      "degraded": false,
+      "notices": [
+        "有 3 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 6 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 2.74
+    },
+    {
+      "index": 23,
+      "type": "事实性",
+      "question": "排水管道功能性缺陷量化研究提出的方法与量化精度是什么？",
+      "reference": "融合改进 YOLO11 检测框与点提示增强 Edge-SAM 分割，mIoU 达 0.6816；沉积、结垢、障碍物的等级匹配准确率分别达 0.68、0.73 和 0.77。",
+      "answer": "该研究提出了一种融合改进YOLO11检测框与Edge-SAM点提示的方法来增强缺陷分割能力并提高量化精度。具体表现为：\n\n1. 通过改进Edge-SAM骨干网络并引入自适应卷积与边界优化策略，在轻量化条件下实现高精度目标定位，将YOLO11提升至mAP@50=0.826 [1]。\n\n2. 采用聚类分析设计自适应提示融合策略，驱动Edge-SAM实现缺陷等级匹配准确率分别为沉积0.63、结垢0.68和障碍物0.69 [2]。修正后在测试集上的等级匹配结果显著提高，达到0.73至0.77之间 [5]。\n\n综上所述，该方法通过改进检测模型和量化评估公式，在实际应用中取得了较好的缺陷等级匹配效果。",
+      "citation_labels": "[1] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 1 页；[2] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 8 页；[3] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 2 页",
+      "judge": {
+        "correctness": 3,
+        "completeness": 4,
+        "reason": "部分准确但细节有误，mIoU值不符。",
+        "raw": "{\"correctness\": 3, \"completeness\": 4, \"reason\": \"部分准确但细节有误，mIoU值不符。\"}",
+        "judge_tokens": 798
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 3,
+        "invalid": 1,
+        "uncited": 1,
+        "suspicious": 3,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 71.81954756379128,
+        "generation_ms": 3126.0132398456335,
+        "total_ms": 3197.832787409425,
+        "prompt_tokens": 1945,
+        "completion_tokens": 186,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.8145833333333333,
+        "hit_count": 5,
+        "total_tokens": 2131
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 2 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 5 处引用可能不准确（引用了不存在的编号；引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。",
+        "模型引用了不存在的编号 [5]，已自动剔除。"
+      ],
+      "elapsed_seconds": 3.21
+    },
+    {
+      "index": 24,
+      "type": "事实性",
+      "question": "CAW-YOLO 在哪个网络框架上改进，速度检测的相对误差是多少？",
+      "reference": "以 YOLOv10 为网络框架，引入 CA 注意力机制、Wise-IOU v3 优化边界框回归并增加 P2 检测层，速度检测相对误差值小于 9%。",
+      "answer": "CAW-YOLO是在YOLOv10网络框架上改进的 [1]。\n\n速度检测的相对误差是小于9% [1]。",
+      "citation_labels": "[1] 基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf 第 1 页；[2] 基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf 第 8 页；[3] 基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf 第 7 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "缺少CAW-YOLO的具体改进内容，仅提及YOLOv10。",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"缺少CAW-YOLO的具体改进内容，仅提及YOLOv10。\"}",
+        "judge_tokens": 736
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 2,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 43.39461401104927,
+        "generation_ms": 1004.5852642506361,
+        "total_ms": 1047.9798782616854,
+        "prompt_tokens": 2020,
+        "completion_tokens": 34,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6162790697674418,
+        "hit_count": 5,
+        "total_tokens": 2054
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已剔除 1 条与结论无关的其他文献来源（基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 3 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.05
+    },
+    {
+      "index": 25,
+      "type": "事实性",
+      "question": "坦克目标毁伤效果评估方法的技术路线是什么？",
+      "reference": "构建典型目标物毁伤树，利用 YOLO 算法高效检测目标炸点位置，基于毁伤判据确定目标毁伤程度，形成基于深度学习的坦克目标毁伤效果评估方法。",
+      "answer": "坦克目标毁伤效果评估方法的技术路线包括以下几个步骤：\n\n1. 目标特性分析：通过对目标特性进行全面分析，构建目标毁伤树模型 [2]。\n\n2. 基于YOLO算法识别待评估目标：利用YOLO算法高效检测目标炸点位置，并确定目标毁伤程度 [3][5]。",
+      "citation_labels": "[1] 深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf 第 1 页；[2] 深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf 第 3 页；[3] 深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf 第 5 页；[5] 深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf 第 2 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "缺少构建典型目标物毁伤树的步骤，YOLO版本不一致",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"缺少构建典型目标物毁伤树的步骤，YOLO版本不一致\"}",
+        "judge_tokens": 867
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 1,
+        "coverage": 0.6667
+      },
+      "metrics": {
+        "retrieval_ms": 60.78401952981949,
+        "generation_ms": 1427.0079880952835,
+        "total_ms": 1487.792007625103,
+        "prompt_tokens": 1733,
+        "completion_tokens": 74,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7323886639676113,
+        "hit_count": 5,
+        "total_tokens": 1807
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "检测到 1 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.49
+    },
+    {
+      "index": 26,
+      "type": "事实性",
+      "question": "声呐回波图像识别算法在 YOLO 基础上引入了什么机制？",
+      "reference": "以 YOLO 识别算法为基础，引入注意力机制和排斥损失，提出新的声呐回波图像识别算法。",
+      "answer": "声呐回波图像识别算法在YOLO基础上引入了注意力机制和排斥损失。\n\n1. 注意力机制[3]\n2. 排斥损失 [1]",
+      "citation_labels": "[1] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 1 页；[2] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 2 页；[3] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 3 页；[5] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 4 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确且完整覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确且完整覆盖了参考答案要点\"}",
+        "judge_tokens": 852
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 2,
+        "coverage": 0.6667
+      },
+      "metrics": {
+        "retrieval_ms": 45.41037045419216,
+        "generation_ms": 931.4032029360533,
+        "total_ms": 976.8135733902454,
+        "prompt_tokens": 1757,
+        "completion_tokens": 37,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7987804878048781,
+        "hit_count": 5,
+        "total_tokens": 1794
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：1. 注意力机制… [2] → [3] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 3 页",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 3 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 0.98
+    },
+    {
+      "index": 27,
+      "type": "对比性",
+      "question": "Pipe-YOLO 管道缺陷检测与排水管道功能性缺陷量化研究，在任务层次上有什么区别？",
+      "reference": "Pipe-YOLO 侧重管道缺陷的目标检测与识别；张金萍等的排水管道研究做到像素级分割与面积量化，融合改进 YOLO11 检测框与点提示增强 Edge-SAM，并通过几何约束与最小二乘拟合提取管道轮廓、计算缺陷面积比例。",
+      "answer": "在任务层次上，Pipe-YOLO管道缺陷检测与排水管道功能性缺陷量化研究的主要区别在于：\n\n1. Pipe-YOLO主要关注于缺陷的检测和定位。根据[1]中的描述，改进后的YOLO11模型用于捕获缺陷位置，并输出检测框作为提示信息。\n\n2. 排水管道功能性缺陷量化的研究则更进一步，不仅进行缺陷检测与分割，还对缺陷进行了量化评估。具体来说，[3]中提到通过融合框提示与分配型点提示得到的提示机制，引导对缺陷进行实例分割；最终通过管道截面提取模块提取的管道截面与分割出的缺陷区域面积代入修正公式进行定量评估。\n\n综上所述，Pipe-YOLO侧重于检测和定位，而排水管道功能性缺陷量化研究则在此基础上增加了缺陷的精确度量。[1][3]",
+      "citation_labels": "[1] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 2 页；[4] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 1 页；[5] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 8 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "正确但未引用具体文献支持",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"正确但未引用具体文献支持\"}",
+        "judge_tokens": 805
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 2,
+        "invalid": 1,
+        "uncited": 2,
+        "suspicious": 4,
+        "coverage": 0.4286
+      },
+      "metrics": {
+        "retrieval_ms": 45.46002671122551,
+        "generation_ms": 3125.9589176625013,
+        "total_ms": 3171.418944373727,
+        "prompt_tokens": 1755,
+        "completion_tokens": 187,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6272727272727273,
+        "hit_count": 5,
+        "total_tokens": 1942
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 2 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 6 处引用可能不准确（引用了不存在的编号；引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。",
+        "模型引用了不存在的编号 [3]，已自动剔除。"
+      ],
+      "elapsed_seconds": 3.18
+    },
+    {
+      "index": 28,
+      "type": "对比性",
+      "question": "融合可见光与热红外图像的森林火灾检测与红外热成像无损检测，两者的红外信息使用方式有何不同？",
+      "reference": "森林火灾检测把可见光与热红外作为双模态输入做早期融合（EF），用于无人机遥感的火焰/烟雾定位；红外热成像无损检测则直接用红外热图检测材料/结构内部缺陷，重点是缺陷特征增强与定量化评估。",
+      "answer": "根据当前知识库中的资料，无法确定融合可见光与热红外图像的森林火灾检测方法与红外热成像无损检测在红外信息使用方式上的具体差异。资料主要讨论了融合可见光与热红外双模态遥感图像的方法及其优势，并未详细对比这两种技术中红外信息的具体应用方式。\n\n[1][3]",
+      "citation_labels": "[1] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 1 页；[2] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 3 页；[3] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 15 页；[5] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 17 页",
+      "judge": {
+        "correctness": 3,
+        "completeness": 2,
+        "reason": "未明确区分两种技术的红外信息使用方式，仅提及融合方法。",
+        "raw": "{\"correctness\": 3, \"completeness\": 2, \"reason\": \"未明确区分两种技术的红外信息使用方式，仅提及融合方法。\"}",
+        "judge_tokens": 843
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 1,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 91.19968302547932,
+        "generation_ms": 1487.2179627418518,
+        "total_ms": 1578.4176457673311,
+        "prompt_tokens": 1831,
+        "completion_tokens": 76,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6647887323943662,
+        "hit_count": 5,
+        "total_tokens": 1907
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "检测到 1 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.58
+    },
+    {
+      "index": 29,
+      "type": "对比性",
+      "question": "番茄目标识别综述中，单阶段检测方法与双阶段检测方法的代表模型分别是什么？",
+      "reference": "单阶段检测方法主要包括 SSD 检测模型和 YOLO 系列模型，双阶段检测方法以 R-CNN 系列模型为主。",
+      "answer": "单阶段检测方法的代表模型是 SSD 检测模型和 YOLO 系列模型。[1][4]\n\n双阶段检测方法的代表模型是以 R-CNN 为基础改进而来的 Fast R-CNN、Faster R-CNN 和 Mask R-CNN。[2]",
+      "citation_labels": "[1] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 1 页；[2] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 5 页；[4] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 3 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确且完整覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确且完整覆盖了参考答案要点\"}",
+        "judge_tokens": 708
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 3,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 61.57436594367027,
+        "generation_ms": 1401.0989498347044,
+        "total_ms": 1462.6733157783747,
+        "prompt_tokens": 2011,
+        "completion_tokens": 66,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7157407407407408,
+        "hit_count": 5,
+        "total_tokens": 2077
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：双阶段检测方法的代表模型是以 R-CNN 为基础改进而来的 Fast R-CNN… [1, 5] → [2] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 5 页",
+        "检测到 3 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.47
+    },
+    {
+      "index": 30,
+      "type": "对比性",
+      "question": "番茄目标识别中，单阶段方法相对双阶段方法有什么优势？",
+      "reference": "以 YOLO 系列为代表的单阶段深度学习目标识别技术在检测速度、检测精度和模型复杂度方面更具优势。",
+      "answer": "单阶段检测方法相对于双阶段方法的主要优势在于速度较快。[1][3]\n\n根据资料：\n- One-Stage 类型即为单阶段检测方法，主要是通过将目标检测作为一个回归问题求解来预测目标的位置及其类别，速度较快。[1]\n- 单阶段检测方法主要包括 SSD 检测模型和 YOLO 系列等。[1]",
+      "citation_labels": "[1] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 3 页；[2] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 1 页；[3] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 5 页；[4] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 2 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "覆盖要点但未提及精度和复杂度优势",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"覆盖要点但未提及精度和复杂度优势\"}",
+        "judge_tokens": 833
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 1,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 78.53925414383411,
+        "generation_ms": 1576.3245541602373,
+        "total_ms": 1654.8638083040714,
+        "prompt_tokens": 1971,
+        "completion_tokens": 84,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6921052631578948,
+        "hit_count": 5,
+        "total_tokens": 2055
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：- 单阶段检测方法主要包括 SSD 检测模型和 YOLO 系列等。… [5] → [1] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 3 页",
+        "检测到 1 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 1.66
+    },
+    {
+      "index": 31,
+      "type": "对比性",
+      "question": "YOLO-dim 与基线 YOLOv11n 在精度与速度上的取舍如何？",
+      "reference": "改进后 mAP@0.5 提升 6.3 个百分点、mAP@0.5:0.95 提升 9.8 个百分点，但 FPS 从 90 降至 41，即在牺牲少量推理速度的前提下显著提升检测精度。",
+      "answer": "YOLO-dim 与基线 YOLOv11n 在精度与速度上的取舍如下：\n\n1. **TPH-Net 结构改进**：\n   - 精度提升显著：相较于基线模型，其精确率提升2.6百分点, 召回率提升2.7百分点,mAP@0.5提升4.1百分点,mAP@0.5:0.95提升5.2百分点。\n   - 速度损失明显：但代价是FPS从90大幅降至47 [1]。\n\n2. **Gaussian-dim 数据增强**：\n   - 精度提升有限，但无速度损耗：将精确率提升0.6百分点, 召回率提升1.3百分点,mAP@0.5提升0.4百分点,mAP@0.5:0.95提升0.3百分点的同时，其FPS值保持与基线模型一致(90) [1]。\n\n3. **CBAM 模块**：\n   - 精度提升：使mAP@0.5提升1.6百分点。\n   - 速度损失：对应的FPS降至84 [1]。\n\n4. **ECA 模块**：\n   - 精度提升显著：使其mAP@0.5提升4.2百分点（未直接给出具体数值，但根据上下文可推断）。\n   - 速度损失：对应的FPS降至73 [1]。\n\n综上所述，TPH-Net 结构改进在精度和速度之间取舍较大，而其他方法如 Gaussian-dim 数据增强、CBAM 模块和 ECA 模块则在提升精度的同时保持了较高的运行效率。",
+      "citation_labels": "[1] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 9 页；[2] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 10 页；[3] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 8 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "TPH-Net结构改进与参考答案不符，其余部分基本覆盖要点",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"TPH-Net结构改进与参考答案不符，其余部分基本覆盖要点\"}",
+        "judge_tokens": 1103
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 0,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 85.65476350486279,
+        "generation_ms": 5558.612355962396,
+        "total_ms": 5644.267119467258,
+        "prompt_tokens": 1758,
+        "completion_tokens": 378,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6304597701149425,
+        "hit_count": 5,
+        "total_tokens": 2136
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 2 条与结论无关的其他文献来源（基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf、基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "有 4 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 4 处引用可能不准确（未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 5.66
+    },
+    {
+      "index": 32,
+      "type": "对比性",
+      "question": "CC-YOLO 与 YOLO11 在位移解算精度上有何差异？",
+      "reference": "CC-YOLO 的最大绝对误差 0.65 mm、平均绝对误差 0.163 mm，明显优于 YOLO11 的 2.33 mm 和 0.617 mm；CC-YOLO 均方根误差 0.207 mm 小于 YOLO11 的 0.798 mm。",
+      "answer": "CC-YOLO与YOLO11在位移解算精度上存在显著差异。具体表现为：\n\n1. **最大绝对误差（AE）和平均绝对误差（MAE）**：\n   - CC-YOLO的最大绝对误差为0.65 mm，平均绝对误差为0.163 mm。\n   - YOLO11的最大绝对误差为2.33 mm，平均绝对误差为0.617 mm。[2]\n\n2. **均方根误差（RMSE）**：\n   - CC-YOLO的均方根误差为0.207 mm。\n   - YOLO11的均方根误差为0.798 mm。[2]\n\n3. **决定系数（R²）**：\n   - CC-YOLO的决定系数为0.9702，表明其位移解算结果与实测值高度吻合。\n   - YOLO11的决定系数为0.5573。[2]\n\n从上述指标可以看出，CC-YOLO在最大绝对误差、平均绝对误差和均方根误差方面都显著优于YOLO11，且其位移解算结果更加贴近实测值，具有更高的精度。[2]",
+      "citation_labels": "[1] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 8 页；[2] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 9 页；[3] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 1 页；[5] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 2 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确完整覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确完整覆盖了参考答案要点\"}",
+        "judge_tokens": 1030
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 3,
+        "suspicious": 0,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 91.76138788461685,
+        "generation_ms": 4600.377580150962,
+        "total_ms": 4692.138968035579,
+        "prompt_tokens": 1725,
+        "completion_tokens": 271,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7777777777777778,
+        "hit_count": 5,
+        "total_tokens": 1996
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 4 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 4 处引用可能不准确（未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 4.71
+    },
+    {
+      "index": 33,
+      "type": "对比性",
+      "question": "对于坚果计数，EfficientViT、MobileViT 与 YOLOv8 相比表现如何？",
+      "reference": "EfficientViT 和 MobileViT 相比 YOLOv8 参数量和计算量更大、单帧推理总耗时更高、mAP50-95 更低，说明这两种轻量化模型不适用于该计数任务。",
+      "answer": "根据提供的资料，EfficientViT、MobileViT与YOLOv8相比，在坚果计数上的表现如下：\n\n1. **计算复杂度**：\n   - EfficientViT的计算复杂度为4.3 GFLOPs[2]。\n   - MobileViT的计算复杂度为3.5 GFLOPs[2]。\n   - YOLOv8的具体计算复杂度未直接给出，但可以推测其计算复杂度相对较高。\n\n2. **精度**：\n   - EfficientViT在自建果园视频上的mAP（平均精度）为95.6% [5]。\n   - MobileViT在自建果园视频上的mAP同样为96.4% [5]，略高于EfficientViT。\n   - YOLOv8的具体精度未直接给出。\n\n3. **推理时间**：\n   - EfficientViT的单帧推断时间为13.4毫秒 [5]。\n   - MobileViT的单帧推断时间为13.9毫秒 [5]，略高于EfficientViT。\n   - YOLOv8在单帧推断上的时间消耗为12.1毫秒 [4]。\n\n综合来看：\n- **计算复杂度**：MobileViT和EfficientViT的计算复杂度较低，但MobileViT稍低于EfficientViT。\n- **精度**：MobileViT和EfficientViT在自建果园视频上的表现相近，略高于YOLOv8。\n- **推理时间**：YOLOv8的单帧推断时间较短，而EfficientViT和MobileViT则较长。\n\n缺少关于坚果计数的具体mAP或精度数据来直接对比这三个模型。因此，具体在坚果计数任务上的表现还需进一步验证。 [5]",
+      "citation_labels": "[1] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 2 页；[2] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 1 页；[4] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 6 页；[5] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 6 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 4,
+        "reason": "部分数据不准确，缺少坚果计数具体mAP。",
+        "raw": "{\"correctness\": 4, \"completeness\": 4, \"reason\": \"部分数据不准确，缺少坚果计数具体mAP。\"}",
+        "judge_tokens": 1231
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 7,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 72.51248694956303,
+        "generation_ms": 5602.038687095046,
+        "total_ms": 5674.551174044609,
+        "prompt_tokens": 1937,
+        "completion_tokens": 389,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6277777777777778,
+        "hit_count": 5,
+        "total_tokens": 2326
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 2 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：- EfficientViT的计算复杂度为4.3 GFLOPs… [5] → [2] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 1 页",
+        "　引用校正：- MobileViT的计算复杂度为3.5 GFLOPs… [5] → [2] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 1 页",
+        "有 5 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 12 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 5.72
+    },
+    {
+      "index": 34,
+      "type": "对比性",
+      "question": "声呐回波图像识别与传统人工判读相比有什么改进？",
+      "reference": "新算法以 YOLO 为基础引入注意力机制和排斥损失，并用大量实测图像优化，在提高识别准确率的同时降低计算量、提升识别效率与质量，减少对人工经验的依赖。",
+      "answer": "声呐回波图像识别与传统人工判读相比的主要改进包括：\n\n1. **提高识别准确率**：基于深度学习的算法能够更准确地识别不同类型的回波图像样本 [1]。\n\n2. **提升检测精度和稳定性**：通过优化模型参数，如使用AdamW优化算法，可以更好地适应各种目标的特点，并增强对复杂背景、噪声干扰及多姿态变化等影响因素的学习能力 [1]。\n\n3. **降低运算量并提高识别效率与质量**：基于深度学习的方法能够减少人工特征工程的工作量，通过自动学习有效的特征表示来提升模型的泛化性能和识别效果 [2, 4]。",
+      "citation_labels": "[1] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 4 页；[2] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 1 页；[4] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 3 页；[5] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 2 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "未提及注意力机制和排斥损失，AdamW优化算法描述不准确",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"未提及注意力机制和排斥损失，AdamW优化算法描述不准确\"}",
+        "judge_tokens": 899
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 0,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 64.42766450345516,
+        "generation_ms": 3001.8478855490685,
+        "total_ms": 3066.2755500525236,
+        "prompt_tokens": 1666,
+        "completion_tokens": 144,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.576578073089701,
+        "hit_count": 5,
+        "total_tokens": 1810
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 1 处引用可能不准确（未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 3.08
+    },
+    {
+      "index": 35,
+      "type": "对比性",
+      "question": "渔业资源调查中，传统方法与声呐+深度学习方法的差别是什么？",
+      "reference": "标记重捕法、渔获物统计法等传统方法可获取物种组成与数量信息，但操作繁琐、对鱼类有损伤；声呐+YOLO 方案实现了 96.4% 的平均精确率与 88.5% 的召回率，降低了对人工经验的依赖并提升处理效率。",
+      "answer": "传统方法在渔业资源调查中的局限性包括效率低、主观性强、自动化程度不高 [1]。而声呐+深度学习方法结合了双频识别声呐的高分辨率成像特性、Echoview软件的声学后处理优势以及YOLO深度学习模型的智能化识别能力，实现了对鄱阳湖姑塘水域鱼类资源的精确调查与分析。\n\n具体差别如下：\n1. 自动化程度：传统方法效率低且自动化程度不高 [1]。而使用声呐+深度学习的方法能够实现端到端的性能优化，检测速度快，并能进行智能化识别。\n2. 精度和准确性：传统方法主观性强，精度较低。声呐+深度学习方法通过引入YOLO模型，实现了平均精确率96.4%，召回率88.5%的良好效果 [1]。\n3. 数据处理流程：传统方法可能依赖人工目视识别等手段，而声呐+深度学习方法则能够将目标检测构建为回归问题，并在单次前向传播中同时完成目标定位与分类。\n\n综上所述，在效率和精度方面，声呐+深度学习的方法明显优于传统的渔业资源调查方法。",
+      "citation_labels": "[1] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 2 页；[2] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 7 页；[3] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 4 页；[4] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 9 页；[5] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 8 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 4,
+        "reason": "基本准确，但缺少精度和召回率的具体数据。",
+        "raw": "{\"correctness\": 4, \"completeness\": 4, \"reason\": \"基本准确，但缺少精度和召回率的具体数据。\"}",
+        "judge_tokens": 1265
+      },
+      "citations": {
+        "citations": 5,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 4,
+        "suspicious": 2,
+        "coverage": 0.3333
+      },
+      "metrics": {
+        "retrieval_ms": 69.53638792037964,
+        "generation_ms": 4797.434216365218,
+        "total_ms": 4866.970604285598,
+        "prompt_tokens": 1688,
+        "completion_tokens": 253,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7217391304347827,
+        "hit_count": 5,
+        "total_tokens": 1941
+      },
+      "degraded": false,
+      "notices": [
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 3 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 4.88
+    },
+    {
+      "index": 36,
+      "type": "对比性",
+      "question": "车型分类中，基于传感数据/结构参数的方法与基于图像的方法有什么不同？",
+      "reference": "既有车型分类方法多依赖传感数据或结构参数，未充分利用图像中的外观信息；本文结合车型图像特征信息建立精细化车型分类体系，并用 CAW-YOLO 同步完成分类与速度检测。",
+      "answer": "基于传感数据/结构参数的方法与基于图像的方法在车型分类中的主要区别如下：\n\n1. **依赖的数据类型不同**：\n   - 基于传感数据或结构参数的方法依赖于车辆的物理特征和传感器获取的信息。例如，陈立潮等[4]提出了一种HOG-C特征的胶囊网络模型，并结合动态路由算法实现车型分类。\n   - 而基于图像的方法则直接利用车辆在图像中的外观特征进行分类。徐慧智等[5]采用k-medoids聚类算法，结合速度平均值和标准差等指标对山区高速公路平缓路段和连续上坡路段的车型进行分类。\n\n2. **信息来源不同**：\n   - 传感数据/结构参数方法主要依赖于车辆本身的物理属性，如轴距、重量等。\n   - 图像方法则通过分析车辆在图像中的外观特征，如形状、颜色、纹理等来进行分类。谭荣英等[3]提出了一种基于形状与纹理特征分析的番茄识别和软件实现方法。\n\n3. **应用场景不同**：\n   - 传感数据/结构参数方法可能更适合于需要精确测量物理属性的应用场景。\n   - 图像方法则在复杂交通场景下，通过连续帧中的车辆轨迹关联与状态更新来提升速度检测精度[1]。\n\n4. **鲁棒性不同**：\n   - 基于图像的方法可能会受到光照、遮挡等因素的影响。而基于传感数据/结构参数的方法可能在这方面表现更好。\n   - 但基于图像的方法可以通过深度学习等技术提高对复杂场景的适应能力，如徐慧智等[5]提出的CAW-YOLO车辆目标检测模型。\n\n综上所述，两者在信息来源、应用场景和鲁棒性等方面存在差异。",
+      "citation_labels": "[1] 基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf 第 1 页；[3] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 3 页；[4] 基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf 第 2 页；[5] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 7 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确且全面覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确且全面覆盖了参考答案要点\"}",
+        "judge_tokens": 1187
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 4,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 2,
+        "coverage": 0.6667
+      },
+      "metrics": {
+        "retrieval_ms": 85.79828776419163,
+        "generation_ms": 6740.111920982599,
+        "total_ms": 6825.910208746791,
+        "prompt_tokens": 1696,
+        "completion_tokens": 376,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6930000000000001,
+        "hit_count": 5,
+        "total_tokens": 2072
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 3 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 5 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 6.89
+    },
+    {
+      "index": 37,
+      "type": "对比性",
+      "question": "仿形采茶机的位姿调整与传统固定式采摘装置相比解决了什么问题？",
+      "reference": "位姿调整装置使整机位姿误差稳定控制在预设阈值内，实际作业位姿可动态适配茶树蓬面的高度与倾斜角度变化，而传统方案难以适应丘陵山地茶园蓬面起伏。",
+      "answer": "仿形采茶机的位姿调整与传统固定式采摘装置相比解决了动态变化地形的问题。具体来说：\n\n1. 通过动态调整作业高度和姿态，能够更有效地跟随茶树蓬面的倾斜角度和高度的变化 [4]。\n\n2. 实现了茶鲜叶的检测定位和采茶机作业位姿的仿形控制 [4]。\n\n3. 确保了采收机构与目标采收高度一致，并且与被采摘的鲜叶之间有良好的切割角度，从而提高了采摘效率和质量 [4]。",
+      "citation_labels": "[1] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 2 页；[3] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 1 页；[4] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 9 页；[5] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 7 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "覆盖要点但未提及位姿误差控制",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"覆盖要点但未提及位姿误差控制\"}",
+        "judge_tokens": 1026
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 3,
+        "suspicious": 1,
+        "coverage": 0.6
+      },
+      "metrics": {
+        "retrieval_ms": 70.21337188780308,
+        "generation_ms": 2722.68345952034,
+        "total_ms": 2792.896831408143,
+        "prompt_tokens": 2048,
+        "completion_tokens": 121,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6276785714285714,
+        "hit_count": 5,
+        "total_tokens": 2169
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 2 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 2.81
+    },
+    {
+      "index": 38,
+      "type": "对比性",
+      "question": "小麦叶部病害检测与番茄目标识别在技术路线上有什么共同点？",
+      "reference": "两者都以 RGB 图像为输入、以深度学习目标检测/识别为核心方法，并关注复杂自然场景（光照不均、遮挡、形态多样）下的识别鲁棒性。",
+      "answer": "在技术路线上，小麦叶部病害检测与番茄目标识别存在一些共同点：\n\n1. **深度学习的应用**：两者均采用了基于深度学习的方法进行目标识别和检测。例如，在小麦叶部病害检测中使用了YOLO系列模型 [4, 5]；而在番茄目标识别领域也进行了大量基于深度学习的研究 [2, 3]。\n\n2. **多阶段与单阶段方法**：在目标检测方面，两者都提到了多阶段和单阶段的方法。小麦叶部病害检测中提到YOLO系列模型是单阶段目标检测模型的应用较多[5]；而番茄目标识别技术研究进展也讨论了基于深度学习的单阶段、双阶段检测方法的研究进展与改进方向 [2, 3]。\n\n综上所述，两者在技术路线上都采用了深度学习，并且涉及到了多阶段和单阶段的目标检测方法。",
+      "citation_labels": "[1] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 13 页；[2] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 6 页；[3] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 2 页；[4] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 2 页；[5] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 4 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 4,
+        "reason": "基本覆盖要点，但细节补充较多。",
+        "raw": "{\"correctness\": 4, \"completeness\": 4, \"reason\": \"基本覆盖要点，但细节补充较多。\"}",
+        "judge_tokens": 1119
+      },
+      "citations": {
+        "citations": 5,
+        "cited": 4,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 0,
+        "coverage": 0.1667
+      },
+      "metrics": {
+        "retrieval_ms": 70.95197588205338,
+        "generation_ms": 3721.688397228718,
+        "total_ms": 3792.640373110771,
+        "prompt_tokens": 1679,
+        "completion_tokens": 193,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6309869375907111,
+        "hit_count": 5,
+        "total_tokens": 1872
+      },
+      "degraded": false,
+      "notices": [
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：2. **多阶段与单阶段方法**：在目标检测方面，两者都提到了多阶段和单阶段的方… [4] → [5] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 4 页"
+      ],
+      "elapsed_seconds": 3.84
+    },
+    {
+      "index": 39,
+      "type": "归纳性",
+      "question": "这批语料里涉及的目标检测改进手段主要有哪些？请归纳。",
+      "reference": "常见改进手段包括：注意力机制（CA、SimAM）、边界框回归损失优化（Wise-IOU v3）、新增检测层（P2）、特征融合与聚合模块（FAN）、轻量化骨干与模块替换（FasterNet、C2f_PCWBlock）、数据增强策略（Gaussian-dim）与分割模型协同（Edge-SAM）。",
+      "answer": "根据资料中的内容，涉及的目标检测改进手段主要有以下几种：\n\n1. **注意力机制增强**：\n   - 在YOLO-dim算法中，通过引入通道注意力模块（CBAM）和高效通道注意力（ECA）模块来强化高层语义特征表达，并优化小目标的特征感知能力 [1]。\n\n2. **模型结构改进**：\n   - SSD检测模型和YOLO系列模型被用于单阶段检测方法。\n   - R-CNN系列模型作为双阶段检测方法的一部分，但文中未详细说明其具体改进措施 [3, 4]。\n\n3. **损失函数优化**：\n   - 在改进型SSD网络中引入了软非极大值抑制（soft-NMS）和排除损失函数，以提高复杂情况下的检测精度 [4]。\n\n综上所述，资料主要提到了通过注意力机制增强、模型结构改进以及损失函数优化等手段来提升目标检测的性能。对于R-CNN系列模型的具体改进措施未有详细说明。",
+      "citation_labels": "[1] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 1 页；[3] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 4 页；[4] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 4 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "覆盖大部分要点，但遗漏了部分改进手段。",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"覆盖大部分要点，但遗漏了部分改进手段。\"}",
+        "judge_tokens": 933
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 0,
+        "coverage": 0.3333
+      },
+      "metrics": {
+        "retrieval_ms": 72.78634048998356,
+        "generation_ms": 3994.0090775489807,
+        "total_ms": 4066.7954180389643,
+        "prompt_tokens": 1814,
+        "completion_tokens": 213,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.5033596837944664,
+        "hit_count": 5,
+        "total_tokens": 2027
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 2 条与结论无关的其他文献来源（基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf、基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "有 2 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 2 处引用可能不准确（未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 4.11
+    },
+    {
+      "index": 40,
+      "type": "归纳性",
+      "question": "这些论文普遍使用哪些评价指标？",
+      "reference": "常见指标有 mAP（mAP@0.5、mAP@0.5:0.95）、查准率 P 与召回率 R、mIoU、FPS/推理耗时、参数量与计算量（FLOPs），位移类任务还用最大绝对误差、平均绝对误差与均方根误差。",
+      "answer": "这些论文普遍使用的评价指标包括MOTA、IDF1和HOTA等通用多目标跟踪（MOT）评价指标 [1]。此外，还有均方根误差(RMSE)、平均精度均值mAP以及mAP50-95等计数评价指标 [1, 3]。\n\n[1]\n[3]",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 21 页；[5] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 15 页",
+      "judge": {
+        "correctness": 2,
+        "completeness": 1,
+        "reason": "回答偏离主题，未提及主要指标。",
+        "raw": "{\"correctness\": 2, \"completeness\": 1, \"reason\": \"回答偏离主题，未提及主要指标。\"}",
+        "judge_tokens": 643
+      },
+      "citations": {
+        "citations": 2,
+        "cited": 2,
+        "invalid": 1,
+        "uncited": 1,
+        "suspicious": 3,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 54.74274605512619,
+        "generation_ms": 2044.1409684717655,
+        "total_ms": 2098.8837145268917,
+        "prompt_tokens": 1743,
+        "completion_tokens": 76,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6123303167420814,
+        "hit_count": 5,
+        "total_tokens": 1819
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已剔除 2 条与结论无关的其他文献来源（基于改进YOLO的坚果计数方法_陈川羽.pdf、基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 4 处引用可能不准确（引用了不存在的编号；引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。",
+        "模型引用了不存在的编号 [3]，已自动剔除。"
+      ],
+      "elapsed_seconds": 2.12
+    },
+    {
+      "index": 41,
+      "type": "归纳性",
+      "question": "语料中有哪些论文采用了 YOLO 系列模型？",
+      "reference": "Pipe-YOLO（管道缺陷）、FSS-YOLO（坚果计数）、YOLO-dim（暗弱光场遥感，基于 YOLOv11）、CAW-YOLO（车型与车速，基于 YOLOv10）、CC-YOLO 与 YOLO11 对比（水工位移）、YOLO11+Edge-SAM（排水管道）、YOLO（鱼类识别、坦克炸点检测、声呐回波识别）等均",
+      "answer": "根据资料中的内容，以下论文采用了 YOLO 系列模型：\n\n1. [28] Koirala 等人提出了基于 YOLO v3 的 MangoYOLO 轻量化检测模型。\n2. [3] 顾鹏程等人提出了一种改进型 SSD 网络对番茄果实进行别检测，但文中提到他们也使用了 YOLO 系列模型来提升复杂情况下的检测精度。虽然没有具体指出是哪个版本的 YOLO 模型，但从上下文可以推测可能涉及 YOLOv3 或更高版本。\n3. [4] 在表2中列举了基于YOLO系列检测算法的番茄目标识别研究成果，但未明确指出具体使用的是哪个YOLOn版本。\n\n综上所述，直接确认使用的 YOLO 系列模型的具体版本有 YOLO v3（MangoYOLO 轻量化检测模型），而改进型 SSD 网络的研究可能涉及更高版本的 YOLO。",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 4 页；[3] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 4 页；[4] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 15 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "遗漏了参考答案中的多个具体应用实例",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"遗漏了参考答案中的多个具体应用实例\"}",
+        "judge_tokens": 964
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 3,
+        "invalid": 1,
+        "uncited": 1,
+        "suspicious": 2,
+        "coverage": 0.6667
+      },
+      "metrics": {
+        "retrieval_ms": 65.05417264997959,
+        "generation_ms": 4160.743886604905,
+        "total_ms": 4225.798059254885,
+        "prompt_tokens": 1918,
+        "completion_tokens": 216,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6099227016062715,
+        "hit_count": 5,
+        "total_tokens": 2134
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已剔除 1 条与结论无关的其他文献来源（基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "有 2 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 4 处引用可能不准确（引用了不存在的编号；引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。",
+        "模型引用了不存在的编号 [28]，已自动剔除。"
+      ],
+      "elapsed_seconds": 4.26
+    },
+    {
+      "index": 42,
+      "type": "归纳性",
+      "question": "这批语料覆盖了哪些应用领域？",
+      "reference": "覆盖智慧农业（水果跟踪、番茄识别、小麦病害、采茶机、坚果计数）、工业与市政检测（管道缺陷、排水管道量化）、遥感与安防（森林火灾、暗弱光遥感）、水利（水工结构位移）、交通（车型分类与测速）、海洋渔业与军事（鱼类资源、声呐回波、坦克毁伤评估）等领域。",
+      "answer": "这批语料主要覆盖了以下几个应用领域：\n\n1. 农业 [1, 3]\n2. 复合材料检测 [2]\n\n具体如下：\n- **农业**：包括水果多目标跟踪、番茄目标识别技术等 [1, 3]。\n- **复合材料检测**：涉及硅通孔内部缺陷的热成像无损检测 [2]。",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 3 页；[2] 红外热成像无损检测的深度学习方法：综述与展望_魏家钊.pdf 第 7 页；[3] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 6 页",
+      "judge": {
+        "correctness": 3,
+        "completeness": 2,
+        "reason": "遗漏多个领域，且引用资料与问题关联不大",
+        "raw": "{\"correctness\": 3, \"completeness\": 2, \"reason\": \"遗漏多个领域，且引用资料与问题关联不大\"}",
+        "judge_tokens": 790
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 0,
+        "coverage": 0.3333
+      },
+      "metrics": {
+        "retrieval_ms": 48.222921788692474,
+        "generation_ms": 2044.9487827718258,
+        "total_ms": 2093.1717045605183,
+        "prompt_tokens": 1697,
+        "completion_tokens": 82,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.4392245989304813,
+        "hit_count": 5,
+        "total_tokens": 1779
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 2 条与结论无关的其他文献来源（基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。"
+      ],
+      "elapsed_seconds": 2.12
+    },
+    {
+      "index": 43,
+      "type": "归纳性",
+      "question": "针对小目标或暗弱目标检测，论文里采用了哪些对策？",
+      "reference": "对策包括：多尺度/新增检测层（P2）、特征聚合与自顶向下融合（FAN）、数据增强模拟退化（Gaussian-dim）、图像亚像素级提质、双模态信息融合（可见光+热红外），以及基于几何约束的后处理量化。",
+      "answer": "针对小目标或暗弱目标检测，论文里采用了以下对策：\n\n1. 设计Gaussian-dim数据增强策略 [1]。\n2. 引入160像素×160像素的小目标检测头 [1, 3]。\n3. 结合路径聚合网络(TPH-Net)实现多尺度特征的高效融合 [1, 3]。\n4. 在骨干网络末端嵌入卷积块注意力模块(CBAM)，强化高层语义特征表达 [1, 3]。\n5. 在颈部部分集成ECA模块，优化小目标特征感知能力[2]。",
+      "citation_labels": "[1] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 8 页；[2] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 2 页；[3] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 11 页；[5] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 1 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "遗漏了特征聚合与自顶向下融合、图像亚像素级提质等要点",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"遗漏了特征聚合与自顶向下融合、图像亚像素级提质等要点\"}",
+        "judge_tokens": 973
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 2,
+        "coverage": 0.3333
+      },
+      "metrics": {
+        "retrieval_ms": 63.488807529211044,
+        "generation_ms": 3038.9096159487963,
+        "total_ms": 3102.3984234780073,
+        "prompt_tokens": 2018,
+        "completion_tokens": 135,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.5565789473684211,
+        "hit_count": 5,
+        "total_tokens": 2153
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：5. 在颈部部分集成ECA模块，优化小目标特征感知能力… [1, 3] → [2] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 2 页",
+        "有 2 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 4 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 3.13
+    },
+    {
+      "index": 44,
+      "type": "归纳性",
+      "question": "为满足嵌入式或无人机平台部署，论文采取了哪些轻量化策略？",
+      "reference": "包括替换轻量骨干（FasterNet）、设计高效模块（SimSPPF-CSGC）、参数量压缩（FSS-YOLO 参数量降低 50%）、在 RK3588 等嵌入式平台部署验证，以及控制推理耗时以适配无人机实时性要求。",
+      "answer": "为了满足嵌入式或无人机平台的部署需求，论文采取了以下轻量化策略：\n\n1. **减少模型参数量和计算量**：\n   - 通过减编码层数量实现轻量级Transformer跟踪方法 [1]。\n   - 使用EfficientNet等轻量级网络结构来降低模型大小和FLOPs（浮点运算次数）[2]。\n\n2. **优化检测头设计**：\n   - 设计轻量化检测头ESCHead，以减少计算开销并提升检测精度 [2]。\n\n3. **模型压缩技术**：\n   - 使用知识蒸馏方法减小学生模型大小，并提高召回率 [3]。\n   - 采用INT8量化训练策略将模型压缩至较小规模，同时保持较高性能 [1, 3]。\n\n4. **专用轻量架构设计**：\n   - 设计适合边缘设备的轻量化主干网络（如RepGhost）和注意力机制（PCBAM），以平衡检测精度与计算资源消耗 [4]。\n   \n5. **硬件协同优化方案**：\n   - 针对特定推理框架进行硬件优化，例如NVIDIA TensorRT、瑞芯微RKNN等 [1]。\n\n这些策略共同作用于降低模型的参数量和计算开销，从而满足嵌入式或无人机平台对于轻量化的需求。",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 16 页；[2] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 11 页；[3] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 15 页；[4] Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf 第 8 页；[5] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 14 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "部分遗漏参考答案中的具体策略和验证平台",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"部分遗漏参考答案中的具体策略和验证平台\"}",
+        "judge_tokens": 1256
+      },
+      "citations": {
+        "citations": 5,
+        "cited": 4,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 0,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 73.7416036427021,
+        "generation_ms": 5638.8210244476795,
+        "total_ms": 5712.562628090382,
+        "prompt_tokens": 1771,
+        "completion_tokens": 286,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.68,
+        "hit_count": 5,
+        "total_tokens": 2057
+      },
+      "degraded": false,
+      "notices": [
+        "有 3 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 3 处引用可能不准确（未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 5.77
+    },
+    {
+      "index": 45,
+      "type": "归纳性",
+      "question": "语料中哪些研究用到了分割（segmentation）而不是仅用检测框？",
+      "reference": "排水管道功能性缺陷量化研究使用改进 YOLO11 检测框 + 点提示增强 Edge-SAM 做像素级分割并量化缺陷面积；番茄目标识别综述中也提到 Mask R-CNN 用于不同成熟度番茄果实分割。",
+      "answer": "根据资料中的内容，有以下研究采用了分割（segmentation）而不是仅使用检测框：\n\n1. Naik等[2]基于YOLOv5模型提出了一个轻量高效的模型，在自构建的数据集上平均精度达到了98.85%，实现了高精度分级。该研究通过实例分割对坚果果实进行处理，而不仅仅是提供检测框。\n\n2. 张金萍等人在《基于深度学习的排水管道功能性缺陷量化研究》[2]中提到，改进YOLOv7模型用于排水管道内部缺陷的检测，并结合Edge-SAM方法引导缺陷区域的实例分割。这表明该研究不仅使用了检测框，还进行了实例分割以更准确地定位和评估缺陷。\n\n以上是资料中明确提及采用分割技术的研究。",
+      "citation_labels": "[2] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 2 页；[4] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 6 页",
+      "judge": {
+        "correctness": 3,
+        "completeness": 4,
+        "reason": "遗漏了参考答案中的Mask R-CNN实例，未完全覆盖要点",
+        "raw": "{\"correctness\": 3, \"completeness\": 4, \"reason\": \"遗漏了参考答案中的Mask R-CNN实例，未完全覆盖要点\"}",
+        "judge_tokens": 726
+      },
+      "citations": {
+        "citations": 2,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 1,
+        "coverage": 0.3333
+      },
+      "metrics": {
+        "retrieval_ms": 68.17062385380268,
+        "generation_ms": 3395.4811096191406,
+        "total_ms": 3463.6517334729433,
+        "prompt_tokens": 1896,
+        "completion_tokens": 164,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.5052631578947369,
+        "hit_count": 5,
+        "total_tokens": 2060
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 3 条与结论无关的其他文献来源（基于改进YOLO的坚果计数方法_陈川羽.pdf、基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf、基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：1. Naik等… [4] → [2] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 2 页",
+        "检测到 1 处引用可能不准确（引用内容与被引资料重叠度过低），建议核对来源。"
+      ],
+      "elapsed_seconds": 3.5
+    },
+    {
+      "index": 46,
+      "type": "归纳性",
+      "question": "这些研究在数据集构建上有什么共同做法？",
+      "reference": "多为自建任务数据集：从真实作业场景采集图像或视频帧，经人工剔除模糊/重影样本后标注（如 labelImg 半自动标注），按约 8:2 划分训练集与验证集，必要时用合成图像或退化模拟扩充数据。",
+      "answer": "这些研究在数据集构建上的共同做法包括：\n\n1. **标注和筛选图像**：\n   - 本研究对小麦病害图像进行了多边形标注 [2]。\n   \n2. **划分训练、验证和测试集**：\n   - 本研究将图像按照7:2:1的比例划分为训练集、验证集和测试集 [2]。\n\n3. **构建类别均衡的数据集**：\n   - 本研究筛选并构建了类别均衡的混合图像数据集 [2]。\n   \n4. **考虑复杂背景下的图像**：\n   - 本研究采集了包含单一与复杂背景，以及单一与混发病害的图像 [2]。\n\n这些做法有助于提高模型在实际应用中的泛化能力和准确性。[1][2]",
+      "citation_labels": "[1] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 2 页；[2] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 13 页；[5] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 2 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "遗漏了人工剔除模糊/重影样本和数据集划分比例为8:2的内容",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"遗漏了人工剔除模糊/重影样本和数据集划分比例为8:2的内容\"}",
+        "judge_tokens": 865
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 2,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 55.68075180053711,
+        "generation_ms": 3401.9323009997606,
+        "total_ms": 3457.6130528002977,
+        "prompt_tokens": 1698,
+        "completion_tokens": 166,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.5865546218487395,
+        "hit_count": 5,
+        "total_tokens": 1864
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 2 条与结论无关的其他文献来源（基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf、融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "有 3 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 5 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 3.51
+    },
+    {
+      "index": 47,
+      "type": "归纳性",
+      "question": "论文中涉及的双模态或多源信息融合有哪些形式？",
+      "reference": "包括可见光与热红外双模态早期融合（EFFNet）、深度信息（RGB-D 相机/双目立体视觉）用于采摘点定位、声呐声学图像与渔获物数据融合（鄱阳湖调查），以及图像与结构化先验（毁伤树）结合。",
+      "answer": "论文中涉及的双模态或多源信息融合主要有以下几种形式：\n\n1. **早期融合**：在输入层直接整合不同信息源数据，使模型能够利用原始信息的互补性完成目标检测与跟踪。文献[55]提出OrangeSort通过颜色感知语义特征和浅层纹理实现跨模态或跨层级特征交互。\n\n2. **中期融合**：在特征提取阶段进行融合，如文献[56]提出的DeepSORT框架中引入多尺度注意力特征+颜色与形状特征，强化苹果目标表征，提高检测与产量估计精度。文献[57]的StrongSORT则通过RGB+多光谱信息实现番茄成熟度分类与果实计数。\n\n3. **决策级融合**：在模型输出或最终决策阶段进行融合，如文献[60]提出的StraTracker通过运动信息、外观特征和生长阶段信息实现草莓连续生长过程中的稳定跟踪与计数。\n\n这些策略共同提高了目标检测与跟踪的性能，特别是在处理近色背景、遮挡及尺度变化等挑战方面。 [1][3][5]\n\n此外，文献[62]还开展了基于多源信息融合的果园MOT研究，进一步丰富了双模态或多源信息融合的应用场景。 [3]",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 9 页；[2] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 3 页；[5] Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf 第 3 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "中期融合和决策级融合未提及，且部分引用不完整。",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"中期融合和决策级融合未提及，且部分引用不完整。\"}",
+        "judge_tokens": 951
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 8,
+        "invalid": 6,
+        "uncited": 1,
+        "suspicious": 7,
+        "coverage": 0.75
+      },
+      "metrics": {
+        "retrieval_ms": 69.20600309967995,
+        "generation_ms": 5038.83895650506,
+        "total_ms": 5108.04495960474,
+        "prompt_tokens": 1947,
+        "completion_tokens": 270,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.587439024390244,
+        "hit_count": 5,
+        "total_tokens": 2217
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "检测到 7 处引用可能不准确（引用了不存在的编号），建议核对来源。",
+        "模型引用了不存在的编号 [55, 56, 57, 60, 3, 62]，已自动剔除。"
+      ],
+      "elapsed_seconds": 5.16
+    },
+    {
+      "index": 48,
+      "type": "归纳性",
+      "question": "从这批语料看，遥感/无人机场景的目标检测主要难点是什么？",
+      "reference": "主要难点是计算资源受限、目标小且分布紧凑、背景干扰强、光照条件不佳（夜间、隧道进出口）导致对比度不足与噪声明显，以及平台对实时性的要求。",
+      "answer": "遥感/无人机场景的目标检测主要难点包括：\n\n1. **小型目标检测困难**：初期森林火灾的目标小，在高分辨率遥感图像中仅占很小的像素区域，往往缺乏足够的细节特征，容易被背景噪声所掩盖。[1]\n\n2. **目标存在遮挡情形**：森林火灾易受茂密植被遮挡，使得暴露的特征信息减少，识别难度增加。[1]\n\n3. **目标边界模糊且形态不满足早期预警需求**：烟雾目标在形态和颜色上与被树木遮挡的道路相似，容易产生混淆。[3]\n\n4. **环境背景复杂**：云雾等类烟物体的干扰进一步增加了检测难度。[1]\n\n5. **漏报率高**：现有单模态基准模型在某些挑战性场景中出现误检或漏检现象。[3]\n\n6. **图像质量低导致精度不足**：在暗弱光场条件下，目标检测算法仍存在因图像质量低而导致的精度不足问题。[5]",
+      "citation_labels": "[1] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 2 页；[2] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 3 页；[3] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 14 页；[4] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 2 页；[5] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 11 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "覆盖大部分要点，但未提及计算资源受限和实时性要求。",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"覆盖大部分要点，但未提及计算资源受限和实时性要求。\"}",
+        "judge_tokens": 1183
+      },
+      "citations": {
+        "citations": 5,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 4,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 82.26701617240906,
+        "generation_ms": 4417.420154437423,
+        "total_ms": 4499.687170609832,
+        "prompt_tokens": 1687,
+        "completion_tokens": 220,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6263056092843327,
+        "hit_count": 5,
+        "total_tokens": 1907
+      },
+      "degraded": false,
+      "notices": [
+        "已校正 2 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：3. **目标边界模糊且形态不满足早期预警需求**：烟雾目标在形态和颜色上与被树… [1] → [3] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 14 页",
+        "　引用校正：6. **图像质量低导致精度不足**：在暗弱光场条件下，目标检测算法仍存在因图像… [4] → [5] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 11 页",
+        "有 3 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 7 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 4.57
+    },
+    {
+      "index": 49,
+      "type": "归纳性",
+      "question": "农业类论文里，机器视觉与深度学习分别承担什么角色？",
+      "reference": "机器视觉负责在自然环境中采集图像/视频并完成定位与感知（如双目标定、位姿解算），深度学习负责果实/病害/茶叶等目标的检测识别与计数，两者结合支撑采摘、巡检、估产与植保决策。",
+      "answer": "在农业类论文中，机器视觉与深度学习分别承担以下角色：\n\n1. **深度学习**主要负责目标识别和检测。例如，在番茄采摘机器人、智能温室管理和产品质量检测等领域，基于深度学习的目标识别技术能够准确地定位和识别农作物，如番茄果实 [1]。\n\n2. **机器视觉**则更多地用于图像处理与分析。在茶树采收装备中，通过机器视觉技术结合嵌入式技术和深度学习算法，可以实现对果实的精确检测和计数[2]。\n\n综上所述，在农业类论文中，深度学习主要用于目标识别和检测任务，而机器视觉则更多地应用于图像处理与分析环节。[1, 5]",
+      "citation_labels": "[1] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 1 页；[2] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 9 页；[3] 基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf 第 8 页；[5] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 2 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 4,
+        "reason": "基本覆盖要点，但引用了不相关的文献。",
+        "raw": "{\"correctness\": 4, \"completeness\": 4, \"reason\": \"基本覆盖要点，但引用了不相关的文献。\"}",
+        "judge_tokens": 966
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 0,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 67.13608279824257,
+        "generation_ms": 3046.9617508351803,
+        "total_ms": 3114.097833633423,
+        "prompt_tokens": 1954,
+        "completion_tokens": 151,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.5630952380952381,
+        "hit_count": 5,
+        "total_tokens": 2105
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 1 条与结论无关的其他文献来源（基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：2. **机器视觉**则更多地用于图像处理与分析。在茶树采收装备中，通过机器视觉… [5] → [2] 基于双目相机和深度学习的电驱动自走悬臂式仿形采茶机设计与试验_张硕.pdf 第 9 页"
+      ],
+      "elapsed_seconds": 3.16
+    },
+    {
+      "index": 50,
+      "type": "归纳性",
+      "question": "语料中有哪些研究明确报告了实时性（FPS 或推理耗时）？",
+      "reference": "YOLO-dim 报告 FPS 从 90 降至 41；EFFNet 强调轻量化与实时性以满足无人机监测需求；FSS-YOLO 报告单帧推理耗时对比并验证 RK3588 部署可行性。",
+      "answer": "- Wan等[1]的研究报告了推理耗时较低至10瓦，在满足实时检测需求的同时实现了极低的能耗。虽然没有直接给出FPS或推理耗时的具体数值，但提到了满足实时检测需求。\n\n缺少直接报告FPS或推理耗时的具体研究内容。",
+      "citation_labels": "[1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 16 页；[4] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 3 页",
+      "judge": {
+        "correctness": 3,
+        "completeness": 2,
+        "reason": "缺少直接报告FPS或推理耗时的具体研究，未完全覆盖要点",
+        "raw": "{\"correctness\": 3, \"completeness\": 2, \"reason\": \"缺少直接报告FPS或推理耗时的具体研究，未完全覆盖要点\"}",
+        "judge_tokens": 627
+      },
+      "citations": {
+        "citations": 2,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 0,
+        "coverage": 0.3333
+      },
+      "metrics": {
+        "retrieval_ms": 63.60122933983803,
+        "generation_ms": 1630.7023372501135,
+        "total_ms": 1694.3035665899515,
+        "prompt_tokens": 1818,
+        "completion_tokens": 63,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.46763337468982624,
+        "hit_count": 5,
+        "total_tokens": 1881
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 3 条与结论无关的其他文献来源（基于改进YOLO的坚果计数方法_陈川羽.pdf、基于深度学习的番茄目标识别技术研究进展_谭荣英.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：- Wan等… [99] → [1] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 16 页"
+      ],
+      "elapsed_seconds": 1.72
+    },
+    {
+      "index": 51,
+      "type": "推理性",
+      "question": "为什么暗弱光场遥感检测要在数据增强上做文章，而不是只改网络结构？",
+      "reference": "因为暗弱场景的根本困难在数据分布：真实采集难以覆盖夜间、隧道进出口等极端光照，Gaussian-dim 通过模拟低照度、低对比度与高斯噪声直接补齐训练分布；论文消融实验也显示各改进模块叠加后精度持续上升，说明数据侧与结构侧改进具有功能互补性。",
+      "answer": "数据增强在暗弱光场遥感检测中起到重要作用的原因如下：\n\n1. **提升模型鲁棒性**：通过模拟低照度、低对比度及高斯噪声的图像退化过程，Gaussian-dim数据增强策略能够有效提高模型对实际暗弱光场环境的适应能力。[2]\n\n2. **解决训练样本不足问题**：在实际应用中，获取高质量的暗弱光场遥感图像较为困难，通过数据增强可以生成更多样化的训练样本，从而改善模型泛化性能。[1][2]\n\n3. **弥补网络结构优化局限性**：虽然改进网络结构（如引入小目标检测头、路径聚合网络等）能够提升检测效果，但仅靠网络结构调整可能无法完全解决由低质量图像带来的精度不足问题。数据增强则从输入端入手，直接改善训练样本的质量和多样性。[1][2]\n\n综上所述，在暗弱光场遥感检测中同时进行数据增强与网络结构优化是必要的，二者相辅相成，共同提升模型在复杂环境下的检测性能。",
+      "citation_labels": "[1] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 1 页；[2] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 11 页；[4] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 2 页；[5] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 8 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确完整覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确完整覆盖了参考答案要点\"}",
+        "judge_tokens": 1081
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 2,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 79.95212823152542,
+        "generation_ms": 4693.759597837925,
+        "total_ms": 4773.71172606945,
+        "prompt_tokens": 1665,
+        "completion_tokens": 233,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6160098522167488,
+        "hit_count": 5,
+        "total_tokens": 1898
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 1 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：1. **提升模型鲁棒性**：通过模拟低照度、低对比度及高斯噪声的图像退化过程，… [1] → [2] 基于深度学习的暗弱光场遥感目标检测研究_张熠.pdf 第 11 页",
+        "有 2 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 4 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 4.8
+    },
+    {
+      "index": 52,
+      "type": "推理性",
+      "question": "为什么水工结构位移监测要先做亚像素级图像提质，再做检测与追踪？",
+      "reference": "因为监测目标要达到亚毫米级精度，若输入图像质量低、噪点多，检测框抖动会被误差放大；论文将方案组织为图像提质、检测、追踪三层级联，先用提质环节改善输入，再由检测定位、追踪解算位移，最终把平均绝对误差压到 0.163 mm。",
+      "answer": "根据提出的水工结构位移监测模型，亚像素级图像提质、目标检测与追踪的层级处理顺序是必要的。首先进行亚像素级图像提质的原因在于：\n\n1. 通过基于CARN算法的图像超分辨率优化模块，可以提升输入待检测图像的像素质量 [1,3]。这一步骤能够增强图像中的边缘特征和细节信息，为后续的目标检测提供更清晰、更准确的基础。\n\n2. 提质后的高精度图像有助于目标检测模块在复杂背景中更精确地识别和定位目标。如果直接进行目标检测，低质量的输入图像可能导致误检或漏检 [1]。\n\n综上所述，亚像素级图像提质是确保后续目标检测与追踪准确性的重要前提步骤。",
+      "citation_labels": "[1] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 1 页；[2] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 9 页；[3] 基于深度学习的水工结构位移亚毫米级监测模型_朱涛.pdf 第 2 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "引用资料与参考答案部分吻合，但未提及误差控制。",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"引用资料与参考答案部分吻合，但未提及误差控制。\"}",
+        "judge_tokens": 851
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 1,
+        "suspicious": 1,
+        "coverage": 0.1429
+      },
+      "metrics": {
+        "retrieval_ms": 77.81752571463585,
+        "generation_ms": 3178.2133858650923,
+        "total_ms": 3256.030911579728,
+        "prompt_tokens": 1833,
+        "completion_tokens": 159,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.7186932215234102,
+        "hit_count": 5,
+        "total_tokens": 1992
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 2 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 3 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 3.27
+    },
+    {
+      "index": 53,
+      "type": "推理性",
+      "question": "为什么排水管道缺陷量化要用几何约束与最小二乘拟合去提取轮廓，而不直接使用分割结果？",
+      "reference": "排水管道图像中存在文字、箭头等标注干扰，且平均分辨率仅 320×320、光照不均，单一模型难以兼顾检测与分割精度；论文在 mIoU 0.6816 的分割结果之上，用圆截面几何约束与加权最小二乘拟合修正轮廓，再用参数化修正公式抑制数值偏离，使等级匹配准确率提升到 0.68~0.77。",
+      "answer": "采用几何约束与最小二乘拟合来提取轮廓而不是直接使用分割结果的原因在于：\n\n1. **提高掩码与真实边界的一致性**：基于圆截面的几何约束与加权最小二乘拟合可以稳定恢复管道轮廓，并提升掩码与真实边界的匹配度。这有助于减少由于图像成像条件差或模型传递信息过程中叠加误差导致的偏差 [2]。\n\n2. **增强量化结果的可解释性和工程可用性**：通过迭代修正，抑制数值放大效应并保持小幅波动，显著提高了量化结果的可解释性与工程实用性 [1]。直接使用分割结果可能无法达到这种效果。\n\n3. **适应复杂背景和遮挡场景**：该方法对复杂背景与遮挡场景具有稳定鲁棒性，在全局视角拟合中管道截面完整成像时，蓝色圆弧边缘得到较好拟合；在局部视角拟合中部分管道截面也能获得较好的轮廓提取 [1]。\n\n综上所述，使用几何约束与最小二乘拟合来提取轮廓能够更好地适应实际应用中的复杂情况，并提高最终量化结果的质量。",
+      "citation_labels": "[1] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 1 页；[2] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 9 页；[3] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 8 页；[5] 基于深度学习的排水管道功能性缺陷量化研究_张金萍.pdf 第 5 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确完整覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确完整覆盖了参考答案要点\"}",
+        "judge_tokens": 1097
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 3,
+        "coverage": 0.4
+      },
+      "metrics": {
+        "retrieval_ms": 86.70702017843723,
+        "generation_ms": 3879.4915452599525,
+        "total_ms": 3966.19856543839,
+        "prompt_tokens": 1854,
+        "completion_tokens": 241,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6659459459459459,
+        "hit_count": 5,
+        "total_tokens": 2095
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 3 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 6 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 3.99
+    },
+    {
+      "index": 54,
+      "type": "推理性",
+      "question": "为什么坚果计数模型要优先追求参数量与计算量的下降？",
+      "reference": "因为计数设备需要嵌入式部署（论文在 RK3588 上完成部署测试），算力与功耗受限；",
+      "answer": "坚果计数模型优先追求参数量与计算量的下降主要是为了提升模型在嵌入式设备上的部署效率。具体原因如下：\n\n1. **提高模型在嵌入式设备上的适用性**：不同模型在精度、效率及部署适配等实际场景中存在差异，即使坚果因堆叠、碰撞发生遮挡或粘连也能实现对目标数量的准确统计 [1]。然而，除YOLO系列外的其他模型参数量和计算量较高，不适合嵌入式设备部署。\n\n2. **适应农业智能化装备的需求**：轻量化与嵌入式的水果跟踪算法在维持模型适度精度的前提下，最大限度地降低参数量、计算量和内存空间，提升模型推理速度 [4]。这有助于满足智慧果园巡检、采摘机器人等便携式检测终端的落地需求。\n\n3. **减少硬件资源占用**：参数量是指模型中所有可训练权重参数和偏置参数的总数，其值越小，模型的轻量化程度越高，训练和推理过程中占用的硬件资源越少 [5]。计算量是模型完成单次前向推理所需执行的浮点运算次数，其值越小，模型推理速度越快，越适用于算力有限的低配置设备部署。\n\n综上所述，参数量与计算量的下降有助于提升模型在嵌入式设备上的适用性、适应农业智能化装备的需求以及减少硬件资源占用。",
+      "citation_labels": "[1] 基于改进YOLO的坚果计数方法_陈川羽.pdf 第 7 页；[4] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 14 页；[5] 基于RGB图像和深度学习的小麦三种叶部病害检测_陈俊楠.pdf 第 9 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 5,
+        "reason": "事实基本准确，完整覆盖要点",
+        "raw": "{\"correctness\": 4, \"completeness\": 5, \"reason\": \"事实基本准确，完整覆盖要点\"}",
+        "judge_tokens": 999
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 3,
+        "invalid": 0,
+        "uncited": 0,
+        "suspicious": 0,
+        "coverage": 0.5
+      },
+      "metrics": {
+        "retrieval_ms": 69.84598934650421,
+        "generation_ms": 4555.406507104635,
+        "total_ms": 4625.252496451139,
+        "prompt_tokens": 1909,
+        "completion_tokens": 304,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.5768280632411067,
+        "hit_count": 5,
+        "total_tokens": 2213
+      },
+      "degraded": false,
+      "notices": [
+        "已剔除 2 条与结论无关的其他文献来源（Pipe-YOLO：基于深度学习的管道缺陷检测方法研究0F_王芳.pdf、基于改进YOLO的坚果计数方法_陈川羽.pdf）：答案的结论由单一文献支撑，其余条目属检索顺带召回。",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 1 处引用可能不准确（未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 4.67
+    },
+    {
+      "index": 55,
+      "type": "推理性",
+      "question": "森林火灾检测为什么选双模态融合而不是只用可见光或只用红外？",
+      "reference": "早期火灾的火焰与烟雾在可见光下可能被遮挡或对比度低，而热红外能捕捉温度异常但空间细节弱；EFFNet 采用早期融合策略 EF 联合两种模态，并配合 FAN 双重自顶向下融合路径强化小目标定位，最终在自建数据集上取得 mAP50 97.2%，同时兼顾轻量化与实时性。",
+      "answer": "森林火灾检测选择双模态融合（即同时使用可见光和热红外图像）而不是只用单一模式的原因如下：\n\n1. **增强识别适应性**：采用早期融合策略（EF），可以有效融合可见光与热红外信息，从而在复杂环境中提高模型的识别能力。[1]\n\n2. **多尺度特征提取**：设计异构全局路由特征提取网络（HGRNet）能够增强多尺度特征提取能力，进一步提升检测效果。[1]\n\n3. **克服单一模式局限性**：\n   - 单纯使用可见光图像时，初期森林火灾目标小且细节不足，容易被背景噪声掩盖。\n   - 热红外图像虽然能有效识别火点，但受云雾等干扰影响较大。[3]\n   \n因此，双模态融合可以互补各自的优势，提高检测精度和鲁棒性。",
+      "citation_labels": "[1] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 1 页；[2] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 3 页；[3] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 2 页；[4] 融合可见光与热红外图像的无人机早期森林火灾深度学习检测_杨靛青.pdf 第 13 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "部分遗漏了早期融合和FAN双重自顶向下融合路径的细节",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"部分遗漏了早期融合和FAN双重自顶向下融合路径的细节\"}",
+        "judge_tokens": 1088
+      },
+      "citations": {
+        "citations": 4,
+        "cited": 2,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 1,
+        "coverage": 1.0
+      },
+      "metrics": {
+        "retrieval_ms": 73.9695280790329,
+        "generation_ms": 3586.168248206377,
+        "total_ms": 3660.13777628541,
+        "prompt_tokens": 1631,
+        "completion_tokens": 187,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6249999999999999,
+        "hit_count": 5,
+        "total_tokens": 1818
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 1 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 3 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 4 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 3.68
+    },
+    {
+      "index": 56,
+      "type": "推理性",
+      "question": "为什么渔业资源调查要把声呐图像与渔获物信息结合使用？",
+      "reference": "声呐探测能获得鱼类的数量、生物量与三维空间分布，但物种鉴定能力有限；渔获物数据能提供物种组成信息，二者融合后既保留了声学调查的高效与非损伤优势，又补充了物种维度，论文因此首次系统获取了该水域的鱼类资源总量与分布特征。",
+      "answer": "将声呐图像与渔获物信息结合使用可以更全面地了解鱼类资源状况。通过声呐图像识别技术，能够获取水下环境中的鱼类分布、数量等信息；而渔获物信息则能提供具体种类和个体大小的数据。两者结合有助于：\n\n1. [1] 精确估算鱼类总量：声呐图像帮助确定总体鱼类密度与数量，而渔获物统计表提供了具体种类及数量的详细数据。\n\n2. 验证模型识别效果：通过对比声呐图像识别结果与实际捕捞情况，可以评估模型在不同环境下的准确性和可靠性。",
+      "citation_labels": "[1] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 4 页；[2] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 7 页；[3] 基于深度学习的声呐回波图像识别算法研究_张娜.pdf 第 2 页；[4] 基于双频识别声呐和深度学习模型的鄱阳湖姑塘水域鱼类资源调查_沈蔚.pdf 第 6 页；[5] 基于深度学习的水果多目标跟踪算法综述_涂淑琴.pdf 第 2 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "覆盖要点但未提及声呐优势与补充物种信息",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"覆盖要点但未提及声呐优势与补充物种信息\"}",
+        "judge_tokens": 1123
+      },
+      "citations": {
+        "citations": 5,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 4,
+        "suspicious": 1,
+        "coverage": 0.2
+      },
+      "metrics": {
+        "retrieval_ms": 71.62662968039513,
+        "generation_ms": 3092.512734234333,
+        "total_ms": 3164.139363914728,
+        "prompt_tokens": 1728,
+        "completion_tokens": 132,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.5427083333333333,
+        "hit_count": 5,
+        "total_tokens": 1860
+      },
+      "degraded": false,
+      "notices": [
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 2 处引用可能不准确（引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。"
+      ],
+      "elapsed_seconds": 3.2
+    },
+    {
+      "index": 57,
+      "type": "推理性",
+      "question": "车型分类为什么要先建立精细化分类体系，再做速度检测？",
+      "reference": "车型分类是速度检测的辅助任务：不同车型的尺寸与外观差异会影响测距与位移换算，精准识别车型可提升速度检测准确性；论文对比国家和行业分类标准建立精细化体系，并以 CAW-YOLO 同步输出分类与速度，最终速度相对误差小于 9%。",
+      "answer": "为了提高速度检测的准确性，先建立精细化车型分类体系再进行速度检测是必要的。具体原因如下：\n\n1. 依据国家和行业各车型分类标准，分析各分类标准之间的关联性，并融合车型图像特征信息构建精细化车型分类体系 [1]。这一步骤有助于更准确地识别不同类型的车辆。\n\n2. 基于精细化车型分类标准，界定各车型特征如表2所示。通过细化车型分类，可以更好地理解不同类型车辆的特性，从而在速度检测时做出更精确的判断 [3]。\n\n综上所述，建立精细化车型分类体系能够为后续的速度检测提供更加准确的基础信息，进而提升整体检测精度。",
+      "citation_labels": "[1] 基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf 第 1 页；[2] 基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf 第 2 页；[4] 基于深度学习的精细化车型分类与速度检测研究_徐慧智.pdf 第 9 页",
+      "judge": {
+        "correctness": 4,
+        "completeness": 3,
+        "reason": "缺少对不同车型尺寸与外观差异影响测距的描述",
+        "raw": "{\"correctness\": 4, \"completeness\": 3, \"reason\": \"缺少对不同车型尺寸与外观差异影响测距的描述\"}",
+        "judge_tokens": 850
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 2,
+        "invalid": 1,
+        "uncited": 2,
+        "suspicious": 2,
+        "coverage": 0.2857
+      },
+      "metrics": {
+        "retrieval_ms": 56.30268342792988,
+        "generation_ms": 2991.2921208888292,
+        "total_ms": 3047.594804316759,
+        "prompt_tokens": 1744,
+        "completion_tokens": 144,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.695514950166113,
+        "hit_count": 5,
+        "total_tokens": 1888
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "有 1 处结论未能定位到明确来源，已标记为可疑引用。",
+        "检测到 3 处引用可能不准确（引用了不存在的编号；引用内容与被引资料重叠度过低；未找到与句子内容重叠足够的资料（可能为归纳/改写）），建议核对来源。",
+        "模型引用了不存在的编号 [3]，已自动剔除。"
+      ],
+      "elapsed_seconds": 3.06
+    },
+    {
+      "index": 58,
+      "type": "推理性",
+      "question": "坦克毁伤评估为什么需要先构建毁伤树，而不能只靠目标检测结果？",
+      "reference": "目标检测只能给出炸点或目标的位置，无法判断毁伤程度；毁伤树把典型目标的结构与弹药毁伤效能建立为判据体系，检测结果作为输入经毁伤判据推理后才形成毁伤等级结论，从而为战场快速决策提供依据。",
+      "answer": "构建毁伤树有助于明确目标各组件损毁与整体毁伤程度之间的关系，从而更准确地评估目标的受损情况。仅依靠目标检测结果可能无法全面反映目标的具体受损部件及其对整体功能的影响。\n\n1. **明确不同层级组件损毁对应的目标毁伤程度**[1]\n   - 构建毁伤树可以区分核心、重要和辅助组件的不同损毁等级，进而确定目标的重度、中度或轻度毁伤。\n   \n2. **结合功能结构图进行准确判定**[1]\n   - 通过与功能结构图对比，可以更精确地识别受损部件及其对整体功能的影响。\n\n因此，构建毁伤树能够提供更为详细和准确的目标损毁信息，而单纯依靠目标检测结果可能无法达到同样的效果。",
+      "citation_labels": "[1] 深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf 第 3 页；[2] 深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf 第 1 页；[4] 深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf 第 2 页",
+      "judge": {
+        "correctness": 5,
+        "completeness": 5,
+        "reason": "回答准确且全面覆盖了参考答案要点",
+        "raw": "{\"correctness\": 5, \"completeness\": 5, \"reason\": \"回答准确且全面覆盖了参考答案要点\"}",
+        "judge_tokens": 868
+      },
+      "citations": {
+        "citations": 3,
+        "cited": 1,
+        "invalid": 0,
+        "uncited": 2,
+        "suspicious": 0,
+        "coverage": 0.3333
+      },
+      "metrics": {
+        "retrieval_ms": 74.69851896166801,
+        "generation_ms": 2903.9517641067505,
+        "total_ms": 2978.6502830684185,
+        "prompt_tokens": 1746,
+        "completion_tokens": 171,
+        "cached": false,
+        "degraded": "",
+        "model": "ollama:qwen2.5:7b",
+        "top_score": 0.6164705882352941,
+        "hit_count": 5,
+        "total_tokens": 1917
+      },
+      "degraded": false,
+      "notices": [
+        "已过滤 2 条低相关或同页重复的来源（相似度下限 0.05）。",
+        "已校正 2 处引用编号，使其指向真正支撑该结论的资料。",
+        "　引用校正：1. **明确不同层级组件损毁对应的目标毁伤程度**… [2] → [1] 深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf 第 3 页",
+        "　引用校正：2. **结合功能结构图进行准确判定**… [3, 5] → [1] 深度学习的坦克目标毁伤效果评估方法研究_陈稳超.pdf 第 3 页"
+      ],
+      "elapsed_seconds": 2.99
+    }
+  ]
+}

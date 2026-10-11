@@ -1,0 +1,734 @@
+{
+  "config": {
+    "embedder": {
+      "name": "hash-1024d-3gram",
+      "dimension": 1024,
+      "is_semantic": false
+    },
+    "preset": "hybrid_rerank",
+    "reranker": {
+      "name": "lexical",
+      "enabled": true
+    },
+    "llm": {
+      "name": "extractive-offline",
+      "available": true
+    },
+    "chunk_size": 512,
+    "top_k": 20,
+    "top_n": 5,
+    "max_context_tokens": 3000
+  },
+  "index": {
+    "documents": 3,
+    "documents_added": 0,
+    "documents_unchanged": 3,
+    "chunks_total": 0,
+    "chunks_added": 0,
+    "avg_chunks_per_doc": 0.0,
+    "elapsed_ms": 0.05,
+    "strategy": "recursive",
+    "chunk_size": 512,
+    "embedding_model": "hash-1024d-3gram",
+    "store_backend": "faiss",
+    "split_stats": [],
+    "load_report": {
+      "total": 3,
+      "succeeded": 3,
+      "failed": 0,
+      "skipped": 0,
+      "elapsed_ms": 3.14,
+      "files": [
+        {
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 1.28,
+          "pages": 0,
+          "char_count": 314,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.24,
+          "pages": 0,
+          "char_count": 203,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        },
+        {
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "ok": true,
+          "backend": "markdown",
+          "error": "",
+          "elapsed_ms": 0.2,
+          "pages": 0,
+          "char_count": 303,
+          "notes": [
+            "按 Markdown 处理"
+          ]
+        }
+      ]
+    }
+  },
+  "summary": {
+    "answers": 12,
+    "avg_latency_ms": 4.4,
+    "p95_latency_ms": 7.9,
+    "avg_tokens": 432.6,
+    "total_tokens": 5191,
+    "avg_faithfulness": 0.0851,
+    "avg_citation_coverage": 0.5278,
+    "answers_with_invalid_citation": 0,
+    "suspicious_citations": 13,
+    "answers_without_citation": 0,
+    "degraded_answers": 0,
+    "empty_retrieval": 0,
+    "cache_hits": 0
+  },
+  "quality": {
+    "requests": 12,
+    "empty_retrieval": 0,
+    "degraded": 0,
+    "cache_hits": 0,
+    "top_score_mean": 0.6199168562889099,
+    "top_score_median": 0.6436102390289307,
+    "top_score_p10": 0.4230192005634308,
+    "top_score_p90": 0.7669398784637451,
+    "avg_latency_ms": 4.429425003763754,
+    "avg_total_tokens": 432.5833333333333,
+    "total_tokens": 5191,
+    "low_confidence_ratio": 0.0,
+    "histogram": [
+      {
+        "range": "0.41~0.46",
+        "count": 2
+      },
+      {
+        "range": "0.46~0.50",
+        "count": 1
+      },
+      {
+        "range": "0.50~0.54",
+        "count": 1
+      },
+      {
+        "range": "0.54~0.58",
+        "count": 1
+      },
+      {
+        "range": "0.58~0.63",
+        "count": 0
+      },
+      {
+        "range": "0.63~0.67",
+        "count": 3
+      },
+      {
+        "range": "0.67~0.71",
+        "count": 0
+      },
+      {
+        "range": "0.71~0.75",
+        "count": 2
+      },
+      {
+        "range": "0.75~0.79",
+        "count": 1
+      },
+      {
+        "range": "0.79~0.84",
+        "count": 1
+      }
+    ]
+  },
+  "per_question": [
+    {
+      "question": "这篇论文用了什么数据集？",
+      "answer": "以下内容摘自知识库中的相关文献：\n\n- SimCLR 使用大批量与强数据增强; [2]\n\n（说明：本回答由离线抽取式生成器产出，仅摘录原文，未做归纳与推理；启用本地大模型后可获得综合性的回答。）",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.4137475267115156,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.25675324675324673,
+          "label": "contrastive_learning.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.19973214285714286,
+          "label": "diffusion_notes.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 4.634500000975095,
+        "generation_ms": 3.293500005383976,
+        "total_ms": 7.9280000063590705,
+        "prompt_tokens": 378,
+        "completion_tokens": 54,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.4137475267115156,
+        "hit_count": 3,
+        "total_tokens": 432
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 1 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "主干网络是什么？",
+      "answer": "根据当前知识库中的资料，无法确定该问题的答案。\n\n检索到的资料（[1] 起）与问题的词项重叠度过低，建议换用更具体的问法或上传更相关的文献。",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.5286383976134669,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.34118589743589745,
+          "label": "diffusion_notes.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 2.5347000046167523,
+        "generation_ms": 0.5317000031936914,
+        "total_ms": 3.0664000078104436,
+        "prompt_tokens": 325,
+        "completion_tokens": 42,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.5286383976134669,
+        "hit_count": 2,
+        "total_tokens": 367
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 1 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "BatchNormalization 的作用是什么？",
+      "answer": "以下内容摘自知识库中的相关文献：\n\n- InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著 [3]\n- SimCLR 使用大批量与强数据增强; [3]\n\n（说明：本回答由离线抽取式生成器产出，仅摘录原文，未做归纳与推理；启用本地大模型后可获得综合性的回答。）",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.4164819944598338,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.3203125,
+          "label": "diffusion_notes.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.25243506493506496,
+          "label": "contrastive_learning.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 2.717000010306947,
+        "generation_ms": 0.6603000074392185,
+        "total_ms": 3.3773000177461654,
+        "prompt_tokens": 380,
+        "completion_tokens": 75,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.4164819944598338,
+        "hit_count": 3,
+        "total_tokens": 455
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 1 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "正则化策略有什么作用？",
+      "answer": "以下内容摘自知识库中的相关文献：\n\n- 正则化策略包括 Dropout 与权重衰减,可有效缓解过拟合 [1]\n- SimCLR 使用大批量与强数据增强; [2]\n\n（说明：本回答由离线抽取式生成器产出，仅摘录原文，未做归纳与推理；启用本地大模型后可获得综合性的回答。）",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.6594028931979069,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.1179084073820916,
+          "label": "contrastive_learning.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.11410361842105263,
+          "label": "diffusion_notes.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 2.7670999988913536,
+        "generation_ms": 0.6672000017715618,
+        "total_ms": 3.4343000006629154,
+        "prompt_tokens": 378,
+        "completion_tokens": 72,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.6594028931979069,
+        "hit_count": 3,
+        "total_tokens": 450
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 2 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "扩散模型的采样速度问题如何解决？",
+      "answer": "以下内容摘自知识库中的相关文献：\n\n- DDIM 等加速采样方法,可在 50 步内生成 [1]\n- MoCo 引入动量编码器与队列以扩大负样本 [3]\n- InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著 [3]\n\n（说明：本回答由离线抽取式生成器产出，仅摘录原文，未做归纳与推理；启用本地大模型后可获得综合性的回答。）",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.5807881773399015,
+          "label": "diffusion_notes.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.2558267265259337,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.1943573667711599,
+          "label": "contrastive_learning.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 5.138500011526048,
+        "generation_ms": 0.6977000011829659,
+        "total_ms": 5.836200012709014,
+        "prompt_tokens": 381,
+        "completion_tokens": 91,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.5807881773399015,
+        "hit_count": 3,
+        "total_tokens": 472
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 1 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "去噪网络采用什么结构？",
+      "answer": "以下内容摘自知识库中的相关文献：\n\n- DDIM 等加速采样方法,可在 50 步内生成 [1]\n- SimCLR 使用大批量与强数据增强; [3]\n\n（说明：本回答由离线抽取式生成器产出，仅摘录原文，未做归纳与推理；启用本地大模型后可获得综合性的回答。）",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.7187134502923977,
+          "label": "diffusion_notes.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.39826100338565706,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.1179084073820916,
+          "label": "contrastive_learning.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 4.409000001032837,
+        "generation_ms": 0.7925999962026253,
+        "total_ms": 5.201599997235462,
+        "prompt_tokens": 378,
+        "completion_tokens": 67,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.7187134502923977,
+        "hit_count": 3,
+        "total_tokens": 445
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 2 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "对比学习用什么损失函数？",
+      "answer": "以下内容摘自知识库中的相关文献：\n\n- InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著 [1]\n- SimCLR 使用大批量与强数据增强; [1]\n\n（说明：本回答由离线抽取式生成器产出，仅摘录原文，未做归纳与推理；启用本地大模型后可获得综合性的回答。）",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.7457142857142858,
+          "label": "contrastive_learning.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.2966046695686585,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.24716517857142856,
+          "label": "diffusion_notes.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 3.3854999928735197,
+        "generation_ms": 0.6713000038871542,
+        "total_ms": 4.056799996760674,
+        "prompt_tokens": 378,
+        "completion_tokens": 75,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.7457142857142858,
+        "hit_count": 3,
+        "total_tokens": 453
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 1 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "如何评估冻结表征的质量？",
+      "answer": "根据当前知识库中的资料，无法确定该问题的答案。\n\n检索到的资料（[1] 起）与问题的词项重叠度过低，建议换用更具体的问法或上传更相关的文献。",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.8371428571428572,
+          "label": "contrastive_learning.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.3954372774040364,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.15401785714285715,
+          "label": "diffusion_notes.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 3.504099993733689,
+        "generation_ms": 0.6315999926300719,
+        "total_ms": 4.135699986363761,
+        "prompt_tokens": 378,
+        "completion_tokens": 42,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.8371428571428572,
+        "hit_count": 3,
+        "total_tokens": 420
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 1 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "自注意力在扩散模型中起什么作用？",
+      "answer": "根据当前知识库中的资料，无法确定该问题的答案。\n\n检索到的资料（[1] 起）与问题的词项重叠度过低，建议换用更具体的问法或上传更相关的文献。",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.6583743842364532,
+          "label": "diffusion_notes.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.4229064039408867,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.20723242274966414,
+          "label": "contrastive_learning.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 3.91289999242872,
+        "generation_ms": 0.7123000104911625,
+        "total_ms": 4.6252000029198825,
+        "prompt_tokens": 381,
+        "completion_tokens": 42,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.6583743842364532,
+        "hit_count": 3,
+        "total_tokens": 423
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 1 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "通道注意力与空间注意力有什么区别？",
+      "answer": "以下内容摘自知识库中的相关文献：\n\n- 正则化策略包括 Dropout 与权重衰减,可有效缓解过拟合 [1]\n\n（说明：本回答由离线抽取式生成器产出，仅摘录原文，未做归纳与推理；启用本地大模型后可获得综合性的回答。）",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.6288461538461538,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.3110576923076923,
+          "label": "diffusion_notes.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.13848651348651347,
+          "label": "contrastive_learning.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 3.2931000023381785,
+        "generation_ms": 0.6960000027902424,
+        "total_ms": 3.989100005128421,
+        "prompt_tokens": 382,
+        "completion_tokens": 61,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.6288461538461538,
+        "hit_count": 3,
+        "total_tokens": 443
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 1 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "训练使用了什么硬件？",
+      "answer": "以下内容摘自知识库中的相关文献：\n\n- SimCLR 使用大批量与强数据增强; [3]\n\n（说明：本回答由离线抽取式生成器产出，仅摘录原文，未做归纳与推理；启用本地大模型后可获得综合性的回答。）",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.48185391885285966,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "6225347828f8ec90",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\diffusion_notes.md",
+          "page": 0,
+          "snippet": "# 扩散模型笔记  ## 背景扩散模型通过逐步加噪与去噪学习数据分布,DDPM 是其中的代表性工作.  ## 网络结构去噪网络通常采用 U-Net,并在低分辨率层引入自注意力以建模长程依赖. The transformer architecture relies on self-attention to model long-range dependencies.  ## 实验结果在 CIFAR-10 上 FID 达到 3.17.训练需…",
+          "score": 0.2358455882352941,
+          "label": "diffusion_notes.md"
+        },
+        {
+          "index": 3,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.19680099312452254,
+          "label": "contrastive_learning.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 3.2478999928571284,
+        "generation_ms": 0.6704000115860254,
+        "total_ms": 3.9183000044431537,
+        "prompt_tokens": 377,
+        "completion_tokens": 54,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.48185391885285966,
+        "hit_count": 3,
+        "total_tokens": 431
+      },
+      "degraded": false,
+      "notices": [
+        "检测到 1 处引用可能不准确，建议核对来源。"
+      ]
+    },
+    {
+      "question": "分类任务报告哪些指标？",
+      "answer": "以下内容摘自知识库中的相关文献：\n\n- InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著 [2]\n\n（说明：本回答由离线抽取式生成器产出，仅摘录原文，未做归纳与推理；启用本地大模型后可获得综合性的回答。）",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "b6d9b4bb7ff4b405",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\attention_survey.md",
+          "page": 0,
+          "snippet": "# 注意力机制的图像分类综述  ## 摘要本文综述了注意力机制在图像分类中的进展,主流方法在 ImageNet 数据集上普遍采用 ResNet-50 作为主干网络,并结合 BatchNormalization 加速收敛.  ## 主要方法通道注意力(如 SE 模块)通过全局池化学习通道权重;空间注意力则在特征图上生成重要性掩码.两类方法串联后参数量仅增加约 1M.  ## 实验设置训练使用 8 块 V100 显卡,批量大小 256,采用…",
+          "score": 0.769298245614035,
+          "label": "attention_survey.md"
+        },
+        {
+          "index": 2,
+          "chunk_id": "f5b137343f068393",
+          "source": "C:\\Users\\Lenovo\\Desktop\\生产实习\\eval\\_work\\raw\\contrastive_learning.md",
+          "page": 0,
+          "snippet": "# 自监督对比学习  ## 摘要对比学习通过拉近正样本,推远负样本学习表征,无需人工标注.  ## 方法 SimCLR 使用大批量与强数据增强;MoCo 引入动量编码器与队列以扩大负样本.  ## 评估协议线性探测(linear probe)用于评估冻结表征的质量,在 ImageNet 上报告 Top-1 准确率.  ## 损失函数 InfoNCE 损失是对比学习的标准目标函数,温度系数对性能影响显著.",
+          "score": 0.2469279258752943,
+          "label": "contrastive_learning.md"
+        }
+      ],
+      "metrics": {
+        "retrieval_ms": 3.071400002227165,
+        "generation_ms": 0.512800004798919,
+        "total_ms": 3.5842000070260838,
+        "prompt_tokens": 336,
+        "completion_tokens": 64,
+        "cached": false,
+        "degraded": "",
+        "model": "extractive-offline",
+        "top_score": 0.769298245614035,
+        "hit_count": 2,
+        "total_tokens": 400
+      },
+      "degraded": false,
+      "notices": []
+    }
+  ]
+}

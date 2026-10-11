@@ -132,3 +132,30 @@ cmake-build-*/
 *.docx#
 *.xlsx#
 *.pptx#
+
+# ---- 模块五：评测中间产物（同一实验的多次试跑，不是结论，不入库）----
+# 结论性产物必须入库：retrieval_comparison / agent_evaluation / concurrency_evaluation /
+# embedding_comparison / answer_quality_judge_7b / answer_quality_{t01,t07,p05} /
+# param_* / mmr_comparison / manual_scoring_* / gold_review / chart_*.png。
+# 下面这些是过程版本（7b 路径的三次尝试、临时探针、检查脚本输出），留着会让
+# "哪份结果才是准的"变得不可判断，故排除。
+eval/results/agent_evaluation_7b_*.json
+eval/results/agent_evaluation_real.json
+eval/results/agent_evaluation_serial.json
+eval/results/answer_quality.json
+eval/results/answer_quality_after_fix.json
+eval/results/answer_quality_judge_1.5b.json
+eval/results/aq_probe.json
+eval/results/rag_evaluation.json
+eval/results/gpu_verification.json
+eval/results/_*.log
+eval/results/cloud_7b/*.log
+# 评分表的中间版本：只保留最终的 answer_quality 评分表与 RAG 评测表
+eval/results/manual_scoring_after_fix.csv
+eval/results/cloud_7b/*.bak
+eval/dataset/*.bak*
+eval/_work/
+eval/**/__pycache__/
+
+# ---- 密钥扫描器的报告（工作区工具生成，勿入库）----
+privacy_scan_*.txt
