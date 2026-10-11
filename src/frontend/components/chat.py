@@ -60,6 +60,27 @@ def render_history(agent: Optional[ReActAgent], session_id: str) -> None:
             st.markdown(turn.content or "（空消息）")
 
 
+def render_last_turn() -> None:
+    """渲染最近一轮问答（用户消息 + 答案 + 引用）。
+
+    为什么需要单独记一份：流式结束后会 rerun 一次（好让右栏轨迹面板读到刚写入的
+    ``last_trace``、把"暂无推理轨迹"的占位提示替换掉），而 rerun 时 ``st.chat_input``
+    的值已被消费，脚本不会再走"提交"分支 —— 没有这里的恢复，整轮内容会消失，
+    中栏只剩标题与下拉框（实测踩过：加了 rerun 之后既有测试立刻变红）。
+    """
+    turns = st.session_state.get("turns") or []
+    if not turns:
+        return
+    turn = turns[-1]
+    with st.chat_message("user"):
+        st.markdown(turn.get("question", ""))
+    with st.chat_message("assistant"):
+        answer = turn.get("answer") or ""
+        st.markdown(answer if answer.strip() else "_（本轮没有返回答案，详见右栏轨迹）_")
+        if turn.get("citations"):
+            st.markdown(build_citations_markdown(turn["citations"]))
+
+
 def stream_agent(
     agent: ReActAgent,
     prompt: str,

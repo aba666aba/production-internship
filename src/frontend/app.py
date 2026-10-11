@@ -33,7 +33,9 @@ if str(ROOT) not in sys.path:
 
 from src.config import settings                                    # noqa: E402
 from src.frontend.components.chat import (                        # noqa: E402
+    citation_dicts,
     render_history,
+    render_last_turn,
     stream_agent,
 )
 from src.frontend.components.sidebar import (                     # noqa: E402
@@ -104,6 +106,10 @@ def init_state() -> None:
         st.session_state.current_session = "default"
     if "last_trace" not in st.session_state:
         st.session_state.last_trace = None
+    if "turns" not in st.session_state:
+        #: 本轮会话的问答对（rerun 后用于恢复中栏内容；与 Agent 记忆互补：
+        #: 记忆是跨轮的完整上下文，这里只负责"当前页面要显示什么"）
+        st.session_state.turns = []
 
 
 def current_session_id() -> str:
@@ -228,6 +234,7 @@ def main() -> None:
             st.error("Agent 装配失败，请检查环境后重启应用。")
         else:
             render_history(agent, session_id)
+            render_last_turn()          # 本轮提问与答案（rerun 后靠它恢复）
 
     # ---- 右栏：轨迹树 + 指标 ----
     with right:
@@ -244,10 +251,9 @@ def main() -> None:
             assistant_box = st.chat_message("assistant")
             answer_slot = assistant_box.empty()
 
-        # 右栏：实时轨迹树
-        with right:
-            trace_slot = st.empty()
-
+        # 轨迹直接写进**上面已建好的那个占位容器**（即"暂无推理轨迹"所在的位置），
+        # 不要新建空容器：新建会留下两个容器，旧提示叠在轨迹上方且擦不掉
+        # —— 这正是"思考过程有了、提示还在"的直接原因。
         result = stream_agent(
             agent,
             prompt,
@@ -259,6 +265,12 @@ def main() -> None:
         )
         if result is not None:
             st.session_state.last_trace = result.to_dict()
+            # 记下本轮问答：rerun 后要重渲染中栏内容
+            st.session_state.turns = [
+                *st.session_state.get("turns", []),
+                {"question": prompt, "answer": result.answer or "",
+                 "citations": citation_dicts(result.citations)},
+            ]
         elif st.session_state.get("last_trace") is None:
             # 流式过程没产出结果、且本次会话也没有任何轨迹：会话可能已过期或被清理
             st.session_state.last_trace = {
@@ -268,6 +280,12 @@ def main() -> None:
                 "steps": [],
                 "error": "本次问答没有返回结果",
             }
+
+        # 再 rerun 一次，让 `render_trace_panel()`（在 main() 靠前执行）用**刚写入的**
+        # last_trace 重新渲染，占位提示才会被真正替换掉。
+        # 注意：rerun 后本轮不会再进入本分支（chat_input 的值已消费），因此用户消息与
+        # 答案必须从上面的 `turns` 里恢复 —— 否则整轮内容会凭空消失（实测踩过）。
+        st.rerun()
 
 
 if __name__ == "__main__":
