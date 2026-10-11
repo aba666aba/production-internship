@@ -342,7 +342,7 @@ def main() -> int:
                 checker.note(f"{question} → {decision.tool}（{decision.confidence:.2f}）")
         checker.check("七类问题的路由判定", all(routed), f"{sum(routed)}/{len(cases)} 命中")
 
-        # BC-D01 回归：问"某篇论文的作者"时答案在正文里，必须走检索而非元信息工具
+        # BC-D01 回归：问某篇论文的作者是谁时，答案在正文里，必须走检索而非元信息工具
         author_decision = router.route("小麦三种叶部病害检测这篇论文的作者是谁，发表在什么期刊？")
         checker.check("元信息工具的对象约束（问作者时改走检索）",
                       author_decision.tool == "kb_search" and author_decision.question_type != "metadata",
