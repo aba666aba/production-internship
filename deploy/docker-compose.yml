@@ -2,19 +2,18 @@
 #
 # 使用（在 deploy/ 目录下执行）：
 #   cp .env.example .env
-#   docker compose up -d
-# 首次启动后需在 ollama 容器内拉取模型：
+#   docker compose up -d --build
+# 首次启动后需在 ollama 容器内拉取模型（约 5 GB）：
 #   docker compose exec ollama ollama pull qwen2.5:7b
 #   docker compose exec ollama ollama pull bge-large-zh
 #
-# 目录约定（与 compose 的相对路径一致，改动布局时请同步这三处）：
-#   <提交包根>/
-#     ├── code/          ← 构建上下文（源码仓库，含 src/ requirements.txt data/）
-#     └── deploy/        ← 本文件所在目录
-#
-# 注意：相对路径是相对**本文件所在目录**解析的。若把 deploy/ 放到别处（例如放进
-# code/ 内部），需相应改为 `context: ../`、`dockerfile: ./Dockerfile`、
-# `- ../data:/app/data`。可用 `docker compose config` 检查解析结果。
+# 相对路径**相对本文件所在目录**解析；本文件与构建上下文 `code/` 支持两种布局：
+#   A. 包根/                   B. 仓库内（本交付包当前给出的布局）
+#      ├── code/                 code/
+#      └── deploy/               ├── src/ …
+#                                └── deploy/   ← 本文件在这
+# 两种都已兼容（默认 A，布局 B 用 `deploy/run.sh`／`SR_CODE_DIR=..` 启动）；
+# 自检命令：`docker compose config`（打印展开后的真实路径）。
 
 services:
   ollama:
@@ -23,7 +22,14 @@ services:
     ports:
       - "11434:11434"
     volumes:
-      - ollama_models:/root/.ollama
+      # 模型目录。两种用法：
+      #   ① 首次部署（本机还没有模型）→ 保持默认，容器内自行 `ollama pull`（约 5 GB）
+      #   ② 本机已下过模型（如 Windows 的 D:\OllamaModels）→ 设 SR_OLLAMA_MODELS
+      #      指向它，即可直接复用、不必重新下载：
+      #        PowerShell: $env:SR_OLLAMA_MODELS='D:\OllamaModels'; docker compose up -d
+      # 注意挂载目标是 /root/.ollama/models（不是 /root/.ollama）——
+      # 官方镜像的 OLLAMA_MODELS 环境变量指向 .../models，多挂一层会看不到已有模型。
+      - ${SR_OLLAMA_MODELS:-ollama_models}:/root/.ollama/models
     restart: unless-stopped
     # NVIDIA GPU 环境取消下面注释以启用显卡加速
     # deploy:
@@ -36,9 +42,14 @@ services:
 
   app:
     build:
-      # 构建上下文 = 提交包根下的 code/（源码仓库），Dockerfile 与本文件同在 deploy/
-      context: ../code
-      dockerfile: ../deploy/Dockerfile
+      # 构建上下文（源码仓库目录）：
+      #   A. deploy/ 与 code/ 同级 → ../code（默认）
+      #   B. deploy/ 在仓库内部    → SR_CODE_DIR=..（deploy/run.sh 自动判断）
+      context: ${SR_CODE_DIR:-../code}
+      # 注意：dockerfile 是**相对 context** 解析的（不是相对本文件）。
+      #   A. 上下文=../code，Dockerfile 在包根 deploy/ → ../deploy/Dockerfile
+      #   B. 上下文=仓库根，Dockerfile 在仓库的 deploy/ → deploy/Dockerfile
+      dockerfile: ${SR_DOCKERFILE:-../deploy/Dockerfile}
     container_name: sr-app
     ports:
       - "8501:8501"
@@ -50,12 +61,21 @@ services:
       # 容器内数据目录固定为 /app/data（Dockerfile 已建好，下方 volume 挂上去）。
       # 显式指定而非依赖自动探测：镜像里布局是确定的，写死反而更准、更能表达意图。
       SR_DATA_DIR: /app/data
+      # HuggingFace 缓存目录（语义 Embedding / 重排 / 本地生成权重）
+      HF_HOME: /hf-cache
     volumes:
-      # 语料与向量库持久化到包根的 data/（数据不出本机）；容器内一律 /app/data
-      - ../data:/app/data
+      # 语料与向量库持久化（数据不出本机）；容器内一律 /app/data
+      #   A. deploy/ 与 code/ 同级时数据在 ../data
+      #   B. deploy/ 在仓库内部时数据在 ../data（即仓库的 data/）
+      - ${SR_DATA_HOST:-../data}:/app/data
+      # 语义模型权重。本机已下过（如 Windows 的 D:\HuggingFace）时设 SR_HF_HOME 复用，
+      # 否则保持默认空卷，首次运行由应用自动降级为离线哈希并在界面标注。
+      #   PowerShell: $env:SR_HF_HOME='D:\HuggingFace'; docker compose up -d
+      - ${SR_HF_HOME:-hf_cache}:/hf-cache
     depends_on:
       - ollama
     restart: unless-stopped
 
 volumes:
   ollama_models:
+  hf_cache:

@@ -162,6 +162,36 @@ print(embedder.is_semantic, embedder.dimension)      # 语义后端为 True，�
 > 完整数据见 `eval/results/embedding_comparison.md`（结论同步写入《系统评测报告》3.2 节）：
 > 4GB 显存下 m3e-base 编码快 3.5 倍、参数显存只占 1/3，而 Rerank 档 MRR 仅差 0.0044。
 
+### Docker 一键部署
+
+适合不想在本机装 Python 依赖的场景（镜像内已装好全部依赖）：
+
+```bash
+cd deploy
+cp .env.example .env
+docker compose up -d --build        # 首次构建约 7 分钟（主要是装依赖）
+# 若容器内还没有模型：进容器拉一次（约 5 GB）
+docker compose exec ollama ollama pull qwen2.5:7b
+```
+
+打开 <http://localhost:8501>。两个容器都带健康检查，`docker compose ps` 显示 `healthy` 即就绪。
+
+**复用本机已下载的模型**（省 5~6 GB 重复下载，宿主机已有模型时推荐）：
+
+```powershell
+$env:SR_OLLAMA_MODELS = "D:\OllamaModels"   # → 容器 /root/.ollama/models
+$env:SR_HF_HOME       = "D:\HuggingFace"    # → 容器 /hf-cache（语义 Embedding 与重排）
+cd deploy; docker compose up -d --build
+```
+
+| 要点 | 说明 |
+| --- | --- |
+| 目录布局 | `deploy/` 与 `code/` 同级时开箱即用；`deploy/` 位于仓库内部时用 `bash deploy/run.sh`（自动识别两种布局并注入所需变量） |
+| 数据卷 | 语料与向量库挂载到容器 `/app/data`，数据不出本机；`SR_DATA_DIR=/app/data` 由 compose 固定 |
+| GPU 加速 | 默认容器内为 CPU 推理（较慢）。NVIDIA 环境取消 `docker-compose.yml` 中 `deploy.resources` 一段注释即可启用显卡 |
+| 自检 | `docker compose config` 打印展开后的真实路径；`docker compose logs -f app` 看运行日志 |
+| 模型目录挂载点 | Ollama 镜像的模型目录是 `/root/.ollama/models`（多挂一层会看不到已有模型） |
+
 ## 四、小组角色与模块对应
 
 | 角色 | 姓名 | 代号 | 核心职责 | 主目录 |
