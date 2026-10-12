@@ -220,6 +220,8 @@ Windows 环境提供一键启动脚本，自动完成「探测代码目录 → �
 .\start.ps1 -Restart         # 端口占用时先清理再启动
 ```
 
+也可直接双击 `start.bat` 启动。`.ps1` 在部分 Windows 环境中没有关联程序（双击无反应），且受执行策略限制；`start.bat` 不受这两项影响，并会把参数原样转给 `start.ps1`（如 `start.bat -Warmup 1.5b`）。
+
 脚本不硬编码任何路径，代码目录、Python 解释器、模型服务可执行文件均在运行时探测，并支持 `SR_CODE_DIR`、`SR_PYTHON` 环境变量覆盖。
 
 ### 5.3 Docker 部署
