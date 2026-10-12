@@ -69,7 +69,7 @@ code/                              # 本仓库（交付物 1）：能跑起来�
 │   └── frontend/                  #   模块四 · Streamlit 前端
 │       ├── app.py                 #     三栏编排 + 会话管理 + Agent 装配
 │       └── components/            #     chat.py 流式对话 / sidebar.py 文档管理+健康 / trace.py 轨迹树
-├── eval/                          # 模块五 · 评测与交付（详见 eval/README.md）
+├── eval/                          # 模块五 · 评测与交付（结果对照见 9.3 节）
 │   ├── dataset/                   #   58 条问答对（含人工复核 gold_ids）+ 语料清单
 │   ├── scripts/                   #   评测脚本：检索/Embedding/生成/Agent/答案质量/并发/图表
 │   ├── results/                   #   评测结果：JSON / Markdown / 人工评分表 / 4 张图表
@@ -77,12 +77,19 @@ code/                              # 本仓库（交付物 1）：能跑起来�
 ├── tests/                         # 476 项测试（unit + e2e）
 ├── scripts/                       # 运维与验证脚本（一键验证 / 建索引 / 语料指纹 / 模型下载）
 ├── deploy/                        # Docker 一键部署（Dockerfile / compose / .env.example）
-└── data/                          # 语料与运行产物（PDF 与索引不入库）
+└── data/                          # 语料与运行产物（PDF / 索引 / 缓存均不入库）
     ├── raw/                       #   15 篇 CNKI 论文 + MANIFEST.md（文件名/大小/SHA256）
     ├── vectorstore/               #   索引：index.faiss / chunks.json / documents.json
     ├── processed/                 #   切分中间产物（可重建）
     ├── cache/                     #   语义缓存 + 模型权重缓存
     └── logs/                      #   RAG 请求日志与 Agent 轨迹
+```bash
+
+> `data/` 各子目录的入库策略：**语料 PDF 不入库**（第三方版权材料，见 `.gitignore`），
+> 入库的只有 `raw/MANIFEST.md`（文件名 + 大小 + SHA256，用于校验语料同一性）；
+> 索引、切分产物、缓存、日志都不入库（可由语料重建）。
+> 因此 `git clone` 后需要自备语料，再执行
+> `python scripts/build_index.py --rebuild` 建立索引。
 ```
 
 ## 三、快速开始
@@ -107,7 +114,7 @@ streamlit run src/frontend/app.py        # http://localhost:8501
 
 # 6. 命令行体验 Agent
 python -c "from src.agent import build_agent; print(build_agent().run('EFFNet 的 mAP50 是多少？').trace_text())"
-```
+```bash
 
 ### 环境变量（可选，建议放非系统盘）
 
@@ -129,7 +136,7 @@ $env:LLM_PROVIDER = "ollama"                        # ollama | local | remote | 
 $env:LLM_LOCAL_MODEL = "Qwen/Qwen2.5-7B-Instruct"   # transformers 直载用哪个权重
 # 脚本参数
 python scripts/verify_agent.py --llm ollama --model qwen2.5:1.5b
-```
+```text
 
 > 4GB 显存下实测：`qwen2.5:7b` 约 9 token/s（单轮 20~35 秒），`qwen2.5:1.5b` 约 74 token/s
 > （单轮 5~10 秒）但中文理解明显更弱。演示求快用 1.5B，求质量用 7B。
@@ -210,7 +217,7 @@ from src.ingestion.splitters import split_documents
 report = load_batch(discover_files(["data/raw"]))     # 批量导入 + 状态追踪
 print(report.summary())                                # 成功/失败/跳过/耗时
 chunks, stats = split_documents(report.documents, strategy="recursive", chunk_size=512)
-```
+```text
 
 - **PDF 三后端对比**：`compare_pdf_backends(path)` 返回三后端在同一文件上的文本量、页数、耗时与中文保真度，用于选优（实测 pymupdf 最快且中文正常，pypdf 在中文 PDF 上会乱码）
 - **Word 加载**：`load_docx()` 提取正文段落 + 表格；旧版 `.doc` 明确拒绝并提示另存为 `.docx`
@@ -234,7 +241,7 @@ query
   ├─ 向量检索 ─┐
   │            ├─ RRF 融合 ─→ Top-20 候选 ─→ Reranker 精排 ─→ Top-5
   └─ BM25 检索 ┘
-```
+```text
 
 三档预设（`PRESETS`）：
 
@@ -304,7 +311,7 @@ result.trace_text()     # 人类可读的完整轨迹
 # 流式：route → thought/action/observation → notice → done
 for event in agent.stream("现在几点？顺便提取关键词"):
     ...
-```
+```text
 
 ReAct 循环与输出协议：
 
@@ -361,7 +368,7 @@ metrics.collect(result)        # 累积一次指标
 
 print(metrics.report())        # Token / 延迟 / 工具成功率 / 停止原因
 print(health_check(agent))     # 五类健康状态，含 status: ok/degraded/error
-```
+```python
 
 ### 7.7 模块四 · 前端（`src/frontend/`）
 
@@ -422,7 +429,7 @@ for preset in ("vector_only", "hybrid", "hybrid_rerank", "hybrid_rerank_mmr"):
     retriever.load("data/vectorstore")
     hits = retriever.retrieve("问题")
     print(preset, [f"{hit.chunk.chunk_id[:8]} {hit.score:.4f}" for hit in hits])
-```
+```text
 
 ```python
 # 同一份 PDF 跑三种后端，比较文本量 / 页数 / 耗时 / 中文保真度，用于选后端
@@ -443,18 +450,55 @@ print(stats.summary())
 # 更换 Embedding 模型（维度变化）后必须全量重建
 indexer, stats = build_index(["data/raw"], store_directory="data/vectorstore",
                              incremental=False)
-```
+```bash
 
 > 维度变了还沿用旧索引，查询向量与索引维度不一致，向量检索会直接报错或静默算错；
 > 这条在代码里有专门的守卫与回归测试（维度守卫、`chunk_id` 稳定哈希）。
 
-### 9.3 交付验证结果
+### 9.3 测试与自检入口
 
-模块五的评测脚本与结果在 `eval/` 下（结构与复现命令见 `eval/README.md`）；
-`scripts/` 提供一键全量验证、三条链路自检与 Docker 一致性检查；`tests/` 覆盖 unit 与 e2e。
+```bash
+python -m pytest tests              # 单元 + 端到端测试（476 项，离线、不需要模型与网络）
+python scripts/verify_backend.py    # 模块一 + 二：加载→分块→检索→重排→生成→引用
+python scripts/verify_agent.py      # 模块三：ReAct / 8 工具 / 路由 / 错误恢复 / 记忆
+python scripts/verify_citation_quality.py   # 引用溯源质量
+python scripts/verify_backend_gpu.py        # 真实语义模型 + GPU 上的后端验证
+python scripts/verify_docker.py             # 部署一致性（加 --run 做真实构建 + 健康检查）
+python scripts/verify_all.py                # 以上一键跑完（24 项）
+```
 
-实测结论：`verify_all.py` **24 项全部通过**、`pytest tests` **476 项通过 / 0 失败**，
+实测结论：`pytest tests` **476 项通过 / 0 失败**、`verify_all.py` **24 项全部通过**，
 检索 Hit@5 0.9828、MRR 0.8920，Agent 工具选择准确率 94.12%。
+
+### 9.4 评测结果与口径
+
+`eval/` 是模块五的成果部分：`dataset/`（评测集）、`results/`（结果）、`bad_cases/`（分析报告）。
+
+| 结果文件 | 对应实验 | 报告章节 |
+| --- | --- | --- |
+| `eval/results/retrieval_comparison.json` / `.md` | 检索三档 + 分块策略对比 | 3.0 检索质量、3.1 分块策略 |
+| `eval/results/embedding_comparison.json` / `.md` | 四后端 Embedding 选型 | 3.2 Embedding 选型 |
+| `eval/results/agent_evaluation.json` / `.md` | Agent 工具选择与推理轮次 | 4 Agent 决策层 |
+| `eval/results/concurrency_evaluation.json` / `.md` | 会话隔离 + 并行加速比 | 5 端到端性能 |
+| `eval/results/answer_quality_judge_7b.json` | 真实模型答案质量（LLM 裁判，58 条） | 6.1 答案质量 |
+| `eval/results/answer_quality_{t01,t07,p05}.json`、`param_*.json` | 生成参数对比（4 组） | 6.3 生成参数影响 |
+| `eval/results/manual_scoring_*.csv`、`人工评分清单.md` | 人工评分原始表（58 条 × 三维） | 6.4 人工评分 |
+| `eval/results/mmr_comparison.json` | MMR 多样性重排增删对照 | 6.5 优化尝试 |
+| `eval/results/gold_review.jsonl` / `.md` | 金标准块人工复核过程 | 3.0 金标准可信度 |
+| `eval/results/gpu_verification.json` | GPU 后端验证 | 环境与性能 |
+| `eval/results/chart_*.png` | 报告插图（4 张） | 报告正文引用 |
+| `eval/bad_cases/分析报告.md` | Bad Case 四类归因 | 7 Bad Case 分析 |
+
+**评测口径**（决定这些数字怎么读）：
+
+- **金标准**：58 条问答对的 `gold_ids` 由人工逐条复核（每题候选块含随机对照，
+  用于识别"标星块是否真的相关"），平均 3.53 块/题。
+- **精确索引**：评测全程用 `IndexFlatIP` 精确检索而非近似索引，避免近似误差污染结论；
+  各档共用同一 Embedding 实例，避免重复加载带来的抖动。
+- **答案质量双轨**：LLM 裁判（同模型打分，用于横向比较配置）与人工评分
+  （58 条 × 正确性 / 完整性 / 引用准确性）分开呈现，结论不一致处在报告中如实标注。
+- **降级如实标注**：无语义模型 / 无重排模型 / 无本地大模型时自动降级，
+  降级状态与对应指标在报告中显式标注，不冒充真实能力。
 
 ## 十、实测能力数据（当前语料：15 篇 CNKI 期刊论文）
 
@@ -502,7 +546,7 @@ indexer, stats = build_index(["data/raw"], store_directory="data/vectorstore",
 git add .
 git commit -m "feat(retrieval): 实现 RRF 融合算法"
 git push
-```
+```bash
 
 ## 十三、仓库信息
 
@@ -513,3 +557,4 @@ git push
 - 忽略规则：[`.gitignore`](.gitignore) —— 以下内容**不入库**（可重建，或不宜进公开仓库）：
   语料 PDF（第三方版权材料）、向量索引与切分产物、模型权重缓存、语义缓存与运行日志；
   语料清单 `data/raw/MANIFEST.md`（文件名 + 大小 + SHA256）**入库**，用于校验语料同一性
+```
