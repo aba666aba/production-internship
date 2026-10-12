@@ -733,6 +733,15 @@ class ReActAgent:
                 data=route_payload,
             )
 
+        #: 高置信度的"无需工具"意图（闲聊/寒暄）：禁止本轮调用任何工具。
+        #: 这类意图不参与路由短路，若放任模型自决，小模型会拿上一轮的查询词去检索
+        #: （实测："你好"被答成"神经网络主要有以下几种类型…"）。
+        tool_free_intent = bool(
+            decision is not None
+            and not decision.tool
+            and decision.confidence >= self.config.tool_free_intent_confidence
+        )
+
         context = {"session_id": session_id, "question": question, "trace_id": trace_id}
 
         # ---- 3. 路由短路：置信度足够高时跳过 LLM 推理（省 Token 的关键）----
@@ -780,6 +789,7 @@ class ReActAgent:
                 messages = self._build_messages(
                     question, steps, memory_context, decision, iteration,
                     force_finalize=force_finalize,
+                    tool_free_intent=tool_free_intent,
                 )
                 if force_finalize:
                     # 记录"硬性提示已经下发"：此后若模型**仍然**重复调用工具，
@@ -863,6 +873,33 @@ class ReActAgent:
                 # 「局限性综述」，参数各不相同 —— 重复调用防护拦不住，于是把轮次耗光；
                 # 小模型还常在此时输出"合法 JSON 但既无 action 也无 final_answer"，
                 # 进一步把轮次浪费掉。达到预算即强制收尾。
+                # 高置信度"无需工具"意图下模型仍要调工具：不执行、不计数，
+                # 带批评重新提示一轮（给出可读的 Observation 让它自我修正）。
+                if tool_free_intent and calls:
+                    attempted = "、".join(call.action for call in calls)
+                    notice = (
+                        f"路由判定该问题不需要工具（置信度 "
+                        f"{decision.confidence:.2f}），但本轮请求了 {attempted}。"
+                        "已拒绝执行：请直接用 final_answer 作答。"
+                    )
+                    notices.append(notice)
+                    step = AgentStep(
+                        index=len(steps) + 1, thought=parsed.thought,
+                        action=attempted, observation=notice, ok=False,
+                        error="该问题不需要工具，已拒绝调用", source="router-guard",
+                    )
+                    steps.append(step)
+                    yield AgentEvent(kind="error", text=notice)
+                    if iterations >= 2:
+                        # 已经给过一次纠正机会仍要调工具：直接按路由结论作答，
+                        # 避免把轮次耗在"模型不肯直接回答"上。
+                        stopped = "tool_free_forced"
+                        degraded = True
+                        answer = self._direct_answer(question, memory_context)
+                        notices.append("模型在无需工具的问题上仍反复请求工具，已按路由结论直接作答。")
+                        break
+                    continue
+
                 if tool_calls >= self.config.max_tool_calls:
                     stopped = "max_tool_calls"
                     degraded = True
@@ -1021,10 +1058,21 @@ class ReActAgent:
         iteration: int = 1,
         *,
         force_finalize: bool = False,
+        tool_free_intent: bool = False,
     ) -> List[Dict[str, str]]:
         system = self.system_prompt
         if decision is not None and self.router is not None:
             system += f"\n\n## 五、路由提示（可覆盖）\n{self.router.prompt_hint(decision)}"
+        if tool_free_intent:
+            # 路由已高置信度判定"不需要工具"（如纯粹的寒暄）：必须硬约束，
+            # 否则小模型会去检索知识库，把论文内容当成对"你好"的回答（实测踩过）。
+            system += (
+                "\n\n## 六、本轮硬性要求\n"
+                "本轮**禁止调用任何工具**（包括 kb_search / paper_meta 等），"
+                "请直接输出 final_answer 字段作答。"
+                "若这是一句寒暄或与论文无关的闲聊，就用一句友好的话回应，"
+                "**不要**去检索论文内容、也不要罗列论文里的结论。"
+            )
         if force_finalize:
             # 已经提示过"别再重复调用"或工具预算耗尽：本轮必须给答案，
             # 否则小模型会继续换关键词检索、或吐"合法 JSON 但既无 action 也无
@@ -1287,6 +1335,36 @@ class ReActAgent:
             "上面的 Observation 里已经有这次调用的结果，请勿重复调用；"
             "若信息已足够请立即输出 final_answer，若确实缺少信息请换一个更具体的查询或改用其他工具。"
         )
+
+    def _direct_answer(
+        self,
+        question: str,
+        memory_context: Sequence[Mapping[str, str]] = (),
+    ) -> str:
+        """不带任何工具、直接让模型作答（用于"无需工具但模型不肯直接答"的收尾）。
+
+        与 `_fallback_answer` 的分工：后者复用**已有工具观察**，本方法完全不碰检索，
+        因此绝不会把论文内容当成对寒暄的回应。
+        """
+        messages = [
+            {"role": "system", "content": (
+                self.system_prompt
+                + "\n\n## 本轮要求\n禁止调用任何工具，请直接用一句话友好作答。"
+            )},
+            {"role": "user", "content": (
+                f"## 对话历史（最近）\n{render_memory_context(memory_context)}\n\n"
+                f"## 当前问题\n{question}\n\n请直接回答，不要输出 JSON。"
+            )},
+        ]
+        try:
+            output = self.llm.generate(
+                messages, temperature=self.config.temperature, max_tokens=256,
+            )
+        except Exception as exc:                     # noqa: BLE001 - 兜底再降一级
+            return f"（直接作答失败：{exc}）"
+        text = (getattr(output, "text", "") or "").strip()
+        parsed = parse_model_output(text)
+        return (parsed.final_answer or text or "你好，有什么可以帮你的？").strip()
 
     def _fallback_answer(self, steps: Sequence[AgentStep], *, reason: str) -> str:
         """没有最终答案时的兜底：**优先复用已经拿到的完整答案**，否则汇总观察。

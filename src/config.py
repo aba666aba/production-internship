@@ -256,6 +256,10 @@ class AgentConfig:
     force_final_on_max_iterations: bool = True   # 达上限时再要一次最终答案
     enable_routing: bool = True         # 是否启用工具选择路由
     routing_shortcut_confidence: float = 0.8     # 达到该置信度才允许跳过推理
+    #: 高置信度"不需要工具"的意图（如闲聊命中 0.90）——达到该阈值时禁止调用任何工具，
+    #: 直接作答。为什么需要：这类意图不参与路由短路，是否检索原先由模型自行决定，
+    #: 小模型会拿**上一轮的查询词**去检索（实测："你好"被答成"神经网络主要有…"）。
+    tool_free_intent_confidence: float = 0.85
     fallback_tools: Dict[str, str] = field(default_factory=lambda: {
         # 工具失败时的替代工具（5.3.3「异常时切换替代工具」）
         "kb_search": "keyword_extract",
@@ -284,6 +288,9 @@ class AgentConfig:
                 "AGENT_FORCE_FINAL", defaults.force_final_on_max_iterations
             ),
             enable_routing=_env_bool("AGENT_ENABLE_ROUTING", defaults.enable_routing),
+            tool_free_intent_confidence=_env_float(
+                "AGENT_TOOL_FREE_CONFIDENCE", defaults.tool_free_intent_confidence
+            ),
             routing_shortcut_confidence=_env_float(
                 "AGENT_ROUTING_CONFIDENCE", defaults.routing_shortcut_confidence
             ),

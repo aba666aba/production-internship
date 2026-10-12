@@ -399,6 +399,7 @@ print(health_check(agent))     # 五类健康状态，含 status: ok/degraded/er
 | Agent | `AgentConfig.max_repeat_calls` | 2 | 同一「工具+参数」重复几次判死循环 |
 | Agent | `AgentConfig.fallback_tools` | kb_search→keyword_extract 等 | 失败后的替代工具 |
 | Agent | `AgentConfig.enable_routing` / `routing_shortcut_confidence` | True / 0.8 | 路由开关与短路阈值 |
+| Agent | `AgentConfig.tool_free_intent_confidence` | 0.85 | 高置信度“无需工具”的意图（如闲聊命中 0.90）将禁止调用工具、直接作答，避免小模型拿上一轮的查询词去检索 |
 | 记忆 | `MemoryConfig.window_tokens` | 4000 | 记忆滑动窗口 |
 | 记忆 | `MemoryConfig.summarize_threshold` / `keep_recent_turns` | 8 / 3 | 摘要压缩触发与保留 |
 

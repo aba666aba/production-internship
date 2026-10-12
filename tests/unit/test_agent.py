@@ -487,7 +487,11 @@ class TestRouter:
         hint = router.prompt_hint(router.route("3.14*2.56 等于多少"))
         assert "calculator" in hint and "置信度" in hint
         direct = router.prompt_hint(router.route("你好"))
-        assert "直接回答" in direct
+        # 不需要工具的意图：提示必须明确"不用工具、直接作答"。
+        # （措辞从软提示"可由你直接回答"改为硬约束，原因见 test_tool_free_intent.py：
+        #   软措辞挡不住小模型拿上一轮的查询词去检索，把论文内容当成对寒暄的回答。）
+        assert "不需要任何工具" in direct
+        assert "final_answer" in direct
 
     def test_shortcut_can_be_disabled(self) -> None:
         router = ToolRouter(_router_registry(), enable_shortcut=False)
