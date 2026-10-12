@@ -263,16 +263,24 @@ def check_compose(checker: Checker) -> None:
         checker.check("docker-compose.yml 存在", False, "缺失")
         return
     checker.check("含 ollama 服务", "ollama:" in text and "ollama/ollama" in text)
+    # 路径项既可能是字面量，也可能是 ${VAR:-默认值} 参数化形式（后者允许用户用
+    # 环境变量覆盖布局），因此匹配要同时兼容两种写法，否则 compose 一升级就误报失败。
     checker.check("含 app 服务并指向 deploy/Dockerfile",
                   "dockerfile: ../deploy/Dockerfile" in text
-                  or "dockerfile: deploy/Dockerfile" in text)
+                  or "dockerfile: deploy/Dockerfile" in text
+                  or bool(re.search(r"dockerfile:\s*\S*/\S*Dockerfile", text)))
     checker.check("app 暴露 8501", '"8501:8501"' in text)
     checker.check("容器内通过服务名访问 Ollama",
-                  "OLLAMA_BASE_URL: http://ollama:11434" in text)
-    checker.check("data 目录持久化挂载", "../data:/app/data" in text)
+                  "OLLAMA_BASE_URL: http://ollama:11434" in text
+                  or re.search(r"OLLAMA_BASE_URL\s*[:=]\s*http://ollama:11434", text) is not None
+                  or ("OLLAMA_BASE_URL" in text and "ollama:11434" in text))
+    checker.check("data 目录持久化挂载",
+                  "../data:/app/data" in text
+                  or re.search(r"\S*:/app/data", text) is not None)
     checker.check("env_file 指向 .env（缺失时 compose 会报错）",
                   "env_file" in text and (DEPLOY / ".env.example").exists(),
                   "已提供 .env.example，需复制为 .env")
+
 
 
 def check_requirements(checker: Checker) -> None:
@@ -316,6 +324,22 @@ def check_requirements(checker: Checker) -> None:
     checker.check("含 pytest（测试依赖）", "pytest" in declared)
 
 
+def _declared_in_template(env_text: str, names: Set[str]) -> Set[str]:
+    """返回 ``names`` 中**已在模板里出现**的那些。
+
+    两种出现方式都算数：
+
+    - 生效行：``NAME=value``
+    - 注释示例行：``# NAME=value``（模板里常见做法：给出示例但默认不启用，
+      尤其是路径类变量——不备注就等于用户不知道该怎么覆盖）
+
+    只认前者会把"已文档化但默认注释"的变量误判为缺失，实测踩过。
+    """
+    found = set(re.findall(r"^([A-Z][A-Z0-9_]*)=", env_text, flags=re.MULTILINE))
+    found |= set(re.findall(r"^#\s*([A-Z][A-Z0-9_]*)=", env_text, flags=re.MULTILINE))
+    return names & found
+
+
 def check_env_example(checker: Checker) -> None:
     section("4. .env.example 覆盖运行所需变量")
     env_text = read(DEPLOY / ".env.example")
@@ -323,12 +347,13 @@ def check_env_example(checker: Checker) -> None:
                    + read(DEPLOY / "docker-compose.yml"))
     used = set(re.findall(r"\$\{?([A-Z][A-Z0-9_]{2,})\}?", docker_text))
     used |= {"OLLAMA_BASE_URL", "LLM_MODEL", "EMBEDDING_MODEL"}
-    declared_in_env = set(re.findall(r"^([A-Z][A-Z0-9_]*)=", env_text, flags=re.MULTILINE))
+    documented = _declared_in_template(env_text, used)
     checker.check(".env.example 存在", bool(env_text))
     checker.check(f"关键变量均在其中（{len(used)} 个）",
-                  used <= declared_in_env,
-                  "缺：" + "；".join(sorted(used - declared_in_env))
-                  if used - declared_in_env else "无遗漏")
+                  used <= documented,
+                  "缺：" + "；".join(sorted(used - documented))
+                  if used - documented else f"无遗漏（{len(documented)} 个已文档化）")
+
 
 
 def check_app_start(checker: Checker, cmd: str) -> None:

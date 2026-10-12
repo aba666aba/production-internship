@@ -37,6 +37,7 @@ from src.frontend.components.chat import (                        # noqa: E402
     render_history,
     stream_agent,
 )
+from src.frontend.components.shutdown import render_shutdown      # noqa: E402
 from src.frontend.components.sidebar import (                     # noqa: E402
     render_documents,
     render_health,
@@ -224,6 +225,10 @@ def main() -> None:
         render_health(agent)
         st.divider()
         render_documents()            # 文档列表内部自带局部滚动
+        st.divider()
+        # 放在左栏最底部：停止是收工动作，不该挤占日常操作的位置。
+        # 点下去会结束前端与 Ollama 进程，因此内部带两次确认（见 shutdown 模块说明）。
+        render_shutdown(ollama_base_url=settings.model.ollama_base_url)
 
     # ---- 中栏：会话控制 + 对话历史 ----
     session_id = current_session_id()

@@ -455,20 +455,37 @@ def check_publish_safety(report: Report) -> None:
     report.add("语料 PDF 未被 git 跟踪（公开仓库不合规托管）", not tracked_pdfs,
                f"跟踪了 {len(tracked_pdfs)} 个 PDF" if tracked_pdfs else "全部排除")
 
-    # 隐私/密钥扫描器属于**工作区级工具**（F:\WorkSpace\tools），刻意不放进本仓库：
-    # 它服务的是"我所有要推公开仓库的项目"，规则改一处对所有仓库生效。
-    # 因此这里要处理"工具不在本机"的情况 —— 队友 clone 本仓库时没有这个目录，
-    # 该检查应跳过而不是报失败（否则验收会被无关原因卡住）。
-    scanner = Path(r"F:\WorkSpace\tools\scan_secrets.py")
-    if scanner.exists():
-        target = str(ROOT) if (ROOT is not None and ROOT.is_dir()) else str(PACKAGE)
+    # 隐私/密钥扫描器是**可选的外部工具**，刻意不随本仓库分发：
+    # 它服务的是"所有要推公开仓库的项目"，规则改一处对所有仓库生效。
+    # 因此这里必须处理"本机没有该工具"的情况，且**绝不能写死绝对路径**
+    # —— 队友 clone 到别的目录、别的盘时，写死的路径必然找不到，验收会被无关原因卡住。
+    # 查找顺序：环境变量 SR_SECRET_SCANNER → 包根 tools/ → 包根上一级 tools/。
+    scanner = None
+    env_scanner = os.environ.get("SR_SECRET_SCANNER", "").strip()
+    candidates = []
+    if env_scanner:
+        candidates.append(Path(env_scanner))
+    base = ROOT if (ROOT is not None and ROOT.is_dir()) else PACKAGE
+    candidates += [
+        base / "tools" / "scan_secrets.py",
+        base.parent / "tools" / "scan_secrets.py",
+        PACKAGE / "tools" / "scan_secrets.py",
+    ]
+    for cand in candidates:
+        if cand.is_file():
+            scanner = cand
+            break
+
+    if scanner is not None:
+        target = str(base)
         code, output = run([sys.executable, str(scanner), target, "--quiet",
                             "--no-report"], timeout=300)
-        report.add("密钥 / 隐私扫描（工作区工具 tools\\scan_secrets.py）", code == 0,
-                   tail(output, 2))
+        report.add("密钥 / 隐私扫描（外部扫描器）", code == 0, tail(output, 2))
     else:
-        print(f"      ⚠ 未找到工作区级扫描器 {scanner}：跳过该项（不影响其余验收）")
-        print("        该工具不进本仓库，属个人工作区配套；缺失时请手动核对无密钥入库。")
+        print("      · 未配置外部密钥扫描器：跳过该项（不影响其余验收）")
+        print("        如需启用，把扫描脚本放到 tools/scan_secrets.py，")
+        print("        或用环境变量 SR_SECRET_SCANNER=<绝对路径> 指定。")
+
 
 
 def check_frontend(report: Report) -> None:
