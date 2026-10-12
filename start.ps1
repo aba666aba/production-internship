@@ -126,10 +126,65 @@ if ($Restart) {
     }
 }
 
+# Returns the process command line, or "" when unavailable.
+function Get-CmdLine([int]$procId) {
+    try {
+        $p = Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction Stop
+        if ($p -and $p.CommandLine) { return [string]$p.CommandLine }
+    } catch { }
+    return ""
+}
+
+# True when the given process is THIS app: a Streamlit run of our own entry point.
+# Matching the entry path (not just the process name) is what makes it safe to
+# take the port over - we never terminate an unrelated program that merely
+# happens to hold the port.
+function Test-IsOurApp([int]$procId, [string]$entryPath) {
+    $cl = Get-CmdLine $procId
+    if (-not $cl) { return $false }
+    if ($cl -notmatch 'streamlit') { return $false }
+    return ($cl -like "*$entryPath*") -or ($cl -match 'frontend[\\/]app\.py')
+}
+
 $busyNow = Get-ListeningPid $Port
-if ($busyNow) {
-    $names = ($busyNow | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).ProcessName }) -join ','
-    Fail "[X] Port $Port is already in use (PID $($busyNow -join ',') / $names). Pick another with -Port, or add -Restart."
+if ($null -ne $busyNow -and -not $Restart) {
+    # Auto-takeover: by far the most common cause is a previous instance that was
+    # never shut down, so restarting it automatically avoids needless friction.
+    # The decision is deliberately NON-interactive (no Read-Host): Read-Host
+    # behaves inconsistently when stdin is redirected or the window is hidden,
+    # which once made the launcher silently choose "cancel".
+    $holderIds = @($busyNow)
+    $ours = @()
+    foreach ($procId in $holderIds) {
+        if (Test-IsOurApp $procId $AppEntry) { $ours += $procId }
+    }
+
+    if ($ours.Count -gt 0 -and $ours.Count -eq $holderIds.Count) {
+        Warn "[!] A previous instance of this app is still running on port $Port (PID $($ours -join ','))."
+        Warn "    Stopping it automatically to start a fresh instance."
+        foreach ($procId in $ours) {
+            Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+        }
+
+        # Poll until the port is really free.
+        # NOTE: never test this with `@(Get-ListeningPid $p).Count -eq 0` - a
+        # function that executes `return $null` yields @($null) whose Count is 1,
+        # so the count test reported "still occupied" even when the port was free
+        # and the launcher spun for the whole timeout. Compare against $null.
+        $freed = $false
+        for ($i = 0; $i -lt 40; $i++) {
+            if ($null -eq (Get-ListeningPid $Port)) { $freed = $true; break }
+            Start-Sleep -Milliseconds 500
+        }
+        if (-not $freed) {
+            Fail "[X] Port $Port is still occupied after stopping the old instance."
+        }
+        Ok "[OK] previous instance stopped, port $Port is free"
+    } else {
+        # Unknown holder: refuse rather than risk killing someone else's process.
+        $names = ($holderIds | ForEach-Object { "PID $_ (" + (Get-Process -Id $_ -ErrorAction SilentlyContinue).ProcessName + ")" }) -join ', '
+        Fail "[X] Port $Port is held by $names, which is not this app. Not touching it. Use -Port, or -Restart to force."
+    }
 }
 
 # The in-app stop button uses this to identify its own process.
