@@ -162,7 +162,7 @@ print(embedder.is_semantic, embedder.dimension)      # 语义后端为 True，�
 | 后端开发工程师 | **李俊贤** | `Backend` | RAG 检索层 + 生成层 + 向量数据库 | `src/ingestion`、`src/retrieval`、`src/generation` |
 | Agent 开发工程师 | **王子璇** | `Agent Dev` | Agent 决策层 + 工具集 + 记忆管理 | `src/agent`、`src/tools` |
 | 前端开发工程师 | **刘丁夺** | `Frontend` | Web 界面 + 可视化 + 系统集成联调 | `src/frontend`、`src/observability` |
-| 联合测试 | **李俊贤 + 王子璇 + 刘丁夺** | `QA` | 评测集 + 性能评估 + Bad Case 分析 + 文档 | `eval/`、`tests/`、交付文档 |
+| 测试与质量保证 | **李俊贤** | `QA` | 评测集 + 性能评估 + Bad Case 分析 + 文档 | `eval/`、`tests/`、交付文档 |
 
 ## 五、任务书模块 × 代码落点
 
