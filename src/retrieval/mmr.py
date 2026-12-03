@@ -84,13 +84,14 @@ def maximal_marginal_relevance(
         if not selected:
             best = int(max(remaining, key=lambda i: relevance[i]))
         else:
-            best, best_value = None, -np.inf
+            # 初值取第一个候选而不是 None：remaining 非空，循环至少走一轮，
+            # 这样 best 始终是 int，不必再用 int(None) 兜底 + type: ignore 压类型。
+            best, best_value = int(remaining[0]), -np.inf
             for i in remaining:
                 redundancy = float(similarity[i][selected].max())
                 value = lambda_ * float(relevance[i]) - (1.0 - lambda_) * redundancy
                 if value > best_value:
                     best, best_value = i, value
-            best = int(best)                                # type: ignore[arg-type]
         selected.append(best)
         remaining.remove(best)
 

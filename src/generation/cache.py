@@ -22,11 +22,11 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from src.models import Citation, RetrievalResult
+from src.models import RetrievalResult
 from src.retrieval.embeddings import Embedder
 from src.retrieval.vector_store import normalize_vectors
 from src.text_utils import best_effort_write

@@ -42,7 +42,6 @@ from src.frontend.components.sidebar import (                     # noqa: E402
     render_documents,
     render_health,
     render_model_selector,
-    split_llm_choice,
 )
 from src.frontend.components.trace import (                       # noqa: E402
     build_result_summary,

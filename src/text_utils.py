@@ -14,7 +14,7 @@ import sys
 import threading
 import unicodedata
 from pathlib import Path
-from typing import Callable, List, Sequence
+from typing import Callable, Iterable, List, Sequence
 
 # --------------------------------------------------------------------------- #
 # 尽力而为的文件写入
@@ -252,8 +252,13 @@ def truncate_by_tokens(text: str, max_tokens: int) -> str:
     return head.strip()
 
 
-def jaccard(a: Sequence[str], b: Sequence[str]) -> float:
-    """集合相似度，用于缓存与去重判定。"""
+def jaccard(a: Iterable[str], b: Iterable[str]) -> float:
+    """集合相似度，用于缓存与去重判定。
+
+    内部先转成 set 再求交并，所以入参可以是 list / set / 生成器。签名写 Iterable
+    是为了如实反映这一点；原先写 Sequence，调用方传 set 时类型检查会报错，
+    但运行时一直是对的。
+    """
     set_a, set_b = set(a), set(b)
     if not set_a or not set_b:
         return 0.0

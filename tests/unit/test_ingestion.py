@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 
 import pytest
 
@@ -165,7 +164,7 @@ class TestMetrics:
     def test_evaluate_queries_aggregates(self) -> None:
         class FakeResult:
             def __init__(self, query, ids, latency=10.0):
-                from src.models import Chunk, RetrievalResult, RetrievedChunk
+                from src.models import Chunk, RetrievedChunk
 
                 hits = [
                     RetrievedChunk(chunk=Chunk(chunk_id=cid, text=f"t{cid}", source="s.pdf"),

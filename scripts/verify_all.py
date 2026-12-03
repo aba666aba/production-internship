@@ -30,7 +30,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import List, Tuple
 
 # 提交包根 / 仓库根定位（提交包内源码在 code/ 下，脚本与测试在包根同级）
 _HERE = Path(__file__).resolve().parent

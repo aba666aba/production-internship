@@ -309,7 +309,6 @@ def keep_best_source(
     sentences = [s for s in _split_sentences_terms(answer) if s]
     support_hits: Dict[str, int] = {}
     support_chars: Dict[str, int] = {}
-    unsupported: Set[int] = set()
     for terms, sentence in sentences:
         best = _best_supporter(terms, citations, min_containment=min_containment,
                                min_terms=min_terms)

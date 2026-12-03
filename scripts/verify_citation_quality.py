@@ -30,9 +30,8 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence
 
 # 提交包根 / 仓库根定位（提交包内源码在 code/ 下，脚本与测试在包根同级）
 _HERE = Path(__file__).resolve().parent

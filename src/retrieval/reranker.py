@@ -26,7 +26,6 @@ NoopReranker                  关闭重排（用于三档对比实验的第一/�
 from __future__ import annotations
 
 import json
-import time
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple

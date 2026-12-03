@@ -23,7 +23,7 @@ RRF 由 Cormack 等人于 2009 年提出，公式：
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from src.models import RetrievedChunk
 
@@ -145,15 +145,17 @@ def weighted_score_fusion(
     pooled: Dict[str, Tuple[float, RetrievedChunk]] = {}
     for source, mapping in normalized.items():
         weight = float((weights or {}).get(source, 1.0))
-        for hits in ranked_lists[source]:
-            chunk_id = hits.chunk.chunk_id
+        # 注意：ranked_lists 的值是「一路检索结果」，遍历得到的是单条 chunk。
+        # 这里曾把循环变量命名为 hits（与实际类型不符），mypy 因此一直报 4 处类型错误。
+        for hit in ranked_lists[source]:
+            chunk_id = hit.chunk.chunk_id
             value = mapping.get(chunk_id, 0.0) * weight
             current = pooled.get(chunk_id)
             if current is None:
-                pooled[chunk_id] = (value, hits)
+                pooled[chunk_id] = (value, hit)
             else:
                 merged = current[0] + value
-                keep = current[1] if current[1].score >= hits.score else hits
+                keep = current[1] if current[1].score >= hit.score else hit
                 pooled[chunk_id] = (merged, keep)
 
     ordered = sorted(pooled.items(), key=lambda kv: -kv[1][0])

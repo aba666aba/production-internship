@@ -18,20 +18,20 @@ onnxruntime>=1.17.0          # rapidocr 的推理后端
 langchain>=0.3.0             # 框架（文档加载、切分器等工程部分）
 langchain-community>=0.3.0   # 社区集成
 langchain-text-splitters>=0.3.0
-sentence-transformers>=3.0.0 # bge-large-zh / m3e-base Embedding 模型
+sentence-transformers>=3.0.0,<6 # bge-large-zh / m3e-base Embedding 模型
 FlagEmbedding>=1.3.0         # bge-reranker 重排序模型
 modelscope>=1.20.0           # 魔搭社区：m3e 系列模型在 HF 上权重不完整，经此获取（scripts/fetch_m3e.py）
 # torch / transformers 是上面两个包的传递依赖，但**代码直接 import 它们**
 # （embeddings.py / reranker.py / llm_client.py 的惰性导入分支），因此显式声明 ——
 # 否则一旦上游改了依赖树，这两条后端会在运行时 ImportError。
 # 实测缺它们时：检索退化为离线哈希、重排退化为启发式、生成退化为离线抽取式。
-torch>=2.1.0                 # 深度学习后端（Embedding / Reranker / 本地生成）
-transformers>=4.40.0         # 模型加载与推理（Embedding / Reranker / LLM 直载）
+torch>=2.1.0,<3                 # 深度学习后端（Embedding / Reranker / 本地生成）
+transformers>=4.40.0,<5         # 模型加载与推理（Embedding / Reranker / LLM 直载）
 rank-bm25>=0.2.2             # BM25 关键词检索
 
 # ---- 向量数据库 ----
 chromadb>=0.5.0              # 轻量级向量库
-faiss-cpu>=1.8.0             # 高性能向量检索（GPU 版：faiss-gpu）
+faiss-cpu>=1.8.0,<2             # 高性能向量检索（GPU 版：faiss-gpu）
 
 # ---- LLM 调用 ----
 ollama>=0.3.0                # 本地模型服务客户端
@@ -39,7 +39,7 @@ openai>=1.40.0               # 兼容 OpenAI 协议的云端 API（降级备用�
 tiktoken>=0.7.0              # Token 计数
 
 # ---- 前端 ----
-streamlit>=1.38.0            # Web 界面
+streamlit>=1.38.0,<2            # Web 界面
 gradio>=5.0.0                # 备选前端方案
 
 # ---- 联网搜索（可选工具）----
@@ -47,10 +47,10 @@ duckduckgo-search>=6.2.0
 ddgs>=9.0.0                  # 上面那个包的新版名称：代码优先 import ddgs，失败才回退
 
 # ---- 检索与评估指标 ----
-numpy>=1.26.0
+numpy>=1.26.0,<3
 pandas>=2.2.0
 matplotlib>=3.9.0            # 评测图表绘制
-scikit-learn>=1.5.0          # MRR / Recall 等指标计算
+scikit-learn>=1.5.0,<2          # MRR / Recall 等指标计算
 
 # ---- 测试与质量 ----
 pytest>=8.3.0
@@ -60,3 +60,10 @@ ruff>=0.6.0                  # Lint 与格式化
 # ---- 部署 ----
 python-dotenv>=1.0.0         # .env 环境变量加载
 loguru>=0.7.0                # 日志记录
+
+# ---- 版本上限（为什么写 <N）----
+# transformers 5.x 改变了懒加载模块对 __path__ 的处理：Streamlit 的源码监视器
+# 会逐个探测 sys.modules 里的模块，触发 transformers 去 import 全部
+# image_processing_* 子模块，每个都因缺 torchvision 抛 ModuleNotFoundError，
+# 启动时刷出上百条 traceback（功能不受影响，但日志被淹没、首屏变慢）。
+# 本项目只用文本栈，锁在 4.x 即可。

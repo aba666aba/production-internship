@@ -16,11 +16,10 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence
 
-import numpy as np
 
 from src.models import Chunk, RetrievalResult, RetrievedChunk
 from src.retrieval.bm25 import BM25Index
@@ -215,7 +214,8 @@ class HybridRetriever:
                 ranked_lists["bm25"] = bm25_hits
 
         # 单路检索时直接用原始分数（保留可比性），多路时走 RRF 融合
-        if len(ranked_lists) == 1:            candidates = dedupe_hits(next(iter(ranked_lists.values())), top_k=k)
+        if len(ranked_lists) == 1:
+            candidates = dedupe_hits(next(iter(ranked_lists.values())), top_k=k)
         else:
             candidates = reciprocal_rank_fusion(
                 ranked_lists,

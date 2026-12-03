@@ -36,7 +36,7 @@ def _app_test(monkeypatch):
     sys.path.insert(0, str(CODE))
     import src.agent as agent_module
 
-    from tests.e2e.test_frontend_app import ANSWER, QUESTION, TRACE_ID, _scripted_stream
+    from tests.e2e.test_frontend_app import _scripted_stream
 
     real_build = agent_module.build_agent
 

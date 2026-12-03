@@ -20,12 +20,11 @@ ChromaVectorStore   Chroma 持久化库，需 ``pip install chromadb``
 from __future__ import annotations
 
 import json
-import os
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 

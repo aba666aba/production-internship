@@ -30,7 +30,12 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
+
+from src.text_utils import estimate_tokens, split_sentences, tokenize
 
 #: 设为 1 时打印 Ollama 调用内部分段耗时（排查性能问题用）
 _TRACE = os.environ.get("DSH_TRACE_OLLAMA") == "1"
@@ -48,13 +53,6 @@ def _normalize_base_url(base_url: str) -> str:
         if normalized.startswith(scheme + "localhost"):
             return normalized.replace(scheme + "localhost", scheme + "127.0.0.1", 1)
     return normalized
-import urllib.error
-import urllib.request
-from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
-
-from src.text_utils import estimate_tokens, split_sentences, tokenize
 
 
 class LLMError(RuntimeError):
@@ -804,7 +802,7 @@ class ExtractiveGenerator(BaseLLMClient):
         if not scored:
             return (
                 "根据当前知识库中的资料，无法确定该问题的答案。\n\n"
-                f"检索到的资料（[1] 起）与问题的词项重叠度过低，"
+                "检索到的资料（[1] 起）与问题的词项重叠度过低，"
                 "建议换用更具体的问法或上传更相关的文献。"
             )
 

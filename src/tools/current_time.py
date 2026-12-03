@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 import datetime as _dt
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Optional
 
 from src.tools.base import BaseTool, ToolResult
 

@@ -18,12 +18,10 @@ from typing import Any, Dict, List, Optional
 import pytest
 
 from src.agent import (
-    AgentResult,
     AgentStep,
     ConversationMemory,
     ReActAgent,
     RepeatedCallGuard,
-    RoutingDecision,
     ToolCall,
     ToolExecutor,
     ToolRouter,
@@ -115,7 +113,7 @@ class FakeKbTool(BaseTool):
         self.sessions.append(session_id)
         return ToolResult(
             ok=True,
-            content=f"[1] ViT 把图像切成 16×16 的 patch（attention.pdf 第 3 页）",
+            content="[1] ViT 把图像切成 16×16 的 patch（attention.pdf 第 3 页）",
             metadata={
                 "citations": [
                     {"index": 1, "chunk_id": "c1", "source": "attention.pdf", "page": 3,

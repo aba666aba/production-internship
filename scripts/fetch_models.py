@@ -188,7 +188,7 @@ def fetch_from_modelscope(model: str) -> bool:
     if not script.is_file():
         print(f"  ✗ 缺少 {script}")
         return False
-    print(f"  → 转交魔搭通道：python scripts/fetch_m3e.py --model-id ...")
+    print("  → 转交魔搭通道：python scripts/fetch_m3e.py --model-id ...")
     import subprocess
 
     return subprocess.call([sys.executable, str(script)]) == 0

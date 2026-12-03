@@ -24,20 +24,16 @@ from __future__ import annotations
 
 import re
 import time
-import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from src.generation.cache import SemanticCache, index_fingerprint
 from src.generation.citation import (
-    CitationReport,
     build_citations,
-    citation_footnote,
     filter_citations,
     realign_citations,
     resolve_citations,
-    strip_citation_markers,
     keep_best_source,
     validate_citations,
 )
@@ -59,7 +55,6 @@ from src.models import (
     GenerationMetrics,
     RagAnswer,
     RetrievalResult,
-    RetrievedChunk,
 )
 from src.retrieval.hybrid import HybridRetriever
 

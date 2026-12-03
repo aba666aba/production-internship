@@ -29,9 +29,9 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, Iterable, List, Sequence, Set
+from typing import Any, Dict, List
 
-from src.text_utils import _STOPWORDS, normalize_text, tokenize
+from src.text_utils import _STOPWORDS, normalize_text
 from src.tools.base import BaseTool, ToolError, ToolResult
 
 _CJK_RUN_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]+")

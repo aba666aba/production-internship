@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from src.ingestion.loaders.base import BatchReport, load_batch
-from src.ingestion.splitters.strategies import SplitStats, split_documents
+from src.ingestion.splitters.strategies import split_documents
 from src.models import Chunk, Document
 from src.retrieval.bm25 import BM25Index
 from src.retrieval.embeddings import Embedder, get_embedder
@@ -253,7 +253,6 @@ class Indexer:
         if removed:
             self.store.save(self.store_directory)
             self._load_manifest()
-            stale = [src for src, digest in self._doc_hashes.items()]
             # 清单按来源路径记录，删除时按 doc_id 反查成本高，
             # 这里保留清单条目，由下次索引时的内容哈希比对自动纠正
         return removed

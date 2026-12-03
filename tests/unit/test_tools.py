@@ -8,8 +8,7 @@ retriever（只实现 ``store.all_chunks()``）注入语料，因此可以完整
 from __future__ import annotations
 
 import datetime as dt
-import time
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 import pytest
 

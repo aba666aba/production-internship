@@ -27,9 +27,8 @@ BM25 公式：
 from __future__ import annotations
 
 import math
-import time
 from collections import Counter
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 from src.models import Chunk, RetrievedChunk
 from src.text_utils import strip_citation_noise, tokenize

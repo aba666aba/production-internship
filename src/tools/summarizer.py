@@ -15,7 +15,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src.tools._corpus import PaperRef, evidence_sentences, list_papers, match_papers
 from src.tools.base import BaseTool, ToolError, ToolResult

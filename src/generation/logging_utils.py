@@ -15,12 +15,12 @@ import json
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from statistics import mean, median
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from statistics import mean
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from src.models import Citation, GenerationMetrics, RagAnswer, RetrievalResult
+from src.models import RagAnswer
 from src.text_utils import best_effort_call, best_effort_write
 
 

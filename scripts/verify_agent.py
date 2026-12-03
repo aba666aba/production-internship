@@ -24,7 +24,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, List
 
 # 提交包根 / 仓库根定位（提交包内源码在 code/ 下，脚本与测试在包根同级）
 _HERE = Path(__file__).resolve().parent

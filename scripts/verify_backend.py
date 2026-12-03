@@ -100,7 +100,6 @@ def main() -> int:
         RagConfig,
         RagPipeline,
         RequestLogger,
-        build_pipeline,
     )
     from src.ingestion import compare_strategies, load_batch, split_documents
     from src.retrieval import (
@@ -230,7 +229,7 @@ def main() -> int:
         answer = pipeline.ask(question)
         print(f"问题：{question}")
         print(f"回答：\n{answer.answer}")
-        print(f"\n引用来源：")
+        print("\n引用来源：")
         for citation in answer.citations:
             print(f"  [{citation.index}] {citation.label()}  score={citation.score:.4f}")
         print(f"\n指标：{answer.metrics.to_dict()}")
@@ -314,7 +313,7 @@ def main() -> int:
             cache=None,
         )
         fail_answer = fail_pipeline.ask("这篇论文用了什么数据集？")
-        print(f"三级降级（模型失败）：")
+        print("三级降级（模型失败）：")
         print("  " + fail_answer.answer.replace("\n", "\n  ")[:400])
 
         # ---------------------------------------------------------------- #

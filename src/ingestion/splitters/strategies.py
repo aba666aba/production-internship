@@ -160,7 +160,6 @@ def _window(text: str, size: int, overlap: int, page: int) -> List[Tuple[str, in
     """定长滑窗，尽量在空白/标点边界断开。"""
     if size <= 0:
         return [(text, page)]
-    step = max(size - max(overlap, 0), 1)
     out: List[Tuple[str, int]] = []
     pos = 0
     while pos < len(text):

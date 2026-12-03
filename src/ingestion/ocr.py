@@ -27,8 +27,8 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
 
 #: 判定"该页需要 OCR"的字符阈值：文本层字符数低于该值即视为图片型页面
 DEFAULT_MIN_CHARS_PER_PAGE = 50

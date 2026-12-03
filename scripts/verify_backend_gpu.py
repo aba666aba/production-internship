@@ -36,9 +36,8 @@ import shutil
 import sys
 import tempfile
 import time
-import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 # 提交包根 / 仓库根定位（提交包内源码在 code/ 下，脚本与测试在包根同级）
 _HERE = Path(__file__).resolve().parent
@@ -77,31 +76,28 @@ def _early_endpoint() -> str:
 ENDPOINT = _early_endpoint()
 
 from src.generation import (  # noqa: E402
-    ExtractiveGenerator,
     RagConfig,
     RagPipeline,
     RequestLogger,
     build_llm_client,
 )
-from src.ingestion import compare_strategies, load_batch, split_documents  # noqa: E402
+from src.ingestion import compare_strategies, load_batch  # noqa: E402
 from src.models import Chunk  # noqa: E402
 from src.retrieval import (  # noqa: E402
     PRESETS,
     Indexer,
     TransformersCrossEncoderReranker,
     TransformersEmbedder,
-    build_reranker,
     build_retriever,
     build_vector_store,
     compare_metrics,
     device_report,
     evaluate_queries,
     model_available_locally,
-    reciprocal_rank_fusion,
 )
 #: 合成语料生成器在 scripts/ 下（它被本脚本真实依赖：GPU 验证需要不依赖真实 PDF 的输入）
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from make_corpus import CORPUS, DIRECTION, write_corpus  # noqa: E402
+from make_corpus import DIRECTION, write_corpus  # noqa: E402
 
 
 def section(title: str) -> None:
@@ -164,8 +160,8 @@ def speed_test(embedder_model: str, reranker_model: str, texts: Sequence[str],
             embedder.unload()
 
             started = time.perf_counter()
-            reranker = TransformersCrossEncoderReranker(reranker_model, device=device,
-                                                        batch_size=8)
+            # 只测加载耗时，实例本身不参与后续调用
+            TransformersCrossEncoderReranker(reranker_model, device=device, batch_size=8)
             rerank_load_ms = (time.perf_counter() - started) * 1000
             entry["reranker"] = {"load_ms": round(rerank_load_ms, 1)}
         except Exception as exc:
