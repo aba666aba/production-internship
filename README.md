@@ -686,8 +686,9 @@ python scripts/verify_all.py                # 一键全量验证
 
 ## 十二、仓库信息
 
-- **远程仓库**：<https://gitee.com/aba666aba/production-internship.git>
+- **远程仓库**：<https://github.com/aba666aba/production-internship.git>
 - **默认分支**：`master`
+- **许可证**：[MIT](LICENSE)（Copyright © 2026 李俊贤）
 - **跟踪范围**：`src/`、`eval/`、`tests/`、`scripts/`、`deploy/`、`README.md`、`requirements.txt`、`pytest.ini`、`.gitignore`、`.gitattributes`
 - **忽略规则**：见 [`.gitignore`](.gitignore)。以下内容不入库（可重建或不宜托管于公开仓库）：
   - 语料 PDF（第三方版权材料）
