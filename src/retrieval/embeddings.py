@@ -33,6 +33,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
+from src.net_utils import normalize_localhost
 from src.text_utils import char_ngrams, normalize_text, tokenize
 
 
@@ -532,7 +533,7 @@ def _ollama_list_models(base_url: str, timeout: float = 0.5) -> Optional[set]:
     因此 :func:`ollama_available` 与 :func:`ollama_model_installed` 共用本函数，
     避免同一次构造里重复发请求。
     """
-    base_url = _normalize_localhost(base_url)
+    base_url = normalize_localhost(base_url)
     if base_url in _OLLAMA_MODELS_STATE:
         return _OLLAMA_MODELS_STATE[base_url]
 
@@ -572,7 +573,7 @@ def ollama_available(
     注意：本函数**只回答"服务活着"**，不代表要用的模型已经 pull 过 ——
     要判断模型是否真的可用请用 :func:`ollama_model_installed`。
     """
-    base_url = _normalize_localhost(base_url)
+    base_url = normalize_localhost(base_url)
     if use_cache and base_url in _OLLAMA_STATE:
         return _OLLAMA_STATE[base_url]
     available = _ollama_list_models(base_url, timeout=timeout) is not None
@@ -601,12 +602,7 @@ def ollama_model_installed(
     return model in names
 
 
-def _normalize_localhost(url: str) -> str:
-    """把 URL 中的 ``localhost`` 替换为 ``127.0.0.1``，避开 Windows 的 IPv6 超时。"""
-    for scheme in ("http://", "https://"):
-        if url.startswith(scheme + "localhost"):
-            return url.replace(scheme + "localhost", scheme + "127.0.0.1", 1)
-    return url
+
 
 
 def sentence_transformers_available() -> bool:

@@ -35,24 +35,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
+from src.net_utils import normalize_localhost
 from src.text_utils import estimate_tokens, split_sentences, tokenize
 
 #: 设为 1 时打印 Ollama 调用内部分段耗时（排查性能问题用）
 _TRACE = os.environ.get("DSH_TRACE_OLLAMA") == "1"
 
 
-def _normalize_base_url(base_url: str) -> str:
-    """把 base_url 中的 ``localhost`` 换成 ``127.0.0.1``。
 
-    原因：Windows 上 ``localhost`` 优先解析为 IPv6 ``::1``，而 Ollama 只监听
-    IPv4，导致每次请求先等 IPv6 连接超时（实测约 2 秒）才回退。换成 IPv4
-    字面量后同一请求从 2050ms 降到 1~24ms。
-    """
-    normalized = base_url.rstrip("/")
-    for scheme in ("http://", "https://"):
-        if normalized.startswith(scheme + "localhost"):
-            return normalized.replace(scheme + "localhost", scheme + "127.0.0.1", 1)
-    return normalized
 
 
 class LLMError(RuntimeError):
@@ -241,7 +231,8 @@ class OllamaClient(BaseLLMClient):
         reuse_connection: bool = False,
     ) -> None:
         self.model = model
-        self.base_url = _normalize_base_url(base_url)
+        # 统一由 net_utils 归一化（Windows 上 localhost 会先撞 IPv6 超时）
+        self.base_url = normalize_localhost(base_url, strip_trailing_slash=True)
         self.timeout = timeout
         self.max_retries = max_retries
         self.keep_alive = keep_alive

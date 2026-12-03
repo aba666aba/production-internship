@@ -1,5 +1,7 @@
 # 智能科研助理
 
+[![CI](https://github.com/aba666aba/production-internship/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/aba666aba/production-internship/actions/workflows/ci.yml)
+
 > 基于 RAG + Agent 的论文知识库问答系统 —— 面向科研文献场景的私有化部署方案
 
 ## 一、产品概述
