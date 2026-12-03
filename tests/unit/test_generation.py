@@ -99,6 +99,10 @@ class TestEmbeddings:
             raise RuntimeError("模拟加载失败：transformers 需要 torch>=2.5")
 
         monkeypatch.setattr(embeddings, "TransformersEmbedder", boom)
+        # 关掉 sentence-transformers 分支：否则它会去 HF 拉权重，
+        # 在无外网的 CI 上抛 OSError 并覆盖掉这里的模拟异常，
+        # 测试结果就变成"取决于跑测的机器有没有网"。
+        monkeypatch.setattr(embeddings, "sentence_transformers_available", lambda: False)
         monkeypatch.setattr(embeddings, "ollama_available", lambda *a, **k: False)
         monkeypatch.setattr(embeddings, "transformers_available", lambda: True)
         monkeypatch.setattr(embeddings, "model_available_locally", lambda *a, **k: True)
